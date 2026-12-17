@@ -643,6 +643,9 @@ public class Central implements ClientModInitializer {
         }
         if (addonPet != null) {
             Utils.summonPet(addonPet, addonPetName(species));
+        } else {
+            PetsInitializer.LOGGER.error("Addon pet {} factory returned null and won't be summoned again this session", species.id());
+            BROKEN_ADDON_SPECIES.add(species.id());
         }
         return true;
     }
