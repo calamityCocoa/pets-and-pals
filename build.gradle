@@ -137,3 +137,10 @@ tasks.named('jar') {
     archiveVersion = project.mod_version
     archiveClassifier = project.minecraft_version
 }
+// Loom 1.14 routes every org.lwjgl artifact to Maven Central only ("MavenCentralLWJGL"),
+// but Mojang's patched builds (e.g. lwjgl-freetype 3.4.1-mojang-*) only exist on
+// libraries.minecraft.net, so dependency resolution failed before compiling anything.
+repositories.matching { it.name == 'MavenCentralLWJGL' }.configureEach { r ->
+    r.artifactUrls("https://libraries.minecraft.net/")
+    r.metadataSources { it.mavenPom(); it.artifact() }
+}
