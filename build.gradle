@@ -19,9 +19,6 @@ repositories {
     maven { url "https://maven.terraformersmc.com/" }
     maven { url "https://maven.isxander.dev/releases" }
     maven { url "https://api.modrinth.com/maven"}
-    // Mojang's own patched LWJGL builds (e.g. lwjgl-freetype 3.4.1-mojang-*) only live here;
-    // the current Loom snapshot stopped finding them on its own, failing CI before compiling.
-    maven { url "https://libraries.minecraft.net/" }
     // Add repositories to retrieve artifacts from in here.
     // You should only use this when depending on other mods because
     // Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
