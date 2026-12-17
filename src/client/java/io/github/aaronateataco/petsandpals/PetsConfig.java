@@ -171,4 +171,11 @@ public class PetsConfig implements ConfigData {
 
     public String sulfurCubeName;
     public String sulfurCubeSkin;
+
+    /**
+     * Names and skins for addon pets (see {@link io.github.aaronateataco.petsandpals.api.PetsAndPalsApi}),
+     * keyed by species id such as {@code "myaddon:fennec_fox"}. Built-in pets still use the fields above.
+     */
+    public java.util.Map<String, String> addonPetNames = new java.util.HashMap<>();
+    public java.util.Map<String, String> addonPetSkins = new java.util.HashMap<>();
 }

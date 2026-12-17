@@ -50,7 +50,7 @@ Pets&Pals is a purely client-side, cosmetic mod:
 No, and they never will be! This mod will forever remain free for everyone to use.
 
 **How does this relate to the original Pets Mod?**
-Pets&Pals started as a full redesign of Pets Mod (CC0-licensed) and is published as its own standalone mod, with credit to the original. Existing Pets Mod addons target the original mod's `pets-mod` id; a compatibility layer and a proper addon API are part of the roadmap (Phase 4).
+Pets&Pals started as a full redesign of Pets Mod (CC0-licensed) and is published as its own standalone mod, with credit to the original. Existing Pets Mod addons target the original mod's `pets-mod` id; a proper addon API now exists (see `ADDON API.md`), and the old hooks keep working while addons move over.
 
 **How can I contribute?**
 Play the mod! If you have an issue, please report it on GitHub — we look forward to making this mod the best - and clearest of bugs - that it can be!

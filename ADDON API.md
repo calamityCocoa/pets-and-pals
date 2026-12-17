@@ -1,0 +1,66 @@
+# Pets&Pals Addon API
+
+*Since 0.35.0. This is Phase 4, part 1 of the redesign roadmap.*
+
+Addons used to add pets by mixing into `Central` and `PetsConfigScreen`, mostly into
+compiler-generated lambda names that change whenever those files are edited. The API
+replaces that with a registry: you describe a species once and Pets&Pals handles the
+commands, names, skins and summoning.
+
+## 1. Register your entity type and renderer as usual
+
+Your pet is still a normal entity class that extends `AbstractPet` (or one of the
+built-in pets, like `ClientFox`), with its own `EntityType` and renderer. Register those
+in your own mod's entrypoints, exactly as Pets&Pals does in `PetsInitializer` and
+`PetsClientInitializer`.
+
+## 2. Describe the species
+
+```java
+public class MyPets implements PetsAndPalsAddon {
+    @Override
+    public void registerPets(PetsAndPalsApi.Registrar registrar) {
+        registrar.register(PetSpecies.builder("myaddon:fennec_fox")
+                .factory(level -> new FennecFox(MyAddon.FENNEC_FOX, level))
+                .displayName(Component.literal("Fennec Fox"))
+                .skins("desert", "snow")
+                .habitat(PetSpecies.Habitat.LAND)
+                .defaultName("Sandy")
+                .build());
+    }
+}
+```
+
+- The id must be `namespace:path` in lowercase. Use your own mod id as the namespace;
+  `pets-and-pals:` is reserved.
+- Only `factory` is required. Pets&Pals calls it each time the pet is summoned, then
+  positions, names and tames the result itself.
+
+## 3. Point the entrypoint at it
+
+In your `fabric.mod.json`:
+
+```json
+"entrypoints": {
+  "pets-and-pals": ["com.example.myaddon.MyPets"]
+},
+"depends": {
+  "pets-and-pals": ">=0.35.0"
+}
+```
+
+## What you get
+
+- `/petspecies fennec fox` (or the full id, `/petspecies myaddon:fennec_fox`) switches to it,
+  with tab completion.
+- `/petskin` suggests and accepts your skins. Read the player's pick in your renderer with
+  `PetsAndPalsApi.selectedSkin(species)`.
+- `/petname` works, and the name is saved per species under its id in
+  `config/petsconfig.json` (`addonPetNames` / `addonPetSkins`).
+- If your factory throws, Pets&Pals logs it once and carries on without crashing the game.
+
+## Not yet
+
+- Addon species don't show in the Menagerie yet; that's the next part of Phase 4.
+- The old mixin entry points (`Central.summonPet`, `despawnPet`, `refreshPetNames`) still
+  exist unchanged, so existing addon jars keep working while they move over.

@@ -6,6 +6,9 @@
 
 package io.github.aaronateataco.petsandpals;
 
+import io.github.aaronateataco.petsandpals.api.PetSpecies;
+import io.github.aaronateataco.petsandpals.api.PetsAndPalsApi;
+
 import io.github.aaronateataco.petsandpals.mixin.client.ChatAccessor;
 import io.github.aaronateataco.petsandpals.mob.AbstractPet;
 import io.github.aaronateataco.petsandpals.mob.vanilla.boss.ClientEnderDragon;
@@ -180,6 +183,9 @@ public class Central implements ClientModInitializer {
     public static ClientEnderDragon enderDragon;
     public static ClientWither wither;
     private static ClientSulfurCube sulfurCube;
+    /** The live addon pet, when the active pet is an addon species. Built fresh on each summon. */
+    public static AbstractPet addonPet;
+    private static final java.util.Set<String> BROKEN_ADDON_SPECIES = new java.util.HashSet<>();
 
     private final SuggestionProvider<FabricClientCommandSource> SKINS = (context, builder) -> {
         String remaining = builder.getRemainingLowerCase();
@@ -276,6 +282,7 @@ public class Central implements ClientModInitializer {
         Utils.despawnEntity(enderDragon);
         Utils.despawnEntity(wither);
         Utils.despawnEntity(sulfurCube);
+        Utils.despawnEntity(addonPet);
     }
 
     /**
@@ -293,6 +300,7 @@ public class Central implements ClientModInitializer {
         }
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel world = minecraft.level;
+        if (summonAddonPet(world)) return;
         sheep = new ClientSheep(PetsInitializer.SHEEP, world);
         cat = new ClientCat(PetsInitializer.CAT, world);
         allay = new ClientAllay(PetsInitializer.ALLAY, world);
@@ -609,6 +617,41 @@ public class Central implements ClientModInitializer {
         Utils.checkName("ender_dragon", enderDragon, CONFIG.enderDragonName);
         Utils.checkName("wither", wither, CONFIG.witherName);
         Utils.checkName("sulfur_cube", sulfurCube, CONFIG.sulfurCubeName);
+        PetSpecies addon = PetsAndPalsApi.getSpecies(CONFIG.activePet);
+        if (addon != null) {
+            Utils.checkName(addon.id(), addonPet, addonPetName(addon));
+        }
+    }
+
+    /**
+     * Summons the active pet if it's an addon species. Returns true if it was one (even if
+     * the pet couldn't be built), so the built-in summon code knows to stay out of it.
+     */
+    private static boolean summonAddonPet(ClientLevel world) {
+        PetSpecies species = PetsAndPalsApi.getSpecies(CONFIG.activePet);
+        if (species == null) return false;
+        if (world == null || !CONFIG.petOn || BROKEN_ADDON_SPECIES.contains(species.id())) return true;
+        try {
+            addonPet = species.create(world);
+        } catch (Throwable t) {
+            // The tick watcher re-summons every tick while no pet exists, so without this
+            // a broken addon would spam the log 20 times a second.
+            PetsInitializer.LOGGER.error("Addon pet {} failed to build and won't be summoned again this session", species.id(), t);
+            BROKEN_ADDON_SPECIES.add(species.id());
+            addonPet = null;
+            return true;
+        }
+        if (addonPet != null) {
+            Utils.summonPet(addonPet, addonPetName(species));
+        }
+        return true;
+    }
+
+    /** The name the player gave an addon pet, or its species' default (blank if neither). */
+    public static String addonPetName(PetSpecies species) {
+        String name = CONFIG.addonPetNames.get(species.id());
+        if (name != null) return name;
+        return species.defaultName() != null ? species.defaultName() : "";
     }
 
     /**
@@ -617,7 +660,8 @@ public class Central implements ClientModInitializer {
      * @see ChatAccessor
      */
     public static void updateSuggestions(Minecraft client) {
-        List<String> skinSuggestions = switch (CONFIG.activePet) {
+        PetSpecies addonSpecies = PetsAndPalsApi.getSpecies(CONFIG.activePet);
+        List<String> skinSuggestions = addonSpecies != null ? addonSpecies.skins() : switch (CONFIG.activePet) {
             case "cat" -> CAT_SKINS;
             case "axolotl" -> AXOLOTL_SKINS;
             case "camel" -> CAMEL_SKINS;
@@ -690,6 +734,10 @@ public class Central implements ClientModInitializer {
         if (CONFIG.raftWood == null) CONFIG.raftWood = "spruce";
         // cushions are a backport here - bare deck by default, unlike 26.3+
         if (CONFIG.cushionColor == null) CONFIG.cushionColor = "none";
+        // configs from before 0.35.0 have no addon maps at all
+        if (CONFIG.addonPetNames == null) CONFIG.addonPetNames = new java.util.HashMap<>();
+        if (CONFIG.addonPetSkins == null) CONFIG.addonPetSkins = new java.util.HashMap<>();
+        PetsAndPalsApi.loadAddons();
         AbstractPet.cushionColor = () -> {
             if ("none".equals(CONFIG.cushionColor)) return io.github.aaronateataco.petsandpals.mob.PetRaftBlock.NO_CUSHION;
             for (int i = 0; i < io.github.aaronateataco.petsandpals.mob.PetRaftBlock.DYES.length; i++) {
@@ -745,6 +793,16 @@ public class Central implements ClientModInitializer {
                         CONFIG.isBaby = true;
                     } else if (Objects.equals(skin, "adult")) {
                         CONFIG.isBaby = false;
+                    } else if (PetsAndPalsApi.getSpecies(CONFIG.activePet) != null) {
+                        PetSpecies species = PetsAndPalsApi.getSpecies(CONFIG.activePet);
+                        String match = species.skins().stream()
+                                .filter(s -> s.equalsIgnoreCase(skin) || s.replace(' ', '_').equalsIgnoreCase(skin))
+                                .findFirst().orElse(null);
+                        if (match != null) {
+                            CONFIG.addonPetSkins.put(species.id(), match);
+                        } else {
+                            isValid = false;
+                        }
                     } else {
                         if (Objects.equals(CONFIG.activePet, "cat")) {
                             switch (skin) {
@@ -1772,6 +1830,10 @@ public class Central implements ClientModInitializer {
                 Utils.setActivePet(enderDragon, "ender_dragon");
             } else if (Objects.equals(species, "sulfur_cube") || Objects.equals(species, "sulfur cube")) {
                 Utils.setActivePet(sulfurCube, "sulfur_cube");
+            } else if (PetsAndPalsApi.findByCommandName(species) != null) {
+                // the real entity is built in summonPet(), so there's nothing to register yet
+                summonedEntity.clear();
+                CONFIG.activePet = PetsAndPalsApi.findByCommandName(species).id();
             } else {
                 isValid = false;
             }
@@ -1955,6 +2017,11 @@ public class Central implements ClientModInitializer {
             case "ender_dragon" -> CONFIG.enderDragonName = name;
             case "wither" -> CONFIG.witherName = name;
             case "sulfur_cube" -> CONFIG.sulfurCubeName = name;
+            default -> {
+                if (PetsAndPalsApi.getSpecies(CONFIG.activePet) != null) {
+                    CONFIG.addonPetNames.put(CONFIG.activePet, name);
+                }
+            }
         }
         AutoConfig.getConfigHolder(PetsConfig.class).save();
     }
@@ -2049,6 +2116,16 @@ public class Central implements ClientModInitializer {
                  "vex", "villager", "vindicator", "wandering trader", "warden", "witch", "wither",
                 "wither skeleton", "wolf", "zombie", "zombie villager", "sulfur cube"};
         PETS_LIST.addAll(List.of(stuffs));
+        for (PetSpecies species : PetsAndPalsApi.allSpecies()) {
+            PETS_LIST.add(species.commandName());
+        }
+    }
+
+    /** The active pet as players should read it: an addon's display name, or the built-in id with spaces. */
+    public static String activePetDisplayName() {
+        PetSpecies addon = PetsAndPalsApi.getSpecies(CONFIG.activePet);
+        if (addon != null) return addon.displayName().getString();
+        return CONFIG.activePet.replace("_", " ");
     }
 
     public void checkValidPet(boolean isValid, CommandContext<FabricClientCommandSource> context, String species) {
@@ -2056,10 +2133,10 @@ public class Central implements ClientModInitializer {
             context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §cThat's not a pet that's currently supported. Try something else. (Unknown input \"" + species + "\")"));
         } else if (isValid && CONFIG.petOn) {
             despawnPet();
-            context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §aYour active pet has been switched to " + CONFIG.activePet.replace("_", " ") + "."));
+            context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §aYour active pet has been switched to " + activePetDisplayName() + "."));
             summonPet();
         } else if (isValid && !CONFIG.petOn) {
-            context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §cYour pet has been switched to " + CONFIG.activePet.replace("_", " ") + ", but you currently do not have your pet enabled. Run §l/pet on§r§c to change this."));
+            context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §cYour pet has been switched to " + activePetDisplayName() + ", but you currently do not have your pet enabled. Run §l/pet on§r§c to change this."));
         }
     }
 }

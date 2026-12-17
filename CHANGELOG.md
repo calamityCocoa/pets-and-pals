@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.0
+- New addon API (redesign roadmap Phase 4, part 1): addons can now add pets through a `pets-and-pals` entrypoint and `PetSpecies` builder instead of mixing into Pets&Pals' internals. Addon pets get `/petspecies`, `/petskin` and `/petname` support automatically, with names and skins saved per species. See `ADDON API.md`
+- Existing addons that use the old mixin hooks keep working unchanged
+
 ## 0.34.0
 - Fixed the witch pet having no working texture at all - it was pointing at "textures/entity/witch.png", which doesn't exist; vanilla moved witch's texture into its own subfolder and this was never updated to match
 - Fixed rabbit skin selection doing nothing: the texture switch was checking CONFIG.activePet (always just the literal word "rabbit") instead of CONFIG.rabbitSkin, so no skin name ever matched and every rabbit rendered as the same brown fallback regardless of what you picked
