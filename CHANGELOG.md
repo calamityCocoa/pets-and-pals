@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0
+- Any mob, from any mod, can now be your pet: `/petentity <mob id>` (e.g. `/petentity friendsandfoes:moobloom`). It walks with the same follow AI as every other pet but looks exactly like the real mob, drawn by its own mod's renderer, so resource packs that restyle that mob restyle your pet too. Mobs you pick are remembered and show up in the Menagerie (redesign roadmap Phase 4, part 3)
+- These pets always walk for now (no flying or swimming) and are silent
+
 ## 0.36.0
 - Menagerie: addon pets now appear in the catalog alongside the built-in ones, with the same live preview, Summon, Name Tag and Skin buttons, labelled with the name of the mod that adds them (redesign roadmap Phase 4, part 2)
 

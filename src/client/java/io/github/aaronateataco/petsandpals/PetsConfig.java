@@ -178,4 +178,6 @@ public class PetsConfig implements ConfigData {
      */
     public java.util.Map<String, String> addonPetNames = new java.util.HashMap<>();
     public java.util.Map<String, String> addonPetSkins = new java.util.HashMap<>();
+    /** Mob ids picked with {@code /petentity}, e.g. {@code "friendsandfoes:moobloom"}. */
+    public java.util.List<String> entityPets = new java.util.ArrayList<>();
 }

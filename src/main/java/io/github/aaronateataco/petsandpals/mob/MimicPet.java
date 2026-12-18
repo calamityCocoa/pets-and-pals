@@ -1,0 +1,147 @@
+package io.github.aaronateataco.petsandpals.mob;
+
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Turns any mob, from any mod, into a pet without that mod knowing about Pets&Pals.
+ *
+ * <p>This entity is an invisible stand-in that does all the walking, using the same
+ * follow AI as every built-in pet. Riding along with it is a "skin": a client-only copy
+ * of the real mob, spawned from the mob's own {@link EntityType}. The skin is moved the
+ * same way the game moves mobs it hears about from a server, so it plays its own walk
+ * animation, and it's drawn by its own mod's renderer. That means resource packs that
+ * restyle the real mob (EMF/ETF, Fresh Animations, freshly-modded) restyle the pet too.
+ *
+ * <p>Limits for now: every mimic walks (no flying or swimming AI), and it's silent.
+ */
+public class MimicPet extends GroundPet {
+
+    private @Nullable EntityType<?> mimicType;
+    private @Nullable LivingEntity skin;
+    private boolean skinFailed = false;
+
+    public MimicPet(EntityType<? extends @NotNull TamableAnimal> type, Level level) {
+        super(type, level);
+    }
+
+    /** Builds a stand-in for {@code mimicType}. The skin appears on its first tick in the world. */
+    public static MimicPet create(EntityType<? extends @NotNull MimicPet> carrierType, Level level, EntityType<?> mimicType) {
+        MimicPet pet = new MimicPet(carrierType, level);
+        pet.mimicType = mimicType;
+        // the hitbox decides where pathfinding thinks the pet fits, so match the real mob
+        pet.refreshDimensions();
+        if (DefaultAttributes.hasSupplier(mimicType)) {
+            try {
+                @SuppressWarnings("unchecked")
+                var supplier = DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) mimicType);
+                AttributeInstance speed = pet.getAttribute(Attributes.MOVEMENT_SPEED);
+                if (speed != null && supplier.hasAttribute(Attributes.MOVEMENT_SPEED)) {
+                    speed.setBaseValue(supplier.getBaseValue(Attributes.MOVEMENT_SPEED));
+                }
+            } catch (RuntimeException ignored) {
+                // odd modded attribute setups: keep the default walking speed
+            }
+        }
+        return pet;
+    }
+
+    public @Nullable EntityType<?> mimicType() {
+        return this.mimicType;
+    }
+
+    /** The client-only copy of the real mob that players actually see, once it exists. */
+    public @Nullable LivingEntity skin() {
+        return this.skin;
+    }
+
+    @Override
+    public @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose pose) {
+        return this.mimicType != null ? this.mimicType.getDimensions() : super.getDefaultDimensions(pose);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.level().isClientSide() || this.isRemoved()) return;
+        if (this.skin == null && !this.skinFailed && this.mimicType != null && !this.isInvisible()) {
+            this.spawnSkin();
+        }
+        LivingEntity skin = this.skin;
+        if (skin == null) return;
+        if (skin.isRemoved()) {
+            this.skin = null;
+            return;
+        }
+        // same path a server-driven mob takes on the client, so the skin's own walk
+        // animation, body turning and head turning all run as if it were the real thing
+        skin.moveOrInterpolateTo(this.position(), this.getYRot(), this.getXRot());
+        skin.lerpHeadTo(this.getYHeadRot(), 3);
+        skin.setInvisible(this.isInvisible());
+        if (!java.util.Objects.equals(skin.getCustomName(), this.getCustomName())) {
+            skin.setCustomName(this.getCustomName());
+        }
+        skin.setCustomNameVisible(this.hasCustomName());
+    }
+
+    private void spawnSkin() {
+        try {
+            Entity created = this.mimicType.create(this.level(), EntitySpawnReason.LOAD);
+            if (!(created instanceof LivingEntity living) || created instanceof AbstractPet) {
+                if (created != null) created.discard();
+                this.skinFailed = true;
+                return;
+            }
+            living.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+            living.setNoGravity(true);
+            living.setSilent(true);
+            this.skin = living;
+            clientEntitySpawner.accept(living);
+        } catch (RuntimeException e) {
+            // some modded mobs can't exist without a server; the pet just stays invisible
+            this.skinFailed = true;
+            this.skin = null;
+        }
+    }
+
+    /** True if this mob type couldn't be built on the client, so it can't be a pet. */
+    public boolean skinFailed() {
+        return this.skinFailed;
+    }
+
+    @Override
+    public void remove(@NotNull RemovalReason reason) {
+        if (this.skin != null) {
+            this.skin.discard();
+            this.skin = null;
+        }
+        super.remove(reason);
+    }
+
+    @Override
+    protected int stopDistance() {
+        return 2;
+    }
+
+    @Override
+    protected float heartHeight() {
+        return this.getBbHeight() + 0.3f;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return null;
+    }
+}

@@ -64,9 +64,20 @@ In your `fabric.mod.json`:
   preview calls your factory once more to get a pet that isn't spawned, so keep the
   factory free of side effects.
 
+## Any mod's mob, no addon needed
+
+Players can turn any living mob into a pet with `/petentity <mob id>`, for example
+`/petentity friendsandfoes:moobloom`. Pets&Pals spawns an invisible stand-in that does the
+walking, and a client-only copy of the real mob that follows it, drawn by the mob's own
+renderer. Resource packs that restyle that mob (EMF/ETF, freshly-modded) restyle the pet
+too. Picked mobs are saved in `entityPets` in the config and listed in the Menagerie.
+
+For now these pets always walk (no flying or swimming AI) and make no sounds. A mob that
+can't be built on the client just stays invisible. If you want more control (skins, sounds,
+your own AI), register a `PetSpecies` with the same id: addons win over `/petentity`.
+
 ## Not yet
 
-- User-created pets (no Java needed) and "any mod's entity as a pet" are the next parts
-  of Phase 4.
+- User-created pets (no Java needed) are the last part of Phase 4.
 - The old mixin entry points (`Central.summonPet`, `despawnPet`, `refreshPetNames`) still
   exist unchanged, so existing addon jars keep working while they move over.

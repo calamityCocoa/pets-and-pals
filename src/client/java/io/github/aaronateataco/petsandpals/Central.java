@@ -741,6 +741,7 @@ public class Central implements ClientModInitializer {
         if (CONFIG.addonPetNames == null) CONFIG.addonPetNames = new java.util.HashMap<>();
         if (CONFIG.addonPetSkins == null) CONFIG.addonPetSkins = new java.util.HashMap<>();
         PetsAndPalsApi.loadAddons();
+        io.github.aaronateataco.petsandpals.api.EntityPets.registerSaved();
         AbstractPet.cushionColor = () -> {
             if ("none".equals(CONFIG.cushionColor)) return io.github.aaronateataco.petsandpals.mob.PetRaftBlock.NO_CUSHION;
             for (int i = 0; i < io.github.aaronateataco.petsandpals.mob.PetRaftBlock.DYES.length; i++) {
@@ -771,6 +772,7 @@ public class Central implements ClientModInitializer {
         this.createTickWatcher();
         this.createToggleCommand();
         this.createPetsList();
+        io.github.aaronateataco.petsandpals.api.EntityPets.registerCommand();
         updateSuggestions(Minecraft.getInstance());
     }
 
@@ -1921,6 +1923,8 @@ public class Central implements ClientModInitializer {
                     
                     §a/petname: §rchanges the name of your currently selected pet\
                     
+                    §a/petentity <mob>: §rmakes any mob, from any mod, your pet\
+                    
                     """));
             return 1;
         }))));
@@ -2120,7 +2124,7 @@ public class Central implements ClientModInitializer {
                 "wither skeleton", "wolf", "zombie", "zombie villager", "sulfur cube"};
         PETS_LIST.addAll(List.of(stuffs));
         for (PetSpecies species : PetsAndPalsApi.allSpecies()) {
-            PETS_LIST.add(species.commandName());
+            if (!PETS_LIST.contains(species.commandName())) PETS_LIST.add(species.commandName());
         }
     }
 
