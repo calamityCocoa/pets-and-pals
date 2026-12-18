@@ -75,7 +75,7 @@ public class PetsInitializer implements ModInitializer {
     private static final ResourceKey<@NotNull EntityType<?>> MIMIC_KEY =
             ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "mimic_pet"));
     /** Invisible stand-in that lets any mod's mob be a pet (see {@code MimicPet}). */
-    public static final EntityType<@NotNull io.github.aaronateataco.petsandpals.mob.MimicPet> MIMIC_PET = Registry.register(
+    public static final EntityType<io.github.aaronateataco.petsandpals.mob.@NotNull MimicPet> MIMIC_PET = Registry.register(
             BuiltInRegistries.ENTITY_TYPE,
             Identifier.fromNamespaceAndPath(MOD_ID, "mimic_pet"),
             EntityType.Builder.of(io.github.aaronateataco.petsandpals.mob.MimicPet::new, MobCategory.AMBIENT)
