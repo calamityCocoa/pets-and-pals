@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.0
+- Menagerie: addon pets now appear in the catalog alongside the built-in ones, with the same live preview, Summon, Name Tag and Skin buttons, labelled with the name of the mod that adds them (redesign roadmap Phase 4, part 2)
+
 ## 0.35.0
 - New addon API (redesign roadmap Phase 4, part 1): addons can now add pets through a `pets-and-pals` entrypoint and `PetSpecies` builder instead of mixing into Pets&Pals' internals. Addon pets get `/petspecies`, `/petskin` and `/petname` support automatically, with names and skins saved per species. See `ADDON API.md`
 - Existing addons that use the old mixin hooks keep working unchanged

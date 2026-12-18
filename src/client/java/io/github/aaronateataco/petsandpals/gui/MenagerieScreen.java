@@ -3,6 +3,8 @@ package io.github.aaronateataco.petsandpals.gui;
 import io.github.aaronateataco.petsandpals.Central;
 import io.github.aaronateataco.petsandpals.PetsConfig;
 import io.github.aaronateataco.petsandpals.PetsConfigScreen;
+import io.github.aaronateataco.petsandpals.api.PetSpecies;
+import io.github.aaronateataco.petsandpals.api.PetsAndPalsApi;
 import io.github.aaronateataco.petsandpals.enums.PetList;
 import io.github.aaronateataco.petsandpals.mob.AbstractPet;
 import me.shedaniel.autoconfig.AutoConfig;
@@ -49,13 +51,15 @@ public class MenagerieScreen extends Screen {
     private Button raftWoodButton;
     private Button cushionButton;
     private io.github.aaronateataco.petsandpals.mob.PetRaft raftPreview;
-    private final List<PetList> allSpecies;
-    private List<PetList> filtered;
+    private final List<Entry> allSpecies;
+    private List<Entry> filtered;
     private final List<Button> gridWidgets = new ArrayList<>();
     private EditBox searchBox;
     private Button prevButton;
     private Button nextButton;
-    private PetList selected;
+    private Entry selected;
+    /** Unspawned addon pets built just for the preview stage, by species id. */
+    private final Map<String, AbstractPet> addonPreviews = new HashMap<>();
     private Button summonButton;
     private Button skinButton;
     private int previewX;
@@ -89,6 +93,42 @@ public class MenagerieScreen extends Screen {
 
     // element categories
     private enum Element { ALL, LAND, SKY, SEA }
+
+    /**
+     * One catalog row: a built-in pet (from {@link PetList}) or an addon species (from
+     * {@link PetsAndPalsApi}). {@code name()} is the id stored in {@code CONFIG.activePet}.
+     */
+    private record Entry(String name, Component displayName, String origin, Element element,
+                         PetSpecies addon) {
+        static Entry of(PetList species) {
+            return new Entry(species.name(), species.getDisplayName(), originOf(species), elementOf(species), null);
+        }
+
+        static Entry of(PetSpecies species) {
+            Element element = switch (species.habitat()) {
+                case LAND -> Element.LAND;
+                case SKY -> Element.SKY;
+                case SEA -> Element.SEA;
+            };
+            return new Entry(species.id(), species.displayName(), addonOrigin(species), element, species);
+        }
+
+        Component getDisplayName() {
+            return this.displayName;
+        }
+
+        boolean isAddon() {
+            return this.addon != null;
+        }
+    }
+
+    /** An addon pet's origin line: the name of the mod that registered it, from its id's namespace. */
+    private static String addonOrigin(PetSpecies species) {
+        String namespace = species.id().substring(0, species.id().indexOf(':'));
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(namespace)
+                .map(mod -> mod.getMetadata().getName())
+                .orElse(namespace);
+    }
 
     // public builds only unlock the polished pets for now; a .pnp_testing file in
     // the game dir (dev instances have one) opens the whole catalog
@@ -125,15 +165,21 @@ public class MenagerieScreen extends Screen {
                 net.minecraft.client.Minecraft.getInstance().gameDirectory.toPath().resolve(".pnp_testing"));
         // catalog carries the vanilla-backed roster only; the old mod's custom
         // species (racoon, potato crew, nerd creeper...) are shelved for now
-        this.allSpecies = new ArrayList<>(List.of(PetList.values()));
-        this.allSpecies.removeIf(p -> !"Vanilla".equals(originOf(p)));
+        this.allSpecies = new ArrayList<>();
+        for (PetList species : PetList.values()) {
+            if ("Vanilla".equals(originOf(species))) this.allSpecies.add(Entry.of(species));
+        }
+        // addon pets sit in the same catalog as everything else, tagged with their mod's name
+        for (PetSpecies species : PetsAndPalsApi.allSpecies()) {
+            this.allSpecies.add(Entry.of(species));
+        }
         this.allSpecies.sort(Comparator.comparing(p -> p.getDisplayName().getString()));
         this.filtered = this.allSpecies;
-        try {
-            this.selected = PetList.valueOf(CONFIG.activePet.replaceAll(" ", "_"));
-        } catch (Exception e) {
-            this.selected = PetList.values()[0];
-        }
+        String active = CONFIG.activePet == null ? "" : CONFIG.activePet.replaceAll(" ", "_");
+        this.selected = this.allSpecies.stream()
+                .filter(entry -> entry.name().equals(active))
+                .findFirst()
+                .orElse(this.allSpecies.isEmpty() ? null : this.allSpecies.get(0));
     }
 
     @Override
@@ -454,11 +500,38 @@ public class MenagerieScreen extends Screen {
 
     private AbstractPet selectedPreview() {
         if (this.selected == null) return null;
+        if (this.selected.isAddon()) return this.addonPreview(this.selected.addon());
         return previewPets().get(this.selected.name().toLowerCase(Locale.ROOT));
     }
 
-    private boolean unlocked(PetList species) {
-        return this.testingCatalog || PUBLIC_PETS.contains(species.name());
+    /**
+     * The live pet if this addon species is the one out, otherwise an unspawned copy
+     * built only so the stage has something to draw (built-in pets get the same from
+     * Central's pre-built instances). Null if the addon's factory fails.
+     */
+    private AbstractPet addonPreview(PetSpecies species) {
+        AbstractPet live = Central.addonPet;
+        if (live != null && !live.isRemoved() && species.id().equals(CONFIG.activePet)) return live;
+        AbstractPet cached = this.addonPreviews.get(species.id());
+        if (cached != null && !cached.isRemoved()) return cached;
+        if (this.minecraft == null || this.minecraft.level == null) return null;
+        try {
+            AbstractPet built = species.create(this.minecraft.level);
+            if (built != null) {
+                built.setCustomName(Component.literal(Central.addonPetName(species)));
+                this.addonPreviews.put(species.id(), built);
+            }
+            return built;
+        } catch (Throwable t) {
+            io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.error(
+                    "[Pets&Pals] Couldn't build a Menagerie preview for addon pet {}", species.id(), t);
+            return null;
+        }
+    }
+
+    private boolean unlocked(Entry species) {
+        // addon pets are their authors' call, so they're never held back as "coming soon"
+        return this.testingCatalog || species.isAddon() || PUBLIC_PETS.contains(species.name());
     }
 
     /** Arrow buttons: browse the roster without summoning anything. */
@@ -544,6 +617,8 @@ public class MenagerieScreen extends Screen {
 
     /** The active pet's current skin, normalized to match the suggestion list's spacing. */
     private String currentSkin() {
+        PetSpecies addon = PetsAndPalsApi.getSpecies(CONFIG.activePet);
+        if (addon != null) return PetsAndPalsApi.selectedSkin(addon);
         try {
             Field field = PetsConfig.class.getField(skinFieldName(CONFIG.activePet));
             Object value = field.get(CONFIG);
@@ -598,7 +673,7 @@ public class MenagerieScreen extends Screen {
     private void applyFilter() {
         String q = this.query.trim().toLowerCase(Locale.ROOT);
         this.filtered = this.allSpecies.stream()
-                .filter(p -> this.element == Element.ALL || elementOf(p) == this.element)
+                .filter(p -> this.element == Element.ALL || p.element() == this.element)
                 .filter(p -> q.isEmpty() || p.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(q))
                 .toList();
     }
@@ -609,13 +684,13 @@ public class MenagerieScreen extends Screen {
 
         int start = this.page * this.pageSize();
         for (int i = 0; i < this.pageSize() && start + i < this.filtered.size(); i++) {
-            PetList species = this.filtered.get(start + i);
+            Entry species = this.filtered.get(start + i);
             int col = i % this.columns;
             int row = i / this.columns;
             int x = this.gridLeft + col * (CELL_WIDTH + CELL_GAP);
             int y = this.gridTop + row * (CELL_HEIGHT + CELL_GAP);
             boolean isActive = species.name().equals(CONFIG.activePet);
-            boolean isPublic = PUBLIC_PETS.contains(species.name());
+            boolean isPublic = species.isAddon() || PUBLIC_PETS.contains(species.name());
             boolean unlocked = isPublic || this.testingCatalog;
             String label = (isActive ? "✔ " : "") + species.getDisplayName().getString();
             if (this.testingCatalog && !isPublic) {
@@ -627,7 +702,7 @@ public class MenagerieScreen extends Screen {
                 this.rebuildGrid();
                 this.updateSummonState();
             }).bounds(x, y, CELL_WIDTH, CELL_HEIGHT).build();
-            cell.active = unlocked && species != this.selected;
+            cell.active = unlocked && !species.equals(this.selected);
             if (!unlocked) {
                 cell.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
                         Component.literal("Coming soon")));
@@ -692,7 +767,7 @@ public class MenagerieScreen extends Screen {
         // name + origin centered under the stage
         if (this.selected != null) {
             String name = this.selected.getDisplayName().getString();
-            String origin = originOf(this.selected);
+            String origin = this.selected.origin();
             int nameWidth = this.font.width(name);
             int cx = boxLeft + this.previewW / 2;
             graphics.text(this.font, Component.literal(name), cx - nameWidth / 2, boxBottom + 4, 0xFFFFFFFF);

@@ -58,9 +58,15 @@ In your `fabric.mod.json`:
 - `/petname` works, and the name is saved per species under its id in
   `config/petsconfig.json` (`addonPetNames` / `addonPetSkins`).
 - If your factory throws, Pets&Pals logs it once and carries on without crashing the game.
+- Your pet shows up in the Menagerie catalog (since 0.36.0), sorted in with the built-in
+  pets, with a live preview, Summon, Name Tag and Skin buttons. The line under its name is
+  your mod's name. `habitat` decides which Land / Sky / Sea tab it's listed under. The
+  preview calls your factory once more to get a pet that isn't spawned, so keep the
+  factory free of side effects.
 
 ## Not yet
 
-- Addon species don't show in the Menagerie yet; that's the next part of Phase 4.
+- User-created pets (no Java needed) and "any mod's entity as a pet" are the next parts
+  of Phase 4.
 - The old mixin entry points (`Central.summonPet`, `despawnPet`, `refreshPetNames`) still
   exist unchanged, so existing addon jars keep working while they move over.
