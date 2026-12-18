@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.0
+- Plays nicely with real pets, including other pet mods like Mochi Pets: when one of your tamed pets (wolves, cats, or any mod's owned mobs) comes close, your Pets&Pals pet turns to greet it with a few hearts
+- New `/petcompanions stepaside` mode: your Pets&Pals pet steps out while a real pet of yours is nearby, and comes back once it's gone. `/petcompanions greet` switches back
+
 ## 0.37.0
 - Any mob, from any mod, can now be your pet: `/petentity <mob id>` (e.g. `/petentity friendsandfoes:moobloom`). It walks with the same follow AI as every other pet but looks exactly like the real mob, drawn by its own mod's renderer, so resource packs that restyle that mob restyle your pet too. Mobs you pick are remembered and show up in the Menagerie (redesign roadmap Phase 4, part 3)
 - These pets always walk for now (no flying or swimming) and are silent

@@ -740,6 +740,7 @@ public class Central implements ClientModInitializer {
         // configs from before 0.35.0 have no addon maps at all
         if (CONFIG.addonPetNames == null) CONFIG.addonPetNames = new java.util.HashMap<>();
         if (CONFIG.addonPetSkins == null) CONFIG.addonPetSkins = new java.util.HashMap<>();
+        if (CONFIG.realPetMode == null) CONFIG.realPetMode = "greet";
         PetsAndPalsApi.loadAddons();
         io.github.aaronateataco.petsandpals.api.EntityPets.registerSaved();
         AbstractPet.cushionColor = () -> {
@@ -773,6 +774,7 @@ public class Central implements ClientModInitializer {
         this.createToggleCommand();
         this.createPetsList();
         io.github.aaronateataco.petsandpals.api.EntityPets.registerCommand();
+        io.github.aaronateataco.petsandpals.compat.RealPetCompanions.registerCommand();
         updateSuggestions(Minecraft.getInstance());
     }
 
@@ -1863,7 +1865,9 @@ public class Central implements ClientModInitializer {
             Minecraft minecraft = Minecraft.getInstance();
             ClientLevel world = minecraft.level;
             petSkin = (int) (Math.random() * (double) 3.0F);
-            if (client.player != null && CONFIG.petOn && summonedEntity.isEmpty()) {
+            io.github.aaronateataco.petsandpals.compat.RealPetCompanions.tick(client, this.i);
+            if (client.player != null && CONFIG.petOn && summonedEntity.isEmpty()
+                    && !io.github.aaronateataco.petsandpals.compat.RealPetCompanions.isSteppedAside()) {
                 summonPet();
             }
 
@@ -1924,6 +1928,8 @@ public class Central implements ClientModInitializer {
                     §a/petname: §rchanges the name of your currently selected pet\
                     
                     §a/petentity <mob>: §rmakes any mob, from any mod, your pet\
+                    
+                    §a/petcompanions <greet/stepaside>: §rhow your pet acts around your real pets\
                     
                     """));
             return 1;
