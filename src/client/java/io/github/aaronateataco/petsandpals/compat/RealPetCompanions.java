@@ -152,7 +152,7 @@ public final class RealPetCompanions {
 
     /** Registers {@code /petcompanions <greet|stepaside>}. */
     public static void registerCommand() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> PalsCommands.register(dispatcher, "companions",
                 ClientCommands.literal("petcompanions").then(ClientCommands.argument("mode", StringArgumentType.word())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[]{"greet", "stepaside"}, builder))
                         .executes(context -> {

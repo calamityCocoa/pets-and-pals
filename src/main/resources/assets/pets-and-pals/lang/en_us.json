@@ -1,4 +1,6 @@
 {
   "key.category.pets-and-pals.petsandpals.keymapping": "Pets&Pals",
-  "key.pets-and-pals.open_menu": "Open Pets Menu"
+  "key.pets-and-pals.open_menu": "Open Pets Menu",
+  "key.pets-and-pals.toggle_pet": "Turn Pet On/Off",
+  "key.pets-and-pals.call_pet": "Call Pet to You"
 }

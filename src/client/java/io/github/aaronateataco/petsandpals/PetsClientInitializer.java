@@ -351,16 +351,37 @@ public class PetsClientInitializer implements ClientModInitializer {
      * is pressed
      */
     void createKeyBinding() {
+        KeyMapping.Category category = new KeyMapping.Category(Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petsandpals.keymapping"));
         KeyMapping keyMapping = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 // a namespaced key, so it can't clash with another mod's "Open Pets Menu" (Fabric
                 // refuses two key mappings with the same name and the game won't start)
                 "key.pets-and-pals.open_menu",
                 // InputConstants, not the LWJGL key constants: 26.3 replaces that input library
-                com.mojang.blaze3d.platform.InputConstants.KEY_SEMICOLON, new KeyMapping.Category(Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petsandpals.keymapping"))));
+                com.mojang.blaze3d.platform.InputConstants.KEY_SEMICOLON, category));
+
+        // unbound by default so they can't fight another mod's keys; set them in Controls
+        KeyMapping toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.pets-and-pals.toggle_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
+        KeyMapping callKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.pets-and-pals.call_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> {
             if (keyMapping.consumeClick()) {
                 ClientCompat.setScreen(client, PetsConfigScreen.getInstance().getModConfigScreenFactory().create(ClientCompat.screen(client)));
+            }
+            while (toggleKey.consumeClick()) {
+                if (client.player == null) continue;
+                boolean on = Central.togglePet();
+                client.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§b[Pets&Pals] §7Pet " + (on ? "§aon" : "§coff")));
+            }
+            while (callKey.consumeClick()) {
+                if (client.player == null) continue;
+                if (Boolean.TRUE.equals(Central.CONFIG.petOn)) {
+                    Central.callPet();
+                    client.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§b[Pets&Pals] §7Your pet is back at your side"));
+                } else {
+                    client.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§b[Pets&Pals] §7Your pet is off"));
+                }
             }
         });
     }
@@ -377,8 +398,9 @@ public class PetsClientInitializer implements ClientModInitializer {
                         : net.minecraft.world.InteractionResult.PASS);
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (!level.isClientSide() || entity.getId() >= 0) return net.minecraft.world.InteractionResult.PASS;
-            // the client asks twice (with and without a hit position); act on one of them only
-            if (hit == null && entity instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet pet) {
+            // Fabric asks once per click (from Minecraft.startUseItem). FAIL cancels the click
+            // without a packet; SUCCESS or CONSUME would send one, so we act here and return FAIL.
+            if (entity instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet pet) {
                 if (pet.mobInteract(player, hand).consumesAction()) player.swing(hand);
             }
             return net.minecraft.world.InteractionResult.FAIL;
