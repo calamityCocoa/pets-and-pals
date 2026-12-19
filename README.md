@@ -50,7 +50,7 @@ Pets&Pals is built to share the stage with other pet mods, like [Mochi Pets](htt
 - `beta` is for testing the next release. Each version bump publishes a pre-release (`v<version>-beta`).
 - `alpha` is the newest, roughest work. Each version bump publishes a pre-release (`v<version>-alpha`).
 
-New work goes into `alpha`, moves to `beta` once it is solid, and is merged into `main` to ship. The old unmerged Shop line (0.40.1, formerly the `26.1` branch) is kept under the `archive/26.1-shop` name.
+New work goes into `alpha`, moves to `beta` once it is solid, and is merged into `main` to ship. The old unmerged Shop line (0.40.1, formerly the `26.1` branch) is kept as the tag `archive/26.1-shop`.
 
 ## Requirements
 This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Config API](https://modrinth.com/mod/cloth-config), [YACL](https://modrinth.com/mod/yacl) (YetAnotherConfigLib) and [Mod Menu](https://modrinth.com/mod/modmenu). It's a lot, I know, but hopefully you already have most of them installed!
