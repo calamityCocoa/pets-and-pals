@@ -138,6 +138,15 @@ public final class ClientCompat {
         return true;
     }
 
+    /** Whether a widget is shown; the field became private in 26.4. */
+    public static boolean isVisible(net.minecraft.client.gui.components.AbstractWidget widget) {
+        //? if >=26.4 {
+        /*return widget.isVisible();
+        *///?} else {
+        return widget.visible;
+        //?}
+    }
+
     /** AbstractWidget.visible became private (isVisible/setVisible) in 26.4. */
     public static void setVisible(net.minecraft.client.gui.components.AbstractWidget widget, boolean visible) {
         //? if >=26.4 {

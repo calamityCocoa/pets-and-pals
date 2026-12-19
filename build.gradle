@@ -83,7 +83,7 @@ loom {
 // PetsClientGameTest). CI runs them headless with `xvfb-run ./gradlew :26.2:runClientGameTest`.
 // Only on 26.2, the version the source is written against.
 // Must come after loom {}, or splitEnvironmentSourceSets() fails with "value is final".
-def gameTests = mc == "26.2"
+def gameTests = true // client game tests run on every version
 if (gameTests) {
     fabricApi {
         configureTests {

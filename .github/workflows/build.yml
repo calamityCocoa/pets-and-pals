@@ -40,6 +40,10 @@ jobs:
   client_game_test:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
@@ -57,23 +61,23 @@ jobs:
       - name: resolve plugins (retries flaky plugin-portal lookups)
         run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
       - name: run in-game tests
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :26.2:runClientGameTest --stacktrace
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :${{ matrix.mc }}:runClientGameTest --stacktrace
       - name: keep screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: game-test-screenshots
-          path: versions/26.2/build/run/clientGameTest/screenshots
+          name: game-test-screenshots-${{ matrix.mc }}
+          path: versions/${{ matrix.mc }}/build/run/clientGameTest/screenshots
       - name: print screenshots
         if: ${{ !cancelled() }}
         run: |
           shopt -s nullglob
-          for f in versions/26.2/build/run/clientGameTest/screenshots/*.png; do
-            echo "=== SCREENSHOT $(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
+          for f in versions/${{ matrix.mc }}/build/run/clientGameTest/screenshots/*.png; do
+            echo "=== SCREENSHOT ${{ matrix.mc }}/$(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
           done
       - name: keep game log
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: game-test-logs
-          path: versions/26.2/build/run/clientGameTest/logs
+          name: game-test-logs-${{ matrix.mc }}
+          path: versions/${{ matrix.mc }}/build/run/clientGameTest/logs
