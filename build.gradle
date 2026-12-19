@@ -252,6 +252,10 @@ processResources {
         expand "version": inputs.properties.version,
                "mc_dep": inputs.properties.mc_dep,
                "java_version": inputs.properties.java_version
+        // no YACL before 1.19.4, so don't require it there
+        if (!project.hasProperty('yacl_version')) {
+            filter { it.contains('"yet_another_config_lib_v3"') ? null : it }
+        }
     }
     if (obfuscated) {
         // same per-line rewrite as the copy Loom reads (a null drops the line)
