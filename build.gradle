@@ -151,7 +151,6 @@ if (stonecutter.eval(mc, "<1.17")) {
     olderRenames[/super\(context\);/] = 'super(context.dispatcher);'
     olderRenames[/FallingBlockRenderer\(context\)/] = 'FallingBlockRenderer(context.dispatcher)'
     olderRenames[/import net\.minecraft\.client\.renderer\.entity\.EntityRenderers;/] = ''
-    olderRenames[/\bnet\.minecraft\.sounds\.SoundEvents\.AMETHYST_BLOCK_CHIME\b|\bSoundEvents\.AMETHYST_BLOCK_CHIME\b/] = 'net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP'
     olderRenames[/\bBlocks\.AMETHYST_BLOCK\b/] = 'Blocks.PURPUR_BLOCK'
     olderRenames[/\bBlocks\.MOSS_BLOCK\b/] = 'Blocks.GRASS_BLOCK'
     olderRenames[/\bSoundEvents\.AXOLOTL_IDLE_WATER\b/] = 'SoundEvents.TROPICAL_FISH_AMBIENT'

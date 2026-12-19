@@ -488,7 +488,7 @@ public abstract class AbstractPet extends TamableAnimal {
         }
         float volume = (float) soundVolume.getAsDouble();
         if (volume > 0.0f) {
-            this.level().playLocalSound(this, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+            this.level().playLocalSound(this, io.github.aaronateataco.petsandpals.mob.SoundCompat.chime(),
                     SoundSource.NEUTRAL, volume * 0.7f, 1.4f);
         }
     }

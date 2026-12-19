@@ -133,7 +133,7 @@ public class PetOrb extends Entity {
             this.pet.exitOrbMode(spot);
             float volume = (float) AbstractPet.soundVolume.getAsDouble();
             if (volume > 0.0f) {
-                this.level().playLocalSound(this.pet, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, volume, 1.2f);
+                this.level().playLocalSound(this.pet, io.github.aaronateataco.petsandpals.mob.SoundCompat.chime(), SoundSource.NEUTRAL, volume, 1.2f);
             }
             for (int i = 0; i < 10; i++) {
                 this.level().addParticle(
