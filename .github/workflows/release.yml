@@ -1,12 +1,17 @@
 # Publishes a GitHub release with one jar per supported Minecraft version.
-# Runs on every push to the default branch: when gradle.properties has a mod_version
-# that has no v<version> tag yet, it builds every version and creates release v<version>.
-# Can also be started by hand (Actions -> release -> Run workflow) or by pushing a v* tag.
+# Branches are release channels:
+#   main  -> full release      v<version>        (Modrinth: release)
+#   beta  -> pre-release        v<version>-beta   (Modrinth: beta)
+#   alpha -> pre-release        v<version>-alpha  (Modrinth: alpha)
+# On a push to one of them, when gradle.properties has a mod_version whose channel tag
+# does not exist yet, it builds every version and creates that release.
+# Can also be started by hand (Actions -> release -> Run workflow) on one of those branches,
+# or by pushing a v* tag (a tag ending in -alpha or -beta makes a pre-release).
 
 name: release
 on:
   push:
-    branches: ['**']
+    branches: [main, beta, alpha]
     tags: ['v*']
   workflow_dispatch:
 
@@ -19,20 +24,39 @@ concurrency:
 
 jobs:
   check:
-    # Only the default branch (or a v* tag / manual run) releases, whatever the branch is called.
-    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
+    if: github.ref_type == 'tag' || contains(fromJSON('["main","beta","alpha"]'), github.ref_name)
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.v.outputs.version }}
       publish: ${{ steps.v.outputs.publish }}
+      tag: ${{ steps.v.outputs.tag }}
+      channel: ${{ steps.v.outputs.channel }}
     steps:
       - uses: actions/checkout@v4
       - id: v
         run: |
           VERSION=$(grep -E '^mod_version *=' gradle.properties | cut -d= -f2 | tr -d ' \r')
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+            case "$TAG" in
+              *-alpha*) CHANNEL=alpha ;;
+              *-beta*)  CHANNEL=beta ;;
+              *)        CHANNEL=release ;;
+            esac
+          else
+            case "${GITHUB_REF_NAME}" in
+              main)  CHANNEL=release; TAG="v$VERSION" ;;
+              beta)  CHANNEL=beta;    TAG="v$VERSION-beta" ;;
+              alpha) CHANNEL=alpha;   TAG="v$VERSION-alpha" ;;
+              *) echo "branch ${GITHUB_REF_NAME} is not a release channel"; echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            esac
+          fi
+          if [ "$CHANNEL" != release ]; then VERSION="$VERSION-$CHANNEL"; fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null && [ "${GITHUB_REF_TYPE}" != "tag" ]; then
-            echo "v$VERSION is already released, nothing to do"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null && [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "$TAG is already released, nothing to do"
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
@@ -91,7 +115,7 @@ jobs:
           files: release/*.jar
           version: ${{ env.VERSION }}+mc${{ matrix.mc }}
           name: Pets&Pals ${{ env.VERSION }} for Minecraft ${{ matrix.label }}
-          version-type: beta
+          version-type: ${{ needs.check.outputs.channel }}
           loaders: fabric
 
   release:
@@ -99,6 +123,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       VERSION: ${{ needs.check.outputs.version }}
+      CHANNEL: ${{ needs.check.outputs.channel }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -109,6 +134,10 @@ jobs:
       - name: write release notes
         run: |
           {
+            if [ "$CHANNEL" != release ]; then
+              echo "**$CHANNEL build** from the \`$CHANNEL\` branch: newer than the latest release, and may have bugs."
+              echo
+            fi
             echo "Pets&Pals $VERSION for Fabric. Download the jar for your Minecraft version:"
             echo
             echo "| Works with | File |"
@@ -118,14 +147,15 @@ jobs:
             echo "Needs Fabric Loader and Fabric API for the same Minecraft version."
             echo
             echo "## Changes"
-            awk -v ver="$VERSION" '/^## /{p = ($2 == ver)} p && !/^## /' CHANGELOG.md
+            awk -v ver="${VERSION%-$CHANNEL}" '/^## /{p = ($2 == ver)} p && !/^## /' CHANGELOG.md
           } > notes.md
           cat notes.md
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ env.VERSION }}
+          tag_name: ${{ needs.check.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: Pets&Pals ${{ env.VERSION }} (Minecraft 1.18.2 - 26.4)
           body_path: notes.md
           files: release/*.jar
-          make_latest: true
+          prerelease: ${{ needs.check.outputs.channel != 'release' }}
+          make_latest: ${{ needs.check.outputs.channel == 'release' }}
