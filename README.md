@@ -1,10 +1,56 @@
 # Pets&Pals
 
+[![Latest release](https://img.shields.io/github/v/release/calamityCocoa/pets-and-pals?label=release&color=2ea44f)](https://github.com/calamityCocoa/pets-and-pals/releases/latest)
+[![Latest beta](https://img.shields.io/github/v/release/calamityCocoa/pets-and-pals?include_prereleases&filter=*-beta&label=beta&color=dbab09)](https://github.com/calamityCocoa/pets-and-pals/releases?q=beta&expanded=true)
+[![Latest alpha](https://img.shields.io/github/v/release/calamityCocoa/pets-and-pals?include_prereleases&filter=*-alpha&label=alpha&color=e36209)](https://github.com/calamityCocoa/pets-and-pals/releases?q=alpha&expanded=true)
+
 **Pets&Pals** brings your own client-side companions into your game — pets with real presence that walk at your side, react to the world, and follow you anywhere. From squids to iron golems to even penguins, Pets&Pals offers nearly every mob from vanilla Minecraft, and more! And it works no matter whether you are on a multiplayer server or your own singleplayer world.
 
 Pets&Pals comes with its own configuration screen **and** custom commands to easily toggle between pets, change whether the mod is enabled at all, and switch up the appearance of your pets with **skins** and **names**.
 
 > **Pets&Pals is a fork of [Pets Mod](https://github.com/downloadableduck/petsmod) by downloadableduck and The Pets Team** — full credit to them for the original mod this project is built on (which itself grew out of [DuckMod](https://modrinth.com/mod/duck--mod)). This fork is a ground-up redesign: real pathfinding-driven movement and animation, minimap compatibility, a proper addon API, a new companion-catalog UI, multi-version support, and opt-in networked pet visibility.
+
+![The Menagerie, Pets&Pals' companion catalog](docs/screenshots/menagerie.png)
+
+## Download
+
+Pick the channel you want, then download the jar whose name ends in your Minecraft version (for example `pets-and-pals-0.47.0+mc26.2.jar` for Minecraft 26.2) and drop it in your `mods` folder.
+
+| Channel | What it is | Get it |
+|---|---|---|
+| **Release** (stable) | Built from the `main` branch. Tested and recommended for everyone. | [**Download the latest release**](https://github.com/calamityCocoa/pets-and-pals/releases/latest) |
+| **Beta** | Built from the `beta` branch. The next release while it is being tested. Should be fine, may have small bugs. | [Latest beta](https://github.com/calamityCocoa/pets-and-pals/releases?q=beta&expanded=true) |
+| **Alpha** | Built from the `alpha` branch. The newest work, straight from development. Expect bugs. | [Latest alpha](https://github.com/calamityCocoa/pets-and-pals/releases?q=alpha&expanded=true) |
+
+Every version ever published is on the [releases page](https://github.com/calamityCocoa/pets-and-pals/releases). Beta and alpha builds are tagged `v<version>-beta` and `v<version>-alpha`, and full releases `v<version>`.
+
+## Supported Minecraft versions
+
+Pets&Pals runs on Fabric. Each Minecraft version gets its own jar, built from the same code.
+
+| Minecraft | Jar ends in | Java | Notes |
+|---|---|---|---|
+| 26.4 (26.4.1) | `+mc26.4.1.jar` | 25 | Full feature set |
+| 26.3 | `+mc26.3.jar` | 25 | Full feature set |
+| 26.2 | `+mc26.2.jar` | 25 | Full feature set |
+| 26.1 (26.1.2) | `+mc26.1.2.jar` | 25 | Full feature set |
+| 1.21.11 | `+mc1.21.11.jar` | 21 | Full feature set |
+| 1.20.6 | `+mc1.20.6.jar` | 21 | Menagerie included; only mobs that exist in 1.20.6 |
+| 1.19.4 | `+mc1.19.4.jar` | 17 | Menagerie included; only mobs that exist in 1.19.4 |
+| 1.18.2 | `+mc1.18.2.jar` | 17 | Only mobs that exist in 1.18.2; settings use Cloth Config, so YACL isn't needed |
+
+Missing your version? Open an issue and say which one. Ports for 1.17.1 and 1.16.5 are planned.
+
+## Screenshots
+
+These come straight from the mod's automated in-game tests, which start a real Minecraft client on every supported version.
+
+| | |
+|---|---|
+| ![Picking a fox in the Menagerie](docs/screenshots/fox-preview.png) | ![Picking a copper golem in the Menagerie](docs/screenshots/copper-golem-preview.png) |
+| Preview a pet next to your own skin, with its real size | Every pet has its own skins, name and settings |
+| ![A pet following the player in a world](docs/screenshots/pet-in-world.png) | ![The Menagerie on Minecraft 1.19.4](docs/screenshots/menagerie-1.19.4.png) |
+| Your pet at your side in the world | The same Menagerie on Minecraft 1.19.4 |
 
 ## Features
 - Almost EVERY vanilla Minecraft mob
@@ -33,7 +79,7 @@ See `RESEARCH.md` for the Phase 0 research behind the redesign. The phases, in o
 3. Menagerie UI (a companion catalog, not a settings list)
 4. Addon API + user-created pets + generic "any mod's entity as a pet" support
 5. Opt-in networked pet visibility (friends can see your pets)
-6. Multi-version ports (1.21.11+ and the 26.x line first; older majors back to 1.16.5 as stretch)
+6. Multi-version ports (done for 1.18.2 through 26.4; 1.17.1 and 1.16.5 next)
 7. Publish on Modrinth
 
 ## Playing alongside other pet mods
@@ -53,7 +99,7 @@ Pets&Pals is built to share the stage with other pet mods, like [Mochi Pets](htt
 New work goes into `alpha`, moves to `beta` once it is solid, and is merged into `main` to ship. The old unmerged Shop line (0.40.1, formerly the `26.1` branch) is kept as the tag `archive/26.1-shop`.
 
 ## Requirements
-This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Config API](https://modrinth.com/mod/cloth-config), [YACL](https://modrinth.com/mod/yacl) (YetAnotherConfigLib) and [Mod Menu](https://modrinth.com/mod/modmenu). It's a lot, I know, but hopefully you already have most of them installed!
+This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Config API](https://modrinth.com/mod/cloth-config), [YACL](https://modrinth.com/mod/yacl) (YetAnotherConfigLib) and [Mod Menu](https://modrinth.com/mod/modmenu). It's a lot, I know, but hopefully you already have most of them installed! (On Minecraft 1.18.2, YACL isn't needed.)
 
 ## Privacy & Compliance
 Pets&Pals is a purely client-side, cosmetic mod:
@@ -70,3 +116,6 @@ Pets&Pals started as a full redesign of Pets Mod (CC0-licensed) and is published
 
 **How can I contribute?**
 Play the mod! If you have an issue, please report it on GitHub — we look forward to making this mod the best - and clearest of bugs - that it can be!
+
+## License
+Pets&Pals is © 2026 calamityCocoa. You may play it, put it in modpacks and make videos with it; see [LICENSE](LICENSE) for the full terms. Code and assets inherited from the original [Pets Mod](https://github.com/downloadableduck/petsmod) by downloadableduck and The Pets Team stay under CC0 1.0 (public domain), with full credit and thanks to them.
