@@ -37,6 +37,8 @@ LEVEL_TYPE=flat; ver_ge "$MC" 1.19 && LEVEL_TYPE='minecraft\:flat'
 echo "eula=true" > "$SRV/eula.txt"
 cat > "$SRV/server.properties" <<PROPS
 online-mode=false
+white-list=false
+enforce-whitelist=false
 enforce-secure-profile=false
 level-type=$LEVEL_TYPE
 level-seed=4242
@@ -56,7 +58,7 @@ PROPS
 for i in $(seq 1 180); do grep -q "Done (" "$OUT/server.log" 2>/dev/null && break; sleep 1; done
 grep -q "Done (" "$OUT/server.log" || { echo "server didn't start"; tail -50 "$OUT/server.log"; }
 # steady pictures: no day/night, weather or mobs (old and new gamerule names; the wrong ones just error)
-for cmd in "time set 6000" "weather clear" \
+for cmd in "whitelist off" "time set 6000" "weather clear" \
            "gamerule doDaylightCycle false" "gamerule doWeatherCycle false" "gamerule doMobSpawning false" \
            "gamerule advance_time false" "gamerule advance_weather false" "gamerule spawn_mobs false"; do
   echo "$cmd" >> "$SRV/console.txt"
