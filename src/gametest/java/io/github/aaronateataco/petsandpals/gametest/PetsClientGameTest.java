@@ -121,7 +121,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
 
     /** Visible widgets that run off the screen or overlap each other. */
     private static List<String> layoutProblems(Minecraft client) {
-        Screen screen = client.gui.screen();
+        Screen screen = io.github.aaronateataco.petsandpals.ClientCompat.screen(client);
         List<String> problems = new ArrayList<>();
         if (screen == null) {
             problems.add("no screen open");
@@ -129,7 +129,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         }
         List<AbstractWidget> widgets = new ArrayList<>();
         for (GuiEventListener child : screen.children()) {
-            if (child instanceof AbstractWidget widget && widget.visible) widgets.add(widget);
+            if (child instanceof AbstractWidget widget && io.github.aaronateataco.petsandpals.ClientCompat.isVisible(widget)) widgets.add(widget);
         }
         for (AbstractWidget w : widgets) {
             if (w.getX() < 0 || w.getY() < 0 || w.getX() + w.getWidth() > screen.width
