@@ -9,6 +9,7 @@ Bug fixes and better compatibility with other pet mods, from a full review of th
 - Fixed: the previous world stayed in memory after leaving it
 - Fixed: a modded mob that can't exist on the client could crash the game; `/petentity` and the "Any mob" picker now refuse it with a message
 - Fixed: any-mob pets with no name showed a blank name plate
+- Fixed: the Menagerie preview was empty for any-mob pets; it now shows the real mob
 - `/petentity` now accepts names like `Iron Golem`
 - Step aside mode no longer flickers when a real pet walks around the edge of its range
 - Compatibility: the settings file is now `config/pets-and-pals.json` (copied from `petsconfig.json` the first time), so it no longer shares a file with the original Pets Mod
