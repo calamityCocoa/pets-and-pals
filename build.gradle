@@ -99,9 +99,9 @@ if (stonecutter.eval(mc, "<1.19")) {
     olderRenames[/held\.is\(ItemTags\.SWORDS\) \|\| held\.is\(ItemTags\.AXES\)/] = 'item instanceof net.minecraft.world.item.SwordItem || item instanceof net.minecraft.world.item.AxeItem'
     olderRenames[/\bBlocks\.MUD\b/] = 'Blocks.CLAY'
     olderRenames[/\.createAttributes\(\)\.build\(\)\)/] = '.createAttributes())'
-    olderRenames[/\bComponent\.literal\(/] = 'new net.minecraft.network.chat.TextComponent('
-    olderRenames[/\bComponent\.translatable\(/] = 'new net.minecraft.network.chat.TranslatableComponent('
-    olderRenames[/\bComponent\.empty\(\)/] = 'net.minecraft.network.chat.TextComponent.EMPTY.copy()'
+    olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.literal\(/] = 'new net.minecraft.network.chat.TextComponent('
+    olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.translatable\(/] = 'new net.minecraft.network.chat.TranslatableComponent('
+    olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.empty\(\)/] = 'net.minecraft.network.chat.TextComponent.EMPTY.copy()'
 }
 if (stonecutter.eval(mc, "<1.21")) {
     // ResourceLocation had public constructors instead of factory methods before 1.21.
