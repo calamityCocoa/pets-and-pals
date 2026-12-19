@@ -1,0 +1,151 @@
+// NeoForge build of the same sources (projects named <mc>-neoforge, see settings.gradle.kts).
+// The shared code is written against Fabric; the few Fabric, Fabric API and Mod Menu classes it
+// uses are pointed at small look-alikes in src/neoforge/java (.../neoforge/shim) by the renames
+// below, which Stonecutter applies when it copies the sources for this project.
+plugins {
+    id 'net.neoforged.moddev' version '2.0.151'
+    id 'maven-publish'
+}
+
+def mc = stonecutter.current.version
+def javaVersion = (project.java_version as String).toInteger()
+def shim = 'io.github.aaronateataco.petsandpals.neoforge.shim'
+
+def neoRenames = [
+    // loader + entrypoints
+    /\bnet\.fabricmc\.api\.ModInitializer\b/                                         : "${shim}.ModInitializer",
+    /\bnet\.fabricmc\.api\.ClientModInitializer\b/                                   : "${shim}.ClientModInitializer",
+    /\bnet\.fabricmc\.loader\.api\.FabricLoader\b/                                   : "${shim}.FabricLoader",
+    /\bnet\.fabricmc\.loader\.api\.entrypoint\.EntrypointContainer\b/                : "${shim}.EntrypointContainer",
+    // Mod Menu: NeoForge's mod list has its own config button (IConfigScreenFactory)
+    /\bcom\.terraformersmc\.modmenu\.api\.(ConfigScreenFactory|ModMenuApi)\b/        : "${shim}.\$1",
+    // Fabric API events and registries
+    /\bnet\.fabricmc\.fabric\.api\.object\.builder\.v1\.entity\.FabricDefaultAttributeRegistry\b/: "${shim}.FabricDefaultAttributeRegistry",
+    /\bnet\.fabricmc\.fabric\.api\.client\.event\.lifecycle\.v1\.(ClientTickEvents|ClientLifecycleEvents)\b/: "${shim}.\$1",
+    /\bnet\.fabricmc\.fabric\.api\.client\.keymapping\.v1\.KeyMappingHelper\b/       : "${shim}.KeyMappingHelper",
+    /\bnet\.fabricmc\.fabric\.api\.client\.networking\.v1\.ClientPlayConnectionEvents\b/: "${shim}.ClientPlayConnectionEvents",
+    /\bnet\.fabricmc\.fabric\.api\.event\.player\.(AttackEntityCallback|UseEntityCallback)\b/: "${shim}.\$1",
+    /\bnet\.fabricmc\.fabric\.api\.client\.rendering\.v1\.ModelLayerRegistry\b/      : "${shim}.ModelLayerRegistry",
+    /\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.ClientCommandRegistrationCallback\b/: "${shim}.ClientCommandRegistrationCallback",
+    // client commands: NeoForge's are plain vanilla commands on a CommandSourceStack
+    /import net\.fabricmc\.fabric\.api\.client\.command\.v2\.ClientCommands;/       : '',
+    /(?:\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.)?\bClientCommands\./    : 'net.minecraft.commands.Commands.',
+    /import net\.fabricmc\.fabric\.api\.client\.command\.v2\.FabricClientCommandSource;/: '',
+    /(?:\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.)?\bFabricClientCommandSource\b/: 'net.minecraft.commands.CommandSourceStack',
+    /\b(getSource\(\)|source)\.sendFeedback\(/                                       : '$1.sendSystemMessage(',
+    /\bcontext\.getSource\(\)\.getPlayer\(\)/                                         : 'net.minecraft.client.Minecraft.getInstance().player',
+]
+neoRenames.each { pattern, text ->
+    stonecutter.replacements.regex(false) { replace(pattern, text, pattern, text) }
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+// Same mirror as build.gradle: Maven Central rate-limits GitHub's runners.
+repositories.withType(MavenArtifactRepository).configureEach { r ->
+    if (r.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+        r.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
+}
+repositories {
+    maven { url "https://maven.shedaniel.me/" }
+    maven { url "https://maven.isxander.dev/releases" }
+    maven { url "https://api.modrinth.com/maven" }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+    withSourcesJar()
+}
+
+// One jar: the client sources and the NeoForge glue compile into main. Each set still goes
+// through Stonecutter on its own (generated/stonecutter/<set>/java), like build.gradle's merged
+// sources on old versions.
+def extraSets = ['client', 'neoforge']
+extraSets.each { sourceSets.create(it) }
+def renderingDir = 'io/github/aaronateataco/petsandpals/rendering/'
+sourceSets.named('client') {
+    java {
+        exclude renderingDir + 'legacy/**'
+        exclude 'io/github/aaronateataco/petsandpals/gui/legacy/**'
+        exclude 'io/github/aaronateataco/petsandpals/gui/legacy118/**'
+        exclude 'io/github/aaronateataco/petsandpals/compat/legacy118/**'
+        exclude 'io/github/aaronateataco/petsandpals/compat/legacy116/**'
+        exclude 'io/github/aaronateataco/petsandpals/compat/legacy/**'
+    }
+}
+afterEvaluate {
+    extraSets.each { set ->
+        def cap = set.capitalize()
+        tasks.named("compile${cap}Java") { enabled = false }
+        tasks.named("process${cap}Resources") { enabled = false }
+        def gen = tasks.findByName("stonecutterGenerate${cap}")
+        if (gen != null) {
+            tasks.matching { it.name in ['compileJava', 'processResources', 'sourcesJar', 'javadoc'] }.configureEach { dependsOn gen }
+            tasks.named('compileJava', JavaCompile) {
+                source(fileTree(layout.buildDirectory.dir("generated/stonecutter/${set}/java")) {
+                    exclude sourceSets[set].java.excludes
+                })
+            }
+        } else {
+            tasks.named('compileJava', JavaCompile) {
+                source(fileTree(rootProject.file("src/${set}/java")) { exclude sourceSets[set].java.excludes })
+            }
+        }
+        tasks.named('processResources', ProcessResources) { from(rootProject.file("src/${set}/resources")) }
+    }
+}
+// the unit tests and Fabric's in-game tests are run by the Fabric projects
+tasks.matching { it.name in ['compileTestJava', 'processTestResources', 'test'] }.configureEach { enabled = false }
+
+neoForge {
+    version = project.neoforge_version
+    accessTransformers.from(rootProject.file('src/neoforge/resources/META-INF/accesstransformer.cfg'))
+
+    runs {
+        client {
+            client()
+            gameDirectory = file('run')
+            // `-PsmokeTest`: the client logs PETS_SMOKE_OK at the title screen and quits (CI start-up check)
+            if (project.hasProperty('smokeTest')) systemProperty 'petsandpals.smokeTest', 'true'
+        }
+    }
+
+    mods {
+        "pets_and_pals" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    compileOnly "org.jspecify:jspecify:1.0.0"
+    implementation("me.shedaniel.cloth:cloth-config-neoforge:${project.cloth_version}") { transitive = false }
+    implementation "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+}
+
+processResources {
+    def props = [
+        version       : project.version,
+        mc_range      : project.mc_range,
+        neoforge_range: project.neoforge_range,
+    ]
+    inputs.properties props
+    exclude 'fabric.mod.json', '*.accesswidener'
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = javaVersion
+    it.options.compilerArgs += ["-Xmaxerrs", "1000"]
+}
+
+jar {
+    archiveVersion = project.mod_version
+    archiveClassifier = "neoforge-${project.minecraft_version}"
+    from(rootProject.file("LICENSE")) { rename { "${it}_pets-and-pals" } }
+}
+tasks.named('sourcesJar') { archiveClassifier = "neoforge-${project.minecraft_version}-sources" }
+tasks.withType(AbstractCopyTask).configureEach { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
