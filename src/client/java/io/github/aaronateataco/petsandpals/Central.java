@@ -741,6 +741,7 @@ public class Central implements ClientModInitializer {
         if (CONFIG.addonPetNames == null) CONFIG.addonPetNames = new java.util.HashMap<>();
         if (CONFIG.addonPetSkins == null) CONFIG.addonPetSkins = new java.util.HashMap<>();
         if (CONFIG.realPetMode == null) CONFIG.realPetMode = "greet";
+        if (CONFIG.shortCommands == null) CONFIG.shortCommands = true;
         PetsAndPalsApi.loadAddons();
         io.github.aaronateataco.petsandpals.api.EntityPets.registerSaved();
         AbstractPet.cushionColor = () -> {
@@ -775,6 +776,8 @@ public class Central implements ClientModInitializer {
         this.createPetsList();
         io.github.aaronateataco.petsandpals.api.EntityPets.registerCommand();
         io.github.aaronateataco.petsandpals.compat.RealPetCompanions.registerCommand();
+        io.github.aaronateataco.petsandpals.compat.PalsCommands.registerShortNamesToggle();
+        io.github.aaronateataco.petsandpals.compat.ModCompat.init();
         updateSuggestions(Minecraft.getInstance());
     }
 
@@ -790,7 +793,7 @@ public class Central implements ClientModInitializer {
             commandRoot.getExamples().clear();
         }
 
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher2, registryAccess) -> dispatcher2.register(ClientCommands.literal("petskin").then(ClientCommands.argument("skin", StringArgumentType.greedyString())
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher2, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher2, "skin", ClientCommands.literal("petskin").then(ClientCommands.argument("skin", StringArgumentType.greedyString())
                 .suggests(this.SKINS)
                 .executes((context) -> {
                     boolean isValid = true;
@@ -1668,7 +1671,7 @@ public class Central implements ClientModInitializer {
      * Creates the command that allows the user to use {@code /teleportpet}.
      */
     void createPetTeleportCommand() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(ClientCommands.literal("teleportpet").executes((context) -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "tp", ClientCommands.literal("teleportpet").executes((context) -> {
             despawnPet();
             summonPet();
             return 1;
@@ -1679,7 +1682,7 @@ public class Central implements ClientModInitializer {
      * Creates the command that allows the user to use {@code /petspecies}.
      */
     void createPetSpeciesCommand() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryaccess) -> dispatcher.register(ClientCommands.literal("petspecies").then(ClientCommands.argument("species", StringArgumentType.greedyString()).suggests(PETS).executes((context) -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryaccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "species", ClientCommands.literal("petspecies").then(ClientCommands.argument("species", StringArgumentType.greedyString()).suggests(PETS).executes((context) -> {
             boolean isValid = true;
             String species = StringArgumentType.getString(context, "species");
 
@@ -1911,7 +1914,7 @@ public class Central implements ClientModInitializer {
      * Creates a help command to let the user easily view the commands at their disposal.
      */
     void createPetHelpCommand() {
-        ClientCommandRegistrationCallback.EVENT.register(((dispatcher, registryAccess) -> dispatcher.register(ClientCommands.literal("pethelp").executes(context -> {
+        ClientCommandRegistrationCallback.EVENT.register(((dispatcher, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "help", ClientCommands.literal("pethelp").executes(context -> {
             context.getSource().getPlayer().sendSystemMessage(Component.literal("""
                     §b[Pets&Pals] §aPossible commands:\
                     
@@ -1931,6 +1934,10 @@ public class Central implements ClientModInitializer {
                     
                     §a/petcompanions <greet/stepaside>: §rhow your pet acts around your real pets\
                     
+                    §7Every command also works as §a/pals <name>§7 (e.g. /pals skin, /pals species, /pals tp). \
+                    If a server or another mod uses the same names, use /pals, or turn the short names off \
+                    with §a/pals shortnames off§7.\
+                    
                     """));
             return 1;
         }))));
@@ -1940,7 +1947,7 @@ public class Central implements ClientModInitializer {
      * Creates the command that allows the user to change their pet's name.
      */
     void createPetNameCommand() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(ClientCommands.literal("petname").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes((context) -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "name", ClientCommands.literal("petname").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes((context) -> {
             String name = StringArgumentType.getString(context, "name");
             if (!summonedEntity.isEmpty()) {
                 setActivePetName(name);
@@ -2069,7 +2076,7 @@ public class Central implements ClientModInitializer {
      * Creates the command that allows the user to toggle their pet on and off.
      */
     void createToggleCommand() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(ClientCommands.literal("pet").then(ClientCommands.argument("preference", StringArgumentType.string()).suggests(SuggestionProviders.cast(ON_OFF)).executes((context) -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "pet", ClientCommands.literal("pet").then(ClientCommands.argument("preference", StringArgumentType.string()).suggests(SuggestionProviders.cast(ON_OFF)).executes((context) -> {
             String preference = StringArgumentType.getString(context, "preference");
             if (Objects.equals(preference, "off")) {
                 CONFIG.petOn = false;
@@ -2079,6 +2086,11 @@ public class Central implements ClientModInitializer {
                 CONFIG.petOn = true;
                 AutoConfig.getConfigHolder(PetsConfig.class).save();
                 context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §7Pet §aon."));
+            } else if (context.getInput().startsWith("pet ") && Minecraft.getInstance().getConnection() != null) {
+                // not ours: a server pet plugin's "/pet <something>" - pass it on instead of eating it.
+                // Sent as a raw packet, since sendCommand() would loop straight back into this command.
+                Minecraft.getInstance().getConnection().send(
+                        new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(context.getInput()));
             } else {
                 context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §c§lUnknown value " + preference + "! Possible values: §r§aon, §6off"));
             }

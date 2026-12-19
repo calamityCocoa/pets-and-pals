@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.api;
 
+import io.github.aaronateataco.petsandpals.compat.PalsCommands;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import io.github.aaronateataco.petsandpals.Central;
 import io.github.aaronateataco.petsandpals.PetsConfig;
@@ -96,7 +97,7 @@ public final class EntityPets {
 
     /** Registers {@code /petentity <mob id>}. */
     public static void registerCommand() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> PalsCommands.register(dispatcher, "entity",
                 ClientCommands.literal("petentity").then(ClientCommands.argument("mob", StringArgumentType.greedyString())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(candidateIds(), builder))
                         .executes(context -> {

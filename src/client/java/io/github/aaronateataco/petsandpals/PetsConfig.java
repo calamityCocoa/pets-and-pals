@@ -182,4 +182,9 @@ public class PetsConfig implements ConfigData {
     public java.util.List<String> entityPets = new java.util.ArrayList<>();
     /** How to act around your real (tamed, server-side) pets: "greet" or "stepaside". */
     public String realPetMode = "greet";
+    /**
+     * Whether commands also get their short names ({@code /pet}, {@code /petskin}, ...) next to
+     * {@code /pals ...}. Turn off on servers whose own {@code /pet} commands they'd hide.
+     */
+    public Boolean shortCommands = true;
 }

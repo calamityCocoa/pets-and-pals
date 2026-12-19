@@ -646,7 +646,8 @@ public class MenagerieScreen extends Screen {
         if (skins.isEmpty()) return;
         int i = skins.indexOf(this.currentSkin());
         String next = skins.get((i + 1) % skins.size());
-        this.minecraft.player.connection.sendCommand("petskin " + next);
+        // /pals skin always exists, even with short names off or Pets Mod owning /petskin
+        this.minecraft.player.connection.sendCommand("pals skin " + next);
     }
 
     private Component skinLabel() {

@@ -31,7 +31,6 @@
     ]
   },
   "mixins": [
-    "pets-and-pals.mixins.json",
     {
       "config": "pets-and-pals.client.mixins.json",
       "environment": "client"
@@ -45,6 +44,12 @@
     "fabric-api": "*",
     "yet_another_config_lib_v3": "*",
     "modmenu": "*"
+  },
+  "conflicts": {
+    "pets-mod": "*"
+  },
+  "suggests": {
+    "entityculling": "*"
   },
   "custom": {
     "modmenu": {
