@@ -3,8 +3,7 @@
   "package": "io.github.aaronateataco.petsandpals.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ChatAccessor",
-    "ShutUpEntityClientLevelMixin"
+    "ChatAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

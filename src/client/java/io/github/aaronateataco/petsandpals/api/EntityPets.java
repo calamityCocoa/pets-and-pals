@@ -59,7 +59,8 @@ public final class EntityPets {
                 .factory(level -> MimicPet.create(PetsInitializer.MIMIC_PET, level, type))
                 .build();
         PetsAndPalsApi.registerSpecies(species);
-        if (!Central.PETS_LIST.contains(species.commandName())) Central.PETS_LIST.add(species.commandName());
+        String suggestion = Central.PETS_LIST.contains(species.commandName()) ? species.id() : species.commandName();
+        if (!Central.PETS_LIST.contains(suggestion)) Central.PETS_LIST.add(suggestion);
         return species;
     }
 
@@ -80,7 +81,7 @@ public final class EntityPets {
      */
     public static @Nullable PetSpecies adopt(String id) {
         EntityType<?> type = lookup(id);
-        if (type == null) return null;
+        if (type == null || !canBuildOnClient(type)) return null;
         PetSpecies species = register(id, type);
         if (!CONFIG.entityPets.contains(id)) CONFIG.entityPets.add(id);
         CONFIG.activePet = species.id();
@@ -100,8 +101,8 @@ public final class EntityPets {
                 ClientCommands.literal("petentity").then(ClientCommands.argument("mob", StringArgumentType.greedyString())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(candidateIds(), builder))
                         .executes(context -> {
-                            String id = StringArgumentType.getString(context, "mob").trim();
-                            if (!id.contains(":")) id = "minecraft:" + id;
+                            String id = io.github.aaronateataco.petsandpals.PetIds.normalizeEntityId(
+                                    StringArgumentType.getString(context, "mob"));
                             PetSpecies species = adopt(id);
                             if (species == null) {
                                 context.getSource().sendFeedback(Component.literal(
@@ -113,5 +114,25 @@ public final class EntityPets {
                                             + ". It's in the Menagerie too, so you can switch back to it any time."));
                             return 1;
                         }))));
+    }
+
+    /**
+     * Test-builds the mob once in the current world. Some modded entity types aren't living
+     * mobs or can't exist without a server; adopting those used to leave an invisible pet
+     * and a success message.
+     */
+    private static boolean canBuildOnClient(EntityType<?> type) {
+        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return true; // no world to test in; MimicPet still copes on its own
+        try {
+            net.minecraft.world.entity.Entity created = type.create(level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+            boolean ok = created instanceof net.minecraft.world.entity.LivingEntity
+                    && !(created instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet);
+            if (created != null) created.discard();
+            return ok;
+        } catch (RuntimeException | LinkageError e) {
+            PetsInitializer.LOGGER.warn("Mob {} can't be built on the client, so it can't be a pet", type, e);
+            return false;
+        }
     }
 }

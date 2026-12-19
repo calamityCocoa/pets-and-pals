@@ -301,6 +301,14 @@ public class Central implements ClientModInitializer {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel world = minecraft.level;
         if (summonAddonPet(world)) return;
+        if (!PetIds.isBuiltIn(CONFIG.activePet)) {
+            // A pet that no longer exists (an uninstalled addon, a removed mod's mob, or a
+            // species pulled from the roster) matched nothing below, so no pet appeared and the
+            // tick watcher rebuilt every mob 20 times a second. Fall back to a fox instead.
+            PetsInitializer.LOGGER.warn("Active pet \"{}\" isn't available any more, switching to {}", CONFIG.activePet, PetIds.FALLBACK);
+            CONFIG.activePet = PetIds.FALLBACK;
+            AutoConfig.getConfigHolder(PetsConfig.class).save();
+        }
         sheep = new ClientSheep(PetsInitializer.SHEEP, world);
         cat = new ClientCat(PetsInitializer.CAT, world);
         allay = new ClientAllay(PetsInitializer.ALLAY, world);
@@ -726,6 +734,7 @@ public class Central implements ClientModInitializer {
      * implementation, as it will cause a {@code RuntimeException}.
      */
     public void onInitializeClient() {
+        PetsConfig.migrateLegacyFile();
         AutoConfig.register(PetsConfig.class, GsonConfigSerializer::new);
         CONFIG = AutoConfig.getConfigHolder(PetsConfig.class).getConfig();
 
@@ -1866,6 +1875,9 @@ public class Central implements ClientModInitializer {
             ClientLevel world = minecraft.level;
             petSkin = (int) (Math.random() * (double) 3.0F);
             io.github.aaronateataco.petsandpals.compat.RealPetCompanions.tick(client, this.i);
+            // a dimension change swaps the level without a JOIN event; a pet left in the old
+            // level is never ticked again, so drop it and let a fresh one be summoned here
+            summonedEntity.removeIf(e -> e.isRemoved() || e.level() != world);
             if (client.player != null && CONFIG.petOn && summonedEntity.isEmpty()
                     && !io.github.aaronateataco.petsandpals.compat.RealPetCompanions.isSteppedAside()) {
                 summonPet();
@@ -2091,46 +2103,19 @@ public class Central implements ClientModInitializer {
      * Clears the summon entities when the player joins a world so they are re-summoned
      */
     void createJoinHandler() {
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            List var10001 = summonedEntity;
-            Objects.requireNonNull(var10001);
-            client.execute(var10001::clear);
-        });
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(summonedEntity::clear));
+        // Leaving a world: the pet entities hold their level, so keeping them in the static
+        // fields kept the whole previous world in memory on the title screen.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(Central::forgetPets));
     }
 
     void createPetsList() {
-        String[] stuffs = new String[]{"allay", "armadillo",
-                "axolotl", "bat", "bee", "blaze", "bogged",
-                "breeze", "camel", "cat", "cave spider", "chicken",
-                 "cod",  "copper golem", "cow",
-                "creaking", "creeper",
-                "dolphin", "donkey", "drowned",
-                "elder guardian", "ender dragon", "enderman", "endermite", "evoker",
-                "fox",  "frog",
-                 "ghast", "goat", "guardian",
-                "happy ghast", "hoglin",  "horse",
-                "husk",  "iron golem",
-                "llama",
-                 "magma cube",
-                "mooshroom",
-                 "nautilus",
-                "panda", "parched", "parrot", "phantom",
-               "pig", "piglin", "pillager",
-                "polar bear",
-                "pufferfish", "rabbit",
-                "ravager",
-                "salmon",
-                "sheep",
-                "shulker",
-                "silverfish", "skeleton", "slime", "sniffer", "snow golem",
-                 "spider", "squid",  "stray", "strider",  "tadpole",
-                "tropical fish",
-                "turtle",
-                 "vex", "villager", "vindicator", "wandering trader", "warden", "witch", "wither",
-                "wither skeleton", "wolf", "zombie", "zombie villager", "sulfur cube"};
-        PETS_LIST.addAll(List.of(stuffs));
+        PETS_LIST.addAll(PetIds.BUILT_IN);
         for (PetSpecies species : PetsAndPalsApi.allSpecies()) {
-            if (!PETS_LIST.contains(species.commandName())) PETS_LIST.add(species.commandName());
+            // a name that's taken (an addon "fox" next to the built-in fox) is offered by its
+            // full id instead, so it can still be found from the suggestions
+            String suggestion = PETS_LIST.contains(species.commandName()) ? species.id() : species.commandName();
+            if (!PETS_LIST.contains(suggestion)) PETS_LIST.add(suggestion);
         }
     }
 
@@ -2150,6 +2135,24 @@ public class Central implements ClientModInitializer {
             summonPet();
         } else if (isValid && !CONFIG.petOn) {
             context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §cYour pet has been switched to " + activePetDisplayName() + ", but you currently do not have your pet enabled. Run §l/pet on§r§c to change this."));
+        }
+    }
+
+    /** Despawns the pet and drops every reference to pet entities (and so to the old world). */
+    static void forgetPets() {
+        despawnPet();
+        summonedEntity.clear();
+        for (java.lang.reflect.Field field : Central.class.getDeclaredFields()) {
+            int mods = field.getModifiers();
+            if (java.lang.reflect.Modifier.isStatic(mods) && !java.lang.reflect.Modifier.isFinal(mods)
+                    && Entity.class.isAssignableFrom(field.getType())) {
+                try {
+                    field.setAccessible(true);
+                    field.set(null, null);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    PetsInitializer.LOGGER.debug("Couldn't clear {}", field.getName(), e);
+                }
+            }
         }
     }
 }

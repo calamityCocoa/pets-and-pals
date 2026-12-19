@@ -100,7 +100,15 @@ public final class PetsAndPalsApi {
                 FabricLoader.getInstance().getEntrypointContainers("pets-and-pals", PetsAndPalsAddon.class)) {
             String modId = container.getProvider().getMetadata().getId();
             try {
-                container.getEntrypoint().registerPets(PetsAndPalsApi::registerSpecies);
+                container.getEntrypoint().registerPets(species -> {
+                    try {
+                        registerSpecies(species);
+                    } catch (IllegalStateException e) {
+                        // a duplicate id (two addons, or one addon twice) skips just that
+                        // species instead of throwing away the rest of the addon's pets
+                        LOGGER.warn("Pets&Pals addon {}: {}", modId, e.getMessage());
+                    }
+                });
             } catch (Throwable t) {
                 // One broken addon shouldn't take the whole mod (or the game) down with it.
                 LOGGER.error("Pets&Pals addon {} failed to register its pets", modId, t);
