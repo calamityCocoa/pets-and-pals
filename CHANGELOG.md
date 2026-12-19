@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.42.0
+Quality of life, all without typing a command.
+- Menagerie: new "Call pet" button next to Pet on/off brings your pet back to your side
+- Two new keys in Controls, under Pets&Pals: "Turn Pet On/Off" and "Call Pet to You". They start unbound so they can't clash with other mods' keys
+- Menagerie: the side panel no longer runs off the bottom of the screen at large GUI scales (such as Auto on a 1080p monitor). On short screens it tightens up and "Advanced..." moves next to Done
+- Advanced settings: new "Short command names" box, the menu version of `/pals shortnames`
+- Fixed: saving in Advanced settings sent you back to the game instead of the Menagerie when you pressed Done
+- Fixed: turning your pet on or off in the Menagerie is now saved straight away
+
 ## 0.41.0
 - Works alongside other pet mods and server pet plugins:
   - Every command now also lives under `/pals` (`/pals skin`, `/pals species`, `/pals name`, `/pals tp`, `/pals pet on`, `/pals help`, ...), a name no server or other mod uses

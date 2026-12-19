@@ -252,46 +252,61 @@ public class MenagerieScreen extends Screen {
         }).bounds(12 + leftWidth - 84, pageY, 84, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal("Pick any mob in the game, from any mod, to be your pet"))).build());
 
+        // the side panel: ten rows of controls plus Advanced settings and Done. On short screens
+        // (GUI scale 4 at 1080p is only 270 tall) it squeezes rows and moves "Advanced" next to
+        // Done, instead of running off the bottom of the screen.
         int panelX = this.width - PANEL_WIDTH - 6;
-        int y = GRID_TOP + PREVIEW_HEIGHT + 4;
+        int panelTop = 22;
+        int panelBottom = this.height - 32;
+        boolean compact = panelTop + 11 * 24 + 4 > panelBottom;
+        int step = compact ? Math.max(16, Math.min(24, (panelBottom - panelTop) / 10)) : 24;
+        int h = Math.min(20, step - 2);
+        int half = (PANEL_WIDTH - 2) / 2;
+        int y = panelTop;
         this.summonButton = this.track(Button.builder(Component.literal("Summon"), b -> this.summonSelected())
-                .bounds(panelX, y, PANEL_WIDTH, 20).build());
+                .bounds(panelX, y, PANEL_WIDTH, h).build());
         this.updateSummonState();
-        y += 24;
+        y += step;
         this.track(Button.builder(this.petToggleLabel(), b -> {
             CONFIG.petOn = !Boolean.TRUE.equals(CONFIG.petOn);
             if (CONFIG.petOn) Central.summonPet();
             else Central.despawnPet();
+            this.saveConfig();
             b.setMessage(this.petToggleLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, 20).build());
-        y += 24;
+        }).bounds(panelX, y, half, h).build());
+        this.track(Button.builder(Component.literal("Call pet"), b -> Central.callPet())
+                .bounds(panelX + PANEL_WIDTH - half, y, half, h)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "Bring your pet back to your side, wherever it wandered off to")))
+                .build());
+        y += step;
         this.nameTagButton = this.track(Button.builder(Component.literal("Name Tag..."), b -> this.enterNaming())
-                .bounds(panelX, y, PANEL_WIDTH, 20).build());
-        y += 24;
+                .bounds(panelX, y, PANEL_WIDTH, h).build());
+        y += step;
         this.skinButton = this.track(Button.builder(this.skinLabel(), b -> {
             this.cycleSkin();
             b.setMessage(this.skinLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, 20).build());
-        y += 24;
+        }).bounds(panelX, y, PANEL_WIDTH, h).build());
+        y += step;
         this.babyToggleButton = this.track(Button.builder(this.babyToggleLabel(), b -> {
             Central.setPetBaby(!CONFIG.isBaby);
             b.setMessage(this.babyToggleLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, 20).build());
-        y += 24;
-        this.track(new PercentSlider(panelX, y, PANEL_WIDTH, 20, "Speed", 0.25, 3.0,
+        }).bounds(panelX, y, PANEL_WIDTH, h).build());
+        y += step;
+        this.track(new PercentSlider(panelX, y, PANEL_WIDTH, h, "Speed", 0.25, 3.0,
                 CONFIG.petSpeed, value -> CONFIG.petSpeed = (float) value));
-        y += 24;
-        this.track(new PercentSlider(panelX, y, PANEL_WIDTH, 20, "Volume", 0.0, 1.0,
+        y += step;
+        this.track(new PercentSlider(panelX, y, PANEL_WIDTH, h, "Volume", 0.0, 1.0,
                 CONFIG.petVolume == null ? 1.0f : CONFIG.petVolume, value -> CONFIG.petVolume = (float) value));
-        y += 24;
+        y += step;
         this.raftWoodButton = this.track(Button.builder(this.raftWoodLabel(), b -> {
             String[] woods = io.github.aaronateataco.petsandpals.mob.PetRaftBlock.WOODS;
             int i = java.util.Arrays.asList(woods).indexOf(CONFIG.raftWood);
             CONFIG.raftWood = woods[(i + 1) % woods.length];
             this.raftPreview = null;
             b.setMessage(this.raftWoodLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, 20).build());
-        y += 24;
+        }).bounds(panelX, y, PANEL_WIDTH, h).build());
+        y += step;
         this.cushionButton = this.track(Button.builder(this.cushionLabel(), b -> {
             // cycles through the 16 dyes plus a bare deck
             List<String> options = new ArrayList<>(List.of(io.github.aaronateataco.petsandpals.mob.PetRaftBlock.DYES));
@@ -300,16 +315,16 @@ public class MenagerieScreen extends Screen {
             CONFIG.cushionColor = options.get((i + 1) % options.size());
             this.raftPreview = null;
             b.setMessage(this.cushionLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, 20).build());
-        y += 24;
+        }).bounds(panelX, y, PANEL_WIDTH, h).build());
+        y += step;
         this.track(Button.builder(this.realPetLabel(), b -> {
             io.github.aaronateataco.petsandpals.compat.RealPetCompanions.toggleMode();
             b.setMessage(this.realPetLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+        }).bounds(panelX, y, PANEL_WIDTH, h).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "How your pet acts when one of your real tamed pets (wolves, cats, other pet mods) is near: "
                         + "say hi with hearts, or step out of the way until it leaves."))).build());
-        y += 28;
-        this.track(Button.builder(Component.literal("Advanced settings..."), b -> {
+        y += step + 4;
+        Button.OnPress openAdvanced = b -> {
             if (this.minecraft == null) return;
             try {
                 this.minecraft.gui.setScreen(PetsConfigScreen.getInstance().getAdvancedConfigScreenFactory().create(this));
@@ -320,10 +335,18 @@ public class MenagerieScreen extends Screen {
                 io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.error(
                         "[Pets&Pals] Advanced settings screen failed to open for active pet '{}'", CONFIG.activePet, e);
             }
-        }).bounds(panelX, y, PANEL_WIDTH, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
-                .bounds(panelX, this.height - 28, PANEL_WIDTH, 20).build());
+        };
+        if (compact) {
+            this.track(Button.builder(Component.literal("Advanced..."), openAdvanced)
+                    .bounds(panelX, this.height - 28, half, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
+                    .bounds(panelX + PANEL_WIDTH - half, this.height - 28, half, 20).build());
+        } else {
+            this.track(Button.builder(Component.literal("Advanced settings..."), openAdvanced)
+                    .bounds(panelX, y, PANEL_WIDTH, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
+                    .bounds(panelX, this.height - 28, PANEL_WIDTH, 20).build());
+        }
 
         // anvil naming page: a name tag icon the player drags onto the pet stage
         this.tagRestX = 12 + leftWidth / 2 - 80;

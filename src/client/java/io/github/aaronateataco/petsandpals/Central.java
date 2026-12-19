@@ -1681,10 +1681,29 @@ public class Central implements ClientModInitializer {
      */
     void createPetTeleportCommand() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "tp", ClientCommands.literal("teleportpet").executes((context) -> {
-            despawnPet();
-            summonPet();
+            callPet();
             return 1;
         })));
+    }
+
+    /**
+     * Brings the pet back to the player's side: the {@code /teleportpet} command, the Menagerie's
+     * "Call pet" button and the "Call pet" key all land here. Does nothing while the pet is off
+     * or there's no world.
+     */
+    public static void callPet() {
+        if (!Boolean.TRUE.equals(CONFIG.petOn) || Minecraft.getInstance().level == null) return;
+        despawnPet();
+        summonPet();
+    }
+
+    /** Turns the pet on or off and saves it; returns whether it's on now. Used by the toggle key. */
+    public static boolean togglePet() {
+        CONFIG.petOn = !Boolean.TRUE.equals(CONFIG.petOn);
+        if (CONFIG.petOn) summonPet();
+        else despawnPet();
+        AutoConfig.getConfigHolder(PetsConfig.class).save();
+        return CONFIG.petOn;
     }
 
     /**
