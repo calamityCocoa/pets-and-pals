@@ -44,7 +44,13 @@ public class Utils {
 
     /** Adds a client-only entity with a collision-free id. Use this, never addEntity directly. */
     public static void spawnClientEntity(ClientLevel world, Entity entity) {
-        entity.setId(CLIENT_ENTITY_IDS.decrementAndGet());
+        // Some servers use negative ids for packet-only entities (holograms, NPCs); skip any
+        // id that's already taken, or addEntity would silently replace theirs with our pet.
+        int id;
+        do {
+            id = CLIENT_ENTITY_IDS.decrementAndGet();
+        } while (world.getEntity(id) != null);
+        entity.setId(id);
         world.addEntity(entity);
     }
 

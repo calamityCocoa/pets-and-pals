@@ -56,7 +56,7 @@ In your `fabric.mod.json`:
 - `/petskin` suggests and accepts your skins. Read the player's pick in your renderer with
   `PetsAndPalsApi.selectedSkin(species)`.
 - `/petname` works, and the name is saved per species under its id in
-  `config/petsconfig.json` (`addonPetNames` / `addonPetSkins`).
+  `config/pets-and-pals.json` (`addonPetNames` / `addonPetSkins`).
 - If your factory throws, Pets&Pals logs it once and carries on without crashing the game.
 - Your pet shows up in the Menagerie catalog (since 0.36.0), sorted in with the built-in
   pets, with a live preview, Summon, Name Tag and Skin buttons. The line under its name is

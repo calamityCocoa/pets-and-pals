@@ -64,6 +64,9 @@ public final class RealPetCompanions {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return List.of();
         return level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range), entity -> {
+            // The server only hands out positive ids; zero or negative ids are client-only
+            // entities (other client-side pet mods, the mimic skins), which aren't real pets.
+            if (entity.getId() <= 0) return false;
             if (entity instanceof AbstractPet || !(entity instanceof OwnableEntity ownable) || !entity.isAlive()) {
                 return false;
             }
@@ -94,7 +97,10 @@ public final class RealPetCompanions {
 
         boolean stepAside = "stepaside".equals(CONFIG.realPetMode);
         if (stepAside) {
-            boolean near = !nearbyRealPets(player, STEP_ASIDE_RANGE).isEmpty();
+            // hysteresis: a real pet pacing right at the edge made the pet flicker in and out,
+            // so it steps aside within the range but only comes back once they're further off
+            double range = steppedAside ? STEP_ASIDE_RANGE + 4 : STEP_ASIDE_RANGE;
+            boolean near = !nearbyRealPets(player, range).isEmpty();
             if (near) {
                 steppedAside = true;
                 // also catches a pet summoned by hand (Menagerie, /petspecies) meanwhile

@@ -110,27 +110,29 @@ jar {
 mavenPublishing {
     publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
     signAllPublications()
-    coordinates("io.github.downloadableduck", "petsmod", "0.8.1")
+    // our own coordinates: these used to be the original Pets Mod's, which would have
+    // published over (or impersonated) downloadableduck's artifact
+    coordinates("io.github.aaronateataco", "pets-and-pals", project.version.toString())
     pom {
-        name = "Pets Mod"
-        description = "Adds client-sided pets into your game"
-        url = "https://github.com/downloadableduck/petsmod"
+        name = "Pets&Pals"
+        description = "Client-side pets with real presence. Any vanilla mob, any server."
+        url = "https://github.com/calamityCocoa/pets-and-pals"
         licenses {
             license {
-                name = "MIT"
-                url = "https://opensource.org/licenses/MIT"
+                name = "Pets&Pals License"
+                url = "https://github.com/calamityCocoa/pets-and-pals/blob/26.2/LICENSE"
             }
         }
         developers {
             developer {
-                id = "jeff"
-                name = "Jeff"
+                id = "aaronateataco"
+                name = "aaronateataco"
             }
         }
         scm {
-            connection = "scm:git:git://github.com/downloadableduck/petsmod.git"
-            developerConnection = "scm:git:ssh://github.com:downloadableduck/petsmod.git"
-            url = "https://github.com/downloadableduck/petsmod"
+            connection = "scm:git:git://github.com/calamityCocoa/pets-and-pals.git"
+            developerConnection = "scm:git:ssh://github.com:calamityCocoa/pets-and-pals.git"
+            url = "https://github.com/calamityCocoa/pets-and-pals"
         }
     }
 }

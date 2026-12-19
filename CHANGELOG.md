@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.40.0
+## 0.41.0
 - Works alongside other pet mods and server pet plugins:
   - Every command now also lives under `/pals` (`/pals skin`, `/pals species`, `/pals name`, `/pals tp`, `/pals pet on`, `/pals help`, ...), a name no server or other mod uses
   - `/pals shortnames off` drops the short names (`/pet`, `/petname`, ...) so a server's own pet commands (MyPet, SimplePets and the like) aren't hidden; takes effect next time you join
@@ -8,7 +8,25 @@
   - With the original Pets Mod installed, Pets&Pals leaves the short names to it, uses `/pals`, and tells you once in chat that you may see two pets. Fabric also lists the two as conflicting
 - Entity Culling no longer hides your pet behind blocks or freezes it while it's out of sight
 - The Menagerie's skin button works even with short names off
-- Pets&Pals' `Entity.getId()` hook now only touches its own pets, so other mods hooking that method are unaffected; removed an unused template mixin
+- Pets&Pals' `Entity.getId()` hook now only touches its own pets, so other mods hooking that method are unaffected
+
+## 0.40.0
+Bug fixes and better compatibility with other pet mods, from a full review of the mod.
+- Fixed: if your saved pet no longer exists (an uninstalled addon, a removed mod's mob, or an old species), no pet appeared and the game quietly rebuilt every mob 20 times a second. It now switches to a fox
+- Fixed: your pet could be left behind after changing dimension
+- Fixed: "Advanced settings" did nothing while an addon or any-mob pet was active
+- Fixed: naming a chicken in Advanced settings overwrote its skin, and changing species then name in one visit named the old pet
+- Fixed: the previous world stayed in memory after leaving it
+- Fixed: a modded mob that can't exist on the client could crash the game; `/petentity` and the "Any mob" picker now refuse it with a message
+- Fixed: any-mob pets with no name showed a blank name plate
+- `/petentity` now accepts names like `Iron Golem`
+- Step aside mode no longer flickers when a real pet walks around the edge of its range
+- Compatibility: the settings file is now `config/pets-and-pals.json` (copied from `petsconfig.json` the first time), so it no longer shares a file with the original Pets Mod
+- Compatibility: the "Open Pets Menu" key has a unique id, so it can't stop the game from starting next to another mod with the same key name. You may need to rebind it once if you had changed it
+- Compatibility: other client-side pets are no longer mistaken for your real pets, addon pets whose name is taken are suggested by their full id, and a duplicate addon pet only skips that one pet
+- Compatibility: clicking or hitting your pet no longer sends the server a packet about an entity it doesn't know, which strict anti-cheats could flag
+- Removed a leftover template mixin that could break on future Minecraft versions
+- More unit tests
 
 
 ## 0.39.0
