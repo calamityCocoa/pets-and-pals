@@ -8,9 +8,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
+        mc: ['1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
     name: build (${{ matrix.mc }})
-    continue-on-error: ${{ matrix.mc == '1.20.6' }} # being ported
+    continue-on-error: ${{ matrix.mc == '1.19.4' }} # being ported
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
@@ -43,10 +43,11 @@ jobs:
   startup_test:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    continue-on-error: ${{ matrix.mc == '1.19.4' }} # being ported
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.20.6']
+        mc: ['1.19.4', '1.20.6']
     steps:
       - name: checkout repository
         uses: actions/checkout@v4

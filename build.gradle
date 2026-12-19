@@ -163,7 +163,8 @@ dependencies {
     "$modImpl"("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}") { transitive = false }
     "$modImpl" "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     "$modImpl" "com.terraformersmc:modmenu:${project.modmenu_version}"
-    "$modImpl" "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+    // YACL's maven coordinates changed after 3.0 (1.19.4 still uses the old ones)
+    "$modImpl" "${project.findProperty('yacl_group') ?: 'dev.isxander'}:${project.findProperty('yacl_artifact') ?: 'yet-another-config-lib'}:${project.yacl_version}"
 
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
