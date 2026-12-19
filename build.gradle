@@ -84,6 +84,15 @@ if (stonecutter.eval(mc, "<1.20")) {
     olderRenames[/\.playLocalSound\((this(?:\.pet)?),\s*([^,]+),\s*(SoundSource\.\w+),\s*([^,]+),\s*([^);]+)\)/] = '.playLocalSound($1.getX(), $1.getY(), $1.getZ(), $2, $3, $4, $5, false)'
     olderRenames[/\bBlockBehaviour\.Properties\.of\(\)/] = 'BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.WOOD)'
 }
+if (stonecutter.eval(mc, "<1.19.4")) {
+    olderRenames[/\bdev\.isxander\.yacl3\.api\.NameableEnum\b/] = 'io.github.aaronateataco.petsandpals.compat.legacy.NameableEnum'
+}
+if (stonecutter.eval(mc, "<1.19")) {
+    // 1.19 introduced Component.literal/translatable; before that they were classes
+    olderRenames[/\bComponent\.literal\(/] = 'new net.minecraft.network.chat.TextComponent('
+    olderRenames[/\bComponent\.translatable\(/] = 'new net.minecraft.network.chat.TranslatableComponent('
+    olderRenames[/\bComponent\.empty\(\)/] = 'net.minecraft.network.chat.TextComponent.EMPTY.copy()'
+}
 if (stonecutter.eval(mc, "<1.21")) {
     // ResourceLocation had public constructors instead of factory methods before 1.21.
     olderRenames[/(?:\bnet\.minecraft\.resources\.)?\b(?:Identifier|ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\(/] = 'new net.minecraft.resources.ResourceLocation('
@@ -106,6 +115,9 @@ afterEvaluate {
                 exclude renderingDir + 'legacy/**'
             }
             if (!stonecutter.eval(mc, "<1.20")) exclude 'io/github/aaronateataco/petsandpals/gui/legacy/**'
+            // no YACL before 1.19.4: Advanced settings uses Cloth's generated screen there
+            if (stonecutter.eval(mc, "<1.19.4")) exclude 'io/github/aaronateataco/petsandpals/YaclConfigScreen.java'
+            else exclude 'io/github/aaronateataco/petsandpals/compat/legacy/**'
         }
     }
 }
@@ -191,7 +203,9 @@ dependencies {
     "$modImpl" "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     "$modImpl" "com.terraformersmc:modmenu:${project.modmenu_version}"
     // YACL's maven coordinates changed after 3.0 (1.19.4 still uses the old ones)
-    "$modImpl" "${project.findProperty('yacl_group') ?: 'dev.isxander'}:${project.findProperty('yacl_artifact') ?: 'yet-another-config-lib'}:${project.yacl_version}"
+    if (project.hasProperty('yacl_version')) { // YACL starts at 1.19
+        "$modImpl" "${project.findProperty('yacl_group') ?: 'dev.isxander'}:${project.findProperty('yacl_artifact') ?: 'yet-another-config-lib'}:${project.yacl_version}"
+    }
 
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
