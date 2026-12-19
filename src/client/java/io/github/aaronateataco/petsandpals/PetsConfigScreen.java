@@ -132,7 +132,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                                     () -> {
                                                         boolean hasPrintedMessage = false;
                                                         try {
-                                                            return PetList.valueOf(CONFIG.activePet.replaceAll(" ", "_"));
+                                                            return petListOrFox(CONFIG.activePet);
                                                         } catch (IllegalArgumentException e) {
                                                             assert Minecraft.getInstance().player != null;
                                                             if (!hasPrintedMessage) {
@@ -166,7 +166,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                                                 case "armadillo" -> CONFIG.armadilloName;
                                                                 case "bat" -> CONFIG.batName;
                                                                 case "camel" -> CONFIG.camelName;
-                                                                case "chicken" -> CONFIG.chickenSkin;
+                                                                case "chicken" -> CONFIG.chickenName;
                                                                 case "cod" -> CONFIG.codName;
                                                                 case "copper_golem" -> CONFIG.copperGolemName;
                                                                 case "cow" -> CONFIG.cowName;
@@ -231,13 +231,15 @@ public class PetsConfigScreen implements ModMenuApi {
                                                                 default -> "";
                                                             },
                                                     name -> {
-                                                        switch (activePet) {
+                                                        // read the species now, not when the screen opened: the
+                                                        // species may have been changed and saved in between
+                                                        switch (CONFIG.activePet) {
                                                             case "cat" -> CONFIG.catName = name;
                                                             case "allay" -> CONFIG.allayName = name;
                                                             case "armadillo" -> CONFIG.armadilloName = name;
                                                             case "bat" -> CONFIG.batName = name;
                                                             case "camel" -> CONFIG.camelName = name;
-                                                            case "chicken" -> CONFIG.chickenSkin = name;
+                                                            case "chicken" -> CONFIG.chickenName = name;
                                                             case "cod" -> CONFIG.codName = name;
                                                             case "copper_golem" -> CONFIG.copperGolemName = name;
                                                             case "cow" -> CONFIG.cowName = name;
@@ -380,7 +382,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                                         case "wither" ->
                                                                 WitherSkins.valueOf(CONFIG.witherSkin.replaceAll(" ", "_"));
                                                         case null, default ->
-                                                                PetList.valueOf(CONFIG.activePet.replaceAll(" ", "_"));
+                                                                petListOrFox(CONFIG.activePet);
                                                     };
                                                 } catch (IllegalArgumentException e) {
                                                     assert Minecraft.getInstance().player != null;
@@ -940,5 +942,19 @@ public class PetsConfigScreen implements ModMenuApi {
             return "none";
         }
         return String.join(", \n", PetsClientInitializer.ADDONS);
+    }
+
+    /**
+     * The species dropdown's value for the active pet. Addon and any-mob pets (ids like
+     * {@code minecraft:moobloom}) have no {@link PetList} constant, and throwing here made the
+     * whole Advanced settings screen fail to open while one was active.
+     */
+    static PetList petListOrFox(String activePet) {
+        if (activePet == null) return PetList.fox;
+        try {
+            return PetList.valueOf(activePet.replace(" ", "_"));
+        } catch (IllegalArgumentException e) {
+            return PetList.fox;
+        }
     }
 }

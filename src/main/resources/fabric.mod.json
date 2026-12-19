@@ -31,7 +31,6 @@
     ]
   },
   "mixins": [
-    "pets-and-pals.mixins.json",
     {
       "config": "pets-and-pals.client.mixins.json",
       "environment": "client"

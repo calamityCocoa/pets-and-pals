@@ -97,7 +97,8 @@ public class MimicPet extends GroundPet {
         if (!java.util.Objects.equals(skin.getCustomName(), this.getCustomName())) {
             skin.setCustomName(this.getCustomName());
         }
-        skin.setCustomNameVisible(this.hasCustomName());
+        // an empty default name would otherwise show an always-on blank name plate
+        skin.setCustomNameVisible(this.getCustomName() != null && !this.getCustomName().getString().isEmpty());
     }
 
     private void spawnSkin() {
@@ -113,8 +114,9 @@ public class MimicPet extends GroundPet {
             living.setSilent(true);
             this.skin = living;
             clientEntitySpawner.accept(living);
-        } catch (RuntimeException e) {
-            // some modded mobs can't exist without a server; the pet just stays invisible
+        } catch (RuntimeException | LinkageError e) {
+            // some modded mobs can't exist without a server (a missing server-only class is a
+            // LinkageError, which used to escape and crash the game); the pet stays invisible
             this.skinFailed = true;
             this.skin = null;
         }

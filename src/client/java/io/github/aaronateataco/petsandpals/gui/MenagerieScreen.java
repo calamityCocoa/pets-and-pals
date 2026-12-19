@@ -542,6 +542,36 @@ public class MenagerieScreen extends Screen {
         }
     }
 
+    /** Unspawned copies of the real mob for "any mob" pets, keyed by mob type. */
+    private final java.util.Map<net.minecraft.world.entity.EntityType<?>, LivingEntity> mimicLooks = new java.util.HashMap<>();
+
+    /**
+     * What to draw on the stage for {@code pet}. An "any mob" pet is an invisible stand-in
+     * whose look (its skin) only appears once it ticks in the world, so a preview copy never
+     * showed anything. Draw the live skin, or else a copy of the real mob.
+     */
+    private LivingEntity stageEntity(AbstractPet pet) {
+        if (!(pet instanceof io.github.aaronateataco.petsandpals.mob.MimicPet mimic)) return pet;
+        LivingEntity skin = mimic.skin();
+        if (skin != null && !skin.isRemoved()) return skin;
+        net.minecraft.world.entity.EntityType<?> type = mimic.mimicType();
+        if (type == null || this.minecraft == null || this.minecraft.level == null) return pet;
+        LivingEntity look = this.mimicLooks.get(type);
+        if (look == null && !this.mimicLooks.containsKey(type)) {
+            try {
+                net.minecraft.world.entity.Entity created = type.create(this.minecraft.level,
+                        net.minecraft.world.entity.EntitySpawnReason.LOAD);
+                look = created instanceof LivingEntity living ? living : null;
+            } catch (RuntimeException | LinkageError e) {
+                look = null;
+            }
+            this.mimicLooks.put(type, look); // remember failures too, so we don't retry every frame
+        }
+        if (look == null) return pet;
+        look.setCustomName(pet.getCustomName());
+        return look;
+    }
+
     private boolean unlocked(Entry species) {
         // addon pets are their authors' call, so they're never held back as "coming soon"
         return this.testingCatalog || species.isAddon() || PUBLIC_PETS.contains(species.name());
@@ -833,7 +863,7 @@ public class MenagerieScreen extends Screen {
             int petPane = boxLeft + (int) (this.previewW * 0.62);
             InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
                     boxLeft, boxTop, petPane, boxBottom,
-                    scale, 0.0625F, mouseX, mouseY, pet);
+                    scale, 0.0625F, mouseX, mouseY, this.stageEntity(pet));
             InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
                     petPane + 4, boxTop, boxRight, boxBottom,
                     scale, 0.0625F, mouseX, mouseY, player);
