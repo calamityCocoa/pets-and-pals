@@ -42,7 +42,7 @@ loom {
 
 // in-game tests: a real Minecraft client opens a world and runs src/gametest (see
 // PetsClientGameTest). CI runs them headless with `xvfb-run ./gradlew runClientGameTest`.
-// after loom {}: configureTests locks the source set setup
+// must come after loom {}, or splitEnvironmentSourceSets() fails with "value is final"
 fabricApi {
     configureTests {
         createSourceSet = true

@@ -49,9 +49,11 @@ public class PetsClientGameTest implements FabricClientGameTest {
                 bind(PetsClientInitializer.CALL_PET_KEY, "key.keyboard.k");
                 bind(PetsClientInitializer.TOGGLE_PET_KEY, "key.keyboard.j");
                 Entity pet = pet();
+                if (pet == null) throw new AssertionError("pet vanished before the Call Pet check");
                 pet.setPos(pet.getX() + 40, pet.getY(), pet.getZ() + 40);
             });
-            check(context.computeOnClient(PetsClientGameTest::petDistance) > 30, "pet should have been moved away");
+            double away = context.computeOnClient(PetsClientGameTest::petDistance);
+            check(away > 30 && away < 1000, "pet should be about 56 blocks away, but is " + away);
             context.getInput().pressKey(PetsClientInitializer.CALL_PET_KEY);
             context.waitTicks(10);
             double called = context.computeOnClient(PetsClientGameTest::petDistance);
@@ -60,11 +62,11 @@ public class PetsClientGameTest implements FabricClientGameTest {
             // "Turn Pet On/Off": off removes the pet, on brings it back
             context.getInput().pressKey(PetsClientInitializer.TOGGLE_PET_KEY);
             context.waitTicks(5);
-            check(!Boolean.TRUE.equals(Central.CONFIG.petOn), "toggle key should turn the pet off");
+            check(!context.computeOnClient(client -> Boolean.TRUE.equals(Central.CONFIG.petOn)), "toggle key should turn the pet off");
             check(context.computeOnClient(client -> pet() == null), "pet should be gone while off");
             context.getInput().pressKey(PetsClientInitializer.TOGGLE_PET_KEY);
             context.waitFor(client -> pet() != null, 100);
-            check(Boolean.TRUE.equals(Central.CONFIG.petOn), "toggle key should turn the pet back on");
+            check(context.computeOnClient(client -> Boolean.TRUE.equals(Central.CONFIG.petOn)), "toggle key should turn the pet back on");
 
             // the Menagerie fits on screen at every GUI scale a player is likely to use
             checkMenagerie(context, 854, 480, 2, "pets-and-pals-menagerie-854x480-scale2");

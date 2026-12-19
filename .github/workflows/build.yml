@@ -42,7 +42,7 @@ jobs:
           java-version: '25'
           distribution: 'microsoft'
       - name: install a software renderer and virtual display
-        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers xvfb
+        run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: run in-game tests
@@ -53,6 +53,13 @@ jobs:
         with:
           name: game-test-screenshots
           path: build/run/clientGameTest/screenshots
+      # the same screenshots in the log, so they can be read with log access alone
+      - name: print screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in build/run/clientGameTest/screenshots/*.png; do
+            echo "=== SCREENSHOT $(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
+          done
       - name: keep game log
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
