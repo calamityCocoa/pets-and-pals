@@ -15,14 +15,14 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -34,18 +34,37 @@ import java.util.function.DoubleConsumer;
 import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 /**
- * The Menagerie: searchable catalog of every pet with a live preview and the core
- * settings. Names/skins still live in the old YACL screen behind "Advanced settings".
+ * The Menagerie: a vanilla-styled companion book. One centered window, drawn the way the game's
+ * own containers are (bevelled grey panel, inset slots), so it looks at home at every GUI scale:
+ * <ul>
+ *   <li>left, a little diorama "stage" with the selected pet standing on grass, plus Summon,
+ *       Pet on/off and Call pet underneath;</li>
+ *   <li>right, three tabs: <b>Pets</b> (a collection grid of spawn-egg slots, filters and search),
+ *       <b>Style</b> (name tag, skin, age, raft) and <b>Settings</b> (speed, volume, real pets).</li>
+ * </ul>
+ * The window is drawn with plain fills, so it needs no textures and works on every version.
  */
 public class MenagerieScreen extends Screen {
 
-    private static final int PANEL_WIDTH = 132;
-    private static final int PREVIEW_HEIGHT = 90;
+    // window size limits in GUI pixels; it shrinks to fit small screens
+    private static final int MAX_W = 440;
+    private static final int MAX_H = 260;
+    private static final int SLOT = 18;
 
-    private static final int CELL_WIDTH = 96;
-    private static final int CELL_HEIGHT = 20;
-    private static final int CELL_GAP = 3;
-    private static final int GRID_TOP = 52;
+    // vanilla container palette
+    private static final int C_BLACK = 0xFF000000;
+    private static final int C_PANEL = 0xFFC6C6C6;
+    private static final int C_LIGHT = 0xFFFFFFFF;
+    private static final int C_SHADE = 0xFF555555;
+    private static final int C_SLOT = 0xFF8B8B8B;
+    private static final int C_SLOT_DARK = 0xFF373737;
+    private static final int C_TEXT = 0xFF404040;
+    private static final int C_TEXT_SOFT = 0xFF707070;
+
+    private enum Tab { PETS("Pets"), STYLE("Style"), SETTINGS("Settings");
+        final String label;
+        Tab(String label) { this.label = label; }
+    }
 
     private final Screen parent;
     private Button raftWoodButton;
@@ -53,26 +72,34 @@ public class MenagerieScreen extends Screen {
     private io.github.aaronateataco.petsandpals.mob.PetRaft raftPreview;
     private final List<Entry> allSpecies;
     private List<Entry> filtered;
-    private final List<Button> gridWidgets = new ArrayList<>();
     private EditBox searchBox;
-    private Button prevButton;
-    private Button nextButton;
     private Entry selected;
     /** Unspawned addon pets built just for the preview stage, by species id. */
     private final Map<String, AbstractPet> addonPreviews = new HashMap<>();
+    /** Spawn-egg icon per species id (a name tag when the game has no egg for it). */
+    private final Map<String, ItemStack> icons = new HashMap<>();
     private Button summonButton;
     private Button skinButton;
+    private Button petToggleButton;
+
+    // layout, recomputed in init(): the window, the stage (preview*) and the right column
+    private int winX, winY, winW, winH;
     private int previewX;
     private int previewY;
     private int previewW;
     private int previewH;
-    private int gridTop = GRID_TOP;
-    private int gridLeft = 12;
+    private int groundY;
+    private int colX, colW, contentTop;
+    private int gridTop = 0;
+    private int gridLeft = 0;
+    private int footerY;
     private int page = 0;
     private int columns = 3;
     private int rows = 6;
     private String query = "";
     private Element element = Element.ALL;
+    private Tab tab = Tab.PETS;
+    private final Map<Tab, List<net.minecraft.client.gui.components.AbstractWidget>> tabWidgets = new HashMap<>();
 
     // anvil naming page: type a name, then drag the tag onto the pet to apply it
     private final List<net.minecraft.client.gui.components.AbstractWidget> catalogWidgets = new ArrayList<>();
@@ -90,6 +117,7 @@ public class MenagerieScreen extends Screen {
     private int dandelionRestX, dandelionRestY;
     private boolean draggingDandelion = false;
     private float lockFlashSeconds = -1.0F;
+
 
     // element categories
     private enum Element { ALL, LAND, SKY, SEA }
@@ -158,6 +186,7 @@ public class MenagerieScreen extends Screen {
         return Element.LAND;
     }
 
+
     public MenagerieScreen(Screen parent) {
         super(Component.literal("Menagerie"));
         this.parent = parent;
@@ -173,7 +202,9 @@ public class MenagerieScreen extends Screen {
         for (PetSpecies species : PetsAndPalsApi.allSpecies()) {
             this.allSpecies.add(Entry.of(species));
         }
-        this.allSpecies.sort(Comparator.comparing(p -> p.getDisplayName().getString()));
+        // the pets you can have right now come first, then the rest of the collection
+        this.allSpecies.sort(Comparator.comparing((Entry p) -> !this.unlocked(p))
+                .thenComparing(p -> p.getDisplayName().getString()));
         this.filtered = this.allSpecies;
         String active = CONFIG.activePet == null ? "" : CONFIG.activePet.replaceAll(" ", "_");
         this.selected = this.allSpecies.stream()
@@ -184,132 +215,88 @@ public class MenagerieScreen extends Screen {
 
     @Override
     protected void init() {
-        int leftWidth = this.width - PANEL_WIDTH - 24;
+        this.catalogWidgets.clear();
+        this.tabWidgets.clear();
 
-        // the pet takes center stage: big preview up top, arrows to flip through
-        this.previewW = Math.min(210, leftWidth - 64);
-        // tall stage when there's room; on short screens (854x480 at GUI scale 2 is only 240
-        // tall) shrink it so two rows of the catalog still fit above the page buttons
-        this.previewH = Math.max(40, Math.min(Math.max(96, Math.min(120, this.height / 4)), this.height - 172));
-        this.previewX = 12 + (leftWidth - this.previewW) / 2;
-        this.previewY = 22;
-        int arrowY = this.previewY + this.previewH / 2 - 10;
-        this.track(Button.builder(Component.literal("<"), b -> this.cycleSelected(-1))
-                .bounds(this.previewX - 26, arrowY, 20, 20).build());
-        this.track(Button.builder(Component.literal(">"), b -> this.cycleSelected(1))
-                .bounds(this.previewX + this.previewW + 6, arrowY, 20, 20).build());
+        // the window: as big as the screen allows, up to MAX_W x MAX_H
+        this.winW = Math.min(MAX_W, this.width - 12);
+        this.winH = Math.min(MAX_H, this.height - 12);
+        this.winX = (this.width - this.winW) / 2;
+        this.winY = (this.height - this.winH) / 2;
+        int bottomRow = this.winY + this.winH - 28;
 
-        // element toggles sit under the preview, search under those
-        int tabY = this.previewY + this.previewH + 24;
-        int tabX = 12 + (leftWidth - 4 * 36 + 2) / 2;
-        for (Element el : Element.values()) {
-            Element tabElement = el;
-            Button tab = Button.builder(Component.literal(switch (el) {
-                case ALL -> "All"; case LAND -> "Land"; case SKY -> "Sky"; case SEA -> "Sea";
-            }), b -> {
-                this.element = tabElement;
-                this.page = 0;
-                this.applyFilter();
-                this.rebuildGrid();
-            }).bounds(tabX, tabY, 34, 18).build();
-            // sky/sea catalogs open up alongside the rest of the roster
-            if ((el == Element.SKY || el == Element.SEA) && !this.testingCatalog) {
-                tab.active = false;
-                tab.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
-                        Component.literal("Coming soon")));
-            }
-            tabX += 36;
-            this.track(tab);
-        }
-
-        int searchWidth = Math.min(220, leftWidth - 8);
-        this.searchBox = new EditBox(this.font, 12 + (leftWidth - searchWidth) / 2, tabY + 22,
-                searchWidth, 18, Component.literal("Search"));
-        this.searchBox.setValue(this.query);
-        this.searchBox.setResponder(text -> {
-            this.query = text;
-            this.page = 0;
-            this.applyFilter();
-            this.rebuildGrid();
-        });
-        this.track(this.searchBox);
-
-        this.gridTop = tabY + 46;
-        this.columns = Math.max(2, leftWidth / (CELL_WIDTH + CELL_GAP));
-        this.rows = Math.max(2, (this.height - this.gridTop - 34) / (CELL_HEIGHT + CELL_GAP));
-        this.gridLeft = 12 + (leftWidth - (this.columns * (CELL_WIDTH + CELL_GAP) - CELL_GAP)) / 2;
-
-        int pageY = this.height - 28;
-        this.prevButton = this.track(Button.builder(Component.literal("<"), b -> {
-            if (this.page > 0) this.page--;
-            this.rebuildGrid();
-        }).bounds(12, pageY, 20, 20).build());
-        this.nextButton = this.track(Button.builder(Component.literal(">"), b -> {
-            if ((this.page + 1) * this.pageSize() < this.filtered.size()) this.page++;
-            this.rebuildGrid();
-        }).bounds(36, pageY, 20, 20).build());
-        // the button version of /petentity: any mob from any mod
-        this.track(Button.builder(Component.literal("+ Any mob..."), b -> {
-            if (this.minecraft != null) ClientCompat.setScreen(this.minecraft, new MobPickerScreen(this.parent));
-        }).bounds(12 + leftWidth - 84, pageY, 84, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                Component.literal("Pick any mob in the game, from any mod, to be your pet"))).build());
-
-        // the side panel: ten rows of controls plus Advanced settings and Done. On short screens
-        // (GUI scale 4 at 1080p is only 270 tall) it squeezes rows and moves "Advanced" next to
-        // Done, instead of running off the bottom of the screen.
-        int panelX = this.width - PANEL_WIDTH - 6;
-        int panelTop = 22;
-        int panelBottom = this.height - 32;
-        boolean compact = panelTop + 11 * 24 + 4 > panelBottom;
-        int step = compact ? Math.max(16, Math.min(24, (panelBottom - panelTop) / 10)) : 24;
-        int h = Math.min(20, step - 2);
-        int half = (PANEL_WIDTH - 2) / 2;
-        int y = panelTop;
+        // left: the stage, Summon, and Pet on/off + Call pet
+        int stageW = PetMath.clamp(this.winW * 38 / 100, 120, 170);
+        this.previewX = this.winX + 8;
+        this.previewY = this.winY + 20;
+        this.previewW = stageW;
+        this.previewH = Math.max(40, bottomRow - 24 - 4 - this.previewY);
+        this.groundY = this.previewY + this.previewH - 13;
         this.summonButton = this.track(Button.builder(Component.literal("Summon"), b -> this.summonSelected())
-                .bounds(panelX, y, PANEL_WIDTH, h).build());
-        this.updateSummonState();
-        y += step;
-        this.track(Button.builder(this.petToggleLabel(), b -> {
+                .bounds(this.previewX, bottomRow - 24, stageW, 20).build());
+        int half = (stageW - 2) / 2;
+        this.petToggleButton = this.track(Button.builder(this.petToggleLabel(), b -> {
             CONFIG.petOn = !Boolean.TRUE.equals(CONFIG.petOn);
             if (CONFIG.petOn) Central.summonPet();
             else Central.despawnPet();
             this.saveConfig();
             b.setMessage(this.petToggleLabel());
-        }).bounds(panelX, y, half, h).build());
+        }).bounds(this.previewX, bottomRow, half, 20).build());
         this.track(Button.builder(Component.literal("Call pet"), b -> Central.callPet())
-                .bounds(panelX + PANEL_WIDTH - half, y, half, h)
+                .bounds(this.previewX + stageW - half, bottomRow, half, 20)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                         "Bring your pet back to your side, wherever it wandered off to")))
                 .build());
-        y += step;
-        this.nameTagButton = this.track(Button.builder(Component.literal("Name Tag..."), b -> this.enterNaming())
-                .bounds(panelX, y, PANEL_WIDTH, h).build());
-        y += step;
-        this.skinButton = this.track(Button.builder(this.skinLabel(), b -> {
-            this.cycleSkin();
-            b.setMessage(this.skinLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, h).build());
-        y += step;
-        this.babyToggleButton = this.track(Button.builder(this.babyToggleLabel(), b -> {
+
+        // right: tabs on top, the tab's content, and a footer row with Done
+        this.colX = this.previewX + stageW + 8;
+        this.colW = this.winX + this.winW - 8 - this.colX;
+        this.contentTop = this.winY + 24;
+        this.footerY = bottomRow;
+        int doneW = 60;
+        this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
+                .bounds(this.colX + this.colW - doneW, bottomRow, doneW, 20).build());
+
+        // --- Pets tab: search + habitat chips, then the collection grid ---
+        int chipsW = this.chipsWidth();
+        int searchW = Math.max(40, this.colW - chipsW - 4);
+        this.searchBox = new EditBox(this.font, this.colX + 1, this.contentTop + 1, searchW - 2, 14,
+                Component.literal("Search"));
+        this.searchBox.setValue(this.query);
+        this.searchBox.setResponder(text -> {
+            this.query = text;
+            this.page = 0;
+            this.applyFilter();
+        });
+        this.onTab(Tab.PETS, this.searchBox);
+        this.gridTop = this.contentTop + 20;
+        this.columns = Math.max(4, this.colW / SLOT);
+        this.rows = Math.max(2, (bottomRow - 4 - this.gridTop) / SLOT);
+        this.gridLeft = this.colX + (this.colW - this.columns * SLOT) / 2;
+
+        // --- Style tab: the pet's look, then the raft it rides on water ---
+        int colHalf = (this.colW - 2) / 2;
+        int y = this.contentTop + 12;
+        this.nameTagButton = this.onTab(Tab.STYLE, Button.builder(Component.literal("Name Tag..."), b -> this.enterNaming())
+                .bounds(this.colX, y, colHalf, 20).build());
+        this.babyToggleButton = this.onTab(Tab.STYLE, Button.builder(this.babyToggleLabel(), b -> {
             Central.setPetBaby(!CONFIG.isBaby);
             b.setMessage(this.babyToggleLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, h).build());
-        y += step;
-        this.track(new PercentSlider(panelX, y, PANEL_WIDTH, h, "Speed", 0.25, 3.0,
-                CONFIG.petSpeed, value -> CONFIG.petSpeed = (float) value));
-        y += step;
-        this.track(new PercentSlider(panelX, y, PANEL_WIDTH, h, "Volume", 0.0, 1.0,
-                CONFIG.petVolume == null ? 1.0f : CONFIG.petVolume, value -> CONFIG.petVolume = (float) value));
-        y += step;
-        this.raftWoodButton = this.track(Button.builder(this.raftWoodLabel(), b -> {
+        }).bounds(this.colX + this.colW - colHalf, y, colHalf, 20).build());
+        y += 22;
+        this.skinButton = this.onTab(Tab.STYLE, Button.builder(this.skinLabel(), b -> {
+            this.cycleSkin();
+            b.setMessage(this.skinLabel());
+        }).bounds(this.colX, y, this.colW, 20).build());
+        y += 36;
+        this.raftWoodButton = this.onTab(Tab.STYLE, Button.builder(this.raftWoodLabel(), b -> {
             String[] woods = io.github.aaronateataco.petsandpals.mob.PetRaftBlock.WOODS;
             int i = java.util.Arrays.asList(woods).indexOf(CONFIG.raftWood);
             CONFIG.raftWood = woods[(i + 1) % woods.length];
             this.raftPreview = null;
             b.setMessage(this.raftWoodLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, h).build());
-        y += step;
-        this.cushionButton = this.track(Button.builder(this.cushionLabel(), b -> {
+        }).bounds(this.colX, y, colHalf, 20).build());
+        this.cushionButton = this.onTab(Tab.STYLE, Button.builder(this.cushionLabel(), b -> {
             // cycles through the 16 dyes plus a bare deck
             List<String> options = new ArrayList<>(List.of(io.github.aaronateataco.petsandpals.mob.PetRaftBlock.DYES));
             options.add("none");
@@ -317,16 +304,24 @@ public class MenagerieScreen extends Screen {
             CONFIG.cushionColor = options.get((i + 1) % options.size());
             this.raftPreview = null;
             b.setMessage(this.cushionLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, h).build());
-        y += step;
-        this.track(Button.builder(this.realPetLabel(), b -> {
+        }).bounds(this.colX + this.colW - colHalf, y, colHalf, 20).build());
+
+        // --- Settings tab ---
+        y = this.contentTop + 12;
+        this.onTab(Tab.SETTINGS, new PercentSlider(this.colX, y, this.colW, 20, "Speed", 0.25, 3.0,
+                CONFIG.petSpeed, value -> CONFIG.petSpeed = (float) value));
+        y += 22;
+        this.onTab(Tab.SETTINGS, new PercentSlider(this.colX, y, this.colW, 20, "Volume", 0.0, 1.0,
+                CONFIG.petVolume == null ? 1.0f : CONFIG.petVolume, value -> CONFIG.petVolume = (float) value));
+        y += 22;
+        this.onTab(Tab.SETTINGS, Button.builder(this.realPetLabel(), b -> {
             io.github.aaronateataco.petsandpals.compat.RealPetCompanions.toggleMode();
             b.setMessage(this.realPetLabel());
-        }).bounds(panelX, y, PANEL_WIDTH, h).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+        }).bounds(this.colX, y, this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "How your pet acts when one of your real tamed pets (wolves, cats, other pet mods) is near: "
                         + "say hi with hearts, or step out of the way until it leaves."))).build());
-        y += step + 4;
-        Button.OnPress openAdvanced = b -> {
+        y += 36;
+        this.onTab(Tab.SETTINGS, Button.builder(Component.literal("Advanced settings..."), b -> {
             if (this.minecraft == null) return;
             try {
                 ClientCompat.setScreen(this.minecraft, PetsConfigScreen.getInstance().getAdvancedConfigScreenFactory().create(this));
@@ -337,49 +332,80 @@ public class MenagerieScreen extends Screen {
                 io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.error(
                         "[Pets&Pals] Advanced settings screen failed to open for active pet '{}'", CONFIG.activePet, e);
             }
-        };
-        if (compact) {
-            this.track(Button.builder(Component.literal("Advanced..."), openAdvanced)
-                    .bounds(panelX, this.height - 28, half, 20).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
-                    .bounds(panelX + PANEL_WIDTH - half, this.height - 28, half, 20).build());
-        } else {
-            this.track(Button.builder(Component.literal("Advanced settings..."), openAdvanced)
-                    .bounds(panelX, y, PANEL_WIDTH, 20).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
-                    .bounds(panelX, this.height - 28, PANEL_WIDTH, 20).build());
-        }
+        }).bounds(this.colX, y, colHalf, 20).build());
+        this.onTab(Tab.SETTINGS, Button.builder(Component.literal("Any mob..."), b -> this.openMobPicker())
+                .bounds(this.colX + this.colW - colHalf, y, colHalf, 20)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                        Component.literal("Pick any mob in the game, from any mod, to be your pet"))).build());
 
-        // anvil naming page: a name tag icon the player drags onto the pet stage
-        this.tagRestX = 12 + leftWidth / 2 - 80;
-        this.tagRestY = tabY;
+        // anvil naming page, shown in the right column: a name tag icon the player drags onto the stage
+        this.tagRestX = this.colX + 2;
+        this.tagRestY = this.contentTop + 14;
         this.dandelionRestX = this.tagRestX;
-        this.dandelionRestY = this.tagRestY + 36;
-        this.nameBox = new EditBox(this.font, this.tagRestX + 26, tabY, Math.min(160, leftWidth - 100), 18,
+        this.dandelionRestY = this.tagRestY + 44;
+        this.nameBox = new EditBox(this.font, this.tagRestX + 24, this.tagRestY - 1, this.colW - 28, 18,
                 Component.literal("Name"));
         this.nameBox.setMaxLength(32);
         ClientCompat.setVisible(this.nameBox, false);
         this.addRenderableWidget(this.nameBox);
-        // parked below the dandelion row so it never sits under the dandelion icon -
-        // the old fixed offset (tabY + 28) landed right in the middle of where the
-        // dandelion icon and its hint text render for baby pets, so the icon covered
-        // half the button. Kept at this fixed spot regardless of baby/adult so it
-        // doesn't jump around if the age toggle changes without reopening this page.
         this.namingCancelButton = Button.builder(Component.literal("Cancel"), b -> this.exitNaming())
-                .bounds(this.tagRestX, tabY + 80, 106, 20).build();
+                .bounds(this.colX, bottomRow, 60, 20).build();
         ClientCompat.setVisible(this.namingCancelButton, false);
         this.addRenderableWidget(this.namingCancelButton);
 
         this.applyFilter();
-        this.rebuildGrid();
         this.applyNamingVisibility();
         this.updateSummonState();
     }
 
-    /** Registers a widget as catalog-only: hidden while the naming page is open. */
+    /** Opens a tab by name ("pets", "style" or "settings"); used by the in-game tests. */
+    public void showTab(String name) {
+        for (Tab t : Tab.values()) {
+            if (t.name().equalsIgnoreCase(name)) this.switchTab(t);
+        }
+    }
+
+    /** Width of the All/Land/Sky/Sea chip row next to the search box. */
+    private int chipsWidth() {
+        int w = 0;
+        for (Element el : Element.values()) w += this.font.width(elementLabel(el)) + 8;
+        return w;
+    }
+
+    private static String elementLabel(Element el) {
+        return switch (el) {
+            case ALL -> "All";
+            case LAND -> "Land";
+            case SKY -> "Sky";
+            case SEA -> "Sea";
+        };
+    }
+
+    private boolean elementOpen(Element el) {
+        // sky/sea catalogs open up alongside the rest of the roster
+        return this.testingCatalog || el == Element.ALL || el == Element.LAND;
+    }
+
+    private void openMobPicker() {
+        if (this.minecraft != null) ClientCompat.setScreen(this.minecraft, new MobPickerScreen(this.parent));
+    }
+
+    /** Registers a widget that's always on screen (outside the naming page). */
     private <T extends net.minecraft.client.gui.components.AbstractWidget> T track(T widget) {
         this.catalogWidgets.add(widget);
         return this.addRenderableWidget(widget);
+    }
+
+    /** Registers a widget that only shows on one tab. */
+    private <T extends net.minecraft.client.gui.components.AbstractWidget> T onTab(Tab tab, T widget) {
+        this.tabWidgets.computeIfAbsent(tab, t -> new ArrayList<>()).add(widget);
+        return this.addRenderableWidget(widget);
+    }
+
+    private void switchTab(Tab tab) {
+        this.tab = tab;
+        if (tab != Tab.PETS && this.getFocused() == this.searchBox) this.setFocused(null);
+        this.applyNamingVisibility();
     }
 
     private void enterNaming() {
@@ -400,16 +426,17 @@ public class MenagerieScreen extends Screen {
 
     private void applyNamingVisibility() {
         for (net.minecraft.client.gui.components.AbstractWidget w : this.catalogWidgets) {
-            ClientCompat.setVisible(w, !this.naming);
+            ClientCompat.setVisible(w, true);
         }
-        for (Button w : this.gridWidgets) {
-            ClientCompat.setVisible(w, !this.naming);
+        for (Map.Entry<Tab, List<net.minecraft.client.gui.components.AbstractWidget>> e : this.tabWidgets.entrySet()) {
+            for (net.minecraft.client.gui.components.AbstractWidget w : e.getValue()) {
+                ClientCompat.setVisible(w, !this.naming && e.getKey() == this.tab);
+            }
         }
         ClientCompat.setVisible(this.nameBox, this.naming);
         ClientCompat.setVisible(this.namingCancelButton, this.naming);
     }
 
-    // --- drag-the-nametag-onto-the-pet interaction ---
 
     private static final int TAG_ICON_SIZE = 16;
 
@@ -456,7 +483,7 @@ public class MenagerieScreen extends Screen {
     }
 
     /** Starts dragging the name tag or golden dandelion. True if the click was used. */
-    private boolean onPress(double x, double y, int button) {
+    private boolean onNamingPress(double x, double y, int button) {
         if (this.naming && button == 0 && this.overTagIcon(x, y)) {
             this.draggingTag = true;
             this.dragMouseX = x;
@@ -637,7 +664,8 @@ public class MenagerieScreen extends Screen {
         return this.testingCatalog || species.isAddon() || PUBLIC_PETS.contains(species.name());
     }
 
-    /** Arrow buttons: browse the roster without summoning anything. */
+
+    /** Arrows on the stage: browse the roster without summoning anything. */
     private void cycleSelected(int direction) {
         if (this.filtered.isEmpty()) return;
         int i = this.filtered.indexOf(this.selected);
@@ -645,6 +673,33 @@ public class MenagerieScreen extends Screen {
         this.page = Math.max(0, this.filtered.indexOf(this.selected)) / this.pageSize();
         this.rebuildGrid();
         this.updateSummonState();
+    }
+
+    private int pageSize() {
+        return Math.max(1, this.columns * this.rows);
+    }
+
+    /** Slots in the grid: every filtered pet, plus the "any mob" slot at the end. */
+    private int slotCount() {
+        return this.filtered.size() + 1;
+    }
+
+    private int pageCount() {
+        return Math.max(1, (this.slotCount() + this.pageSize() - 1) / this.pageSize());
+    }
+
+    private void applyFilter() {
+        String q = this.query.trim().toLowerCase(Locale.ROOT);
+        this.filtered = this.allSpecies.stream()
+                .filter(p -> this.element == Element.ALL || p.element() == this.element)
+                .filter(p -> q.isEmpty() || p.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(q))
+                .toList();
+        this.rebuildGrid();
+    }
+
+    /** The grid is drawn, not built from widgets; this only keeps the page in range. */
+    private void rebuildGrid() {
+        this.page = PetMath.clamp(this.page, 0, this.pageCount() - 1);
     }
 
     private void updateSummonState() {
@@ -665,10 +720,6 @@ public class MenagerieScreen extends Screen {
             this.skinButton.active = isActivePet && !this.availableSkins().isEmpty();
             this.skinButton.setMessage(this.skinLabel());
         }
-    }
-
-    private int pageSize() {
-        return this.columns * this.rows;
     }
 
     private Component raftWoodLabel() {
@@ -778,50 +829,17 @@ public class MenagerieScreen extends Screen {
         return Component.literal(CONFIG.isBaby ? "Baby" : "Adult");
     }
 
-    private void applyFilter() {
-        String q = this.query.trim().toLowerCase(Locale.ROOT);
-        this.filtered = this.allSpecies.stream()
-                .filter(p -> this.element == Element.ALL || p.element() == this.element)
-                .filter(p -> q.isEmpty() || p.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(q))
-                .toList();
-    }
 
-    private void rebuildGrid() {
-        this.gridWidgets.forEach(this::removeWidget);
-        this.gridWidgets.clear();
-
-        int start = this.page * this.pageSize();
-        for (int i = 0; i < this.pageSize() && start + i < this.filtered.size(); i++) {
-            Entry species = this.filtered.get(start + i);
-            int col = i % this.columns;
-            int row = i / this.columns;
-            int x = this.gridLeft + col * (CELL_WIDTH + CELL_GAP);
-            int y = this.gridTop + row * (CELL_HEIGHT + CELL_GAP);
-            boolean isActive = species.name().equals(CONFIG.activePet);
-            boolean isPublic = species.isAddon() || PUBLIC_PETS.contains(species.name());
-            boolean unlocked = isPublic || this.testingCatalog;
-            String label = (isActive ? "✔ " : "") + species.getDisplayName().getString();
-            if (this.testingCatalog && !isPublic) {
-                label = "⚗ " + label;
+    /** The spawn egg for a species, or a name tag for pets the game has no egg for. */
+    private ItemStack icon(Entry entry) {
+        return this.icons.computeIfAbsent(entry.name(), id -> {
+            if (!entry.isAddon()) {
+                var egg = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(
+                        net.minecraft.resources.Identifier.withDefaultNamespace(id.toLowerCase(Locale.ROOT) + "_spawn_egg"));
+                if (egg.isPresent() && egg.get() != Items.AIR) return new ItemStack(egg.get());
             }
-            Button cell = Button.builder(Component.literal(label), b -> {
-                this.selected = species;
-                this.applySelected();
-                this.rebuildGrid();
-                this.updateSummonState();
-            }).bounds(x, y, CELL_WIDTH, CELL_HEIGHT).build();
-            cell.active = unlocked && !species.equals(this.selected);
-            if (!unlocked) {
-                cell.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
-                        Component.literal("Coming soon")));
-            }
-            this.gridWidgets.add(this.addRenderableWidget(cell));
-        }
-
-        int maxPage = Math.max(0, (this.filtered.size() - 1) / this.pageSize());
-        this.page = PetMath.clamp(this.page, 0, maxPage);
-        this.prevButton.active = this.page > 0;
-        this.nextButton.active = this.page < maxPage;
+            return new ItemStack(Items.NAME_TAG);
+        });
     }
 
     // clicking a species applies it right away
@@ -843,6 +861,7 @@ public class MenagerieScreen extends Screen {
         this.saveConfig();
         Central.despawnPet();
         Central.summonPet();
+        if (this.petToggleButton != null) this.petToggleButton.setMessage(this.petToggleLabel());
         if (this.minecraft != null) {
             Central.refreshChatSuggestor(this.minecraft);
         }
@@ -854,181 +873,522 @@ public class MenagerieScreen extends Screen {
         AutoConfig.getConfigHolder(PetsConfig.class).save();
     }
 
+
+    // ------------------------------------------------------------------ drawing
+
+    //? if >=1.21.6 {
+    // 1.21.6+ draws the screen background before render(), so render() draws the window itself
+    //?} else if >=1.20.2 {
+    /*@Override
+    public void renderBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        // here render() starts with the background, so the window goes right on top of it,
+        // underneath the buttons
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        this.drawWindow(graphics, mouseX, mouseY);
+    }
+    *///?}
+
     @Override
     //? if >=26.4 {
     /*public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
-        super.extractRenderState(graphics);
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         float partialTick = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        this.drawWindow(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics);
     *///?} else if >=26.1 {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        this.drawWindow(graphics, mouseX, mouseY);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-    //?} else if >=1.20 {
+    //?} else if >=1.21.6 {
     /*public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        this.drawWindow(graphics, mouseX, mouseY);
+        super.render(graphics, mouseX, mouseY, partialTick);
+    *///?} else if >=1.20 {
+    /*public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        // the window is drawn by renderBackground, which super.render() calls first
         super.render(graphics, mouseX, mouseY, partialTick);
     *///?} else {
     /*public void render(com.mojang.blaze3d.vertex.@NotNull PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
         // before 1.20 a screen draws its own background (dirt, or the dimmed world)
         this.renderBackground(poseStack);
-        super.render(poseStack, mouseX, mouseY, partialTick);
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(poseStack);
+        this.drawWindow(graphics, mouseX, mouseY);
+        super.render(poseStack, mouseX, mouseY, partialTick);
     *///?}
-        graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 10, 0xFFFFFFFF);
-        if (this.naming) {
-            this.renderNamingPage(graphics, mouseX, mouseY);
-        } else {
-            graphics.text(this.font, Component.literal("Page " + (this.page + 1) + "/"
-                            + (Math.max(0, (this.filtered.size() - 1) / this.pageSize()) + 1)
-                            + "  (" + this.filtered.size() + " pets)"),
-                    62, this.height - 22, 0xFFAAAAAA);
-        }
-
-        int boxLeft = this.previewX;
-        int boxTop = this.previewY;
-        int boxRight = this.previewX + this.previewW;
-        int boxBottom = this.previewY + this.previewH;
-
-        // name + origin centered under the stage
-        if (this.selected != null) {
-            String name = this.selected.getDisplayName().getString();
-            String origin = this.selected.origin();
-            int nameWidth = this.font.width(name);
-            int cx = boxLeft + this.previewW / 2;
-            graphics.text(this.font, Component.literal(name), cx - nameWidth / 2, boxBottom + 4, 0xFFFFFFFF);
-            graphics.text(this.font, Component.literal(origin),
-                    cx - this.font.width(origin) / 2, boxBottom + 14, 0xFF777777);
-        }
-
-        // hovering the raft/cushion buttons swaps the stage to the raft itself
-        boolean raftHover = (this.raftWoodButton != null && this.raftWoodButton.isHovered())
-                || (this.cushionButton != null && this.cushionButton.isHovered());
-        if (raftHover) {
-            var raft = this.raftPreview();
-            if (raft != null && this.minecraft != null) {
-                //? if >=1.21.2 {
-                @SuppressWarnings({"rawtypes", "unchecked"})
-                net.minecraft.client.renderer.entity.EntityRenderer renderer =
-                        this.minecraft.getEntityRenderDispatcher().getRenderer(raft);
-                @SuppressWarnings("unchecked")
-                net.minecraft.client.renderer.entity.state.EntityRenderState state =
-                        renderer.createRenderState(raft, 1.0f);
-                state.shadowPieces.clear();
-                state.outlineColor = 0;
-                // slow turntable spin with a slight top-down tilt
-                float spin = (System.currentTimeMillis() % 8000L) / 8000.0F * ((float) Math.PI * 2.0F);
-                org.joml.Quaternionf tilt = new org.joml.Quaternionf().rotateX(-0.5F);
-                org.joml.Quaternionf pose = new org.joml.Quaternionf().rotateZ((float) Math.PI)
-                        .mul(tilt).rotateY(spin);
-                graphics.entity(state, this.previewH * 0.62F,
-                        new org.joml.Vector3f(0.0F, 0.35F, 0.0F), pose, tilt,
-                        boxLeft, boxTop, boxRight, boxBottom);
-                //?}
-                graphics.text(this.font, this.raftWoodLabel(), boxLeft + 4, boxBottom - 10, 0xFFAAAAAA);
-                this.renderOverlays(graphics, partialTick);
-                return;
-            }
-            graphics.text(this.font, Component.literal("Raft preview needs a loaded world"),
-                    boxLeft + 4, boxTop + this.previewH / 2, 0xFF888888);
-            this.renderOverlays(graphics, partialTick);
-            return;
-        }
-
-        // center stage: the pet big, the player alongside at the same scale for size
-        AbstractPet pet = this.selectedPreview();
-        LivingEntity player = this.minecraft != null ? this.minecraft.player : null;
-        if (pet != null && player != null && !pet.isRemoved()) {
-            float tallest = Math.max(player.getBbHeight(), pet.getBbHeight());
-            int scale = Math.max(10, (int) ((this.previewH - 16) / tallest));
-            int petPane = boxLeft + (int) (this.previewW * 0.62);
-            // the live pet hides while its spawn animation plays (and in orb form); with the
-            // game paused behind this screen, Summon would otherwise leave the stage empty
-            LivingEntity stage = this.stageEntity(pet);
-            boolean hidden = stage.isInvisible();
-            if (hidden) stage.setInvisible(false);
-            try {
-                ClientCompat.entityInInventory(graphics,
-                        boxLeft, boxTop, petPane, boxBottom,
-                        scale, 0.0625F, mouseX, mouseY, stage);
-            } finally {
-                if (hidden) stage.setInvisible(true);
-            }
-            ClientCompat.entityInInventory(graphics,
-                    petPane + 4, boxTop, boxRight, boxBottom,
-                    scale, 0.0625F, mouseX, mouseY, player);
-            graphics.text(this.font, Component.literal(String.format(Locale.ROOT, "%.1fm", pet.getBbHeight())),
-                    boxLeft + 4, boxBottom - 10, 0xFFAAAAAA);
-            graphics.text(this.font, Component.literal(String.format(Locale.ROOT, "%.1fm", player.getBbHeight())),
-                    petPane + 8, boxBottom - 10, 0xFFAAAAAA);
-        } else {
-            graphics.text(this.font, Component.literal("Previews need a loaded world"),
-                    boxLeft + 4, boxTop + this.previewH / 2, 0xFF888888);
+        // on top of the widgets: the search placeholder, then drag icons and fades
+        if (!this.naming && this.tab == Tab.PETS && this.searchBox.getValue().isEmpty()
+                && this.getFocused() != this.searchBox) {
+            graphics.text(this.font, Component.literal("Search..."), this.colX + 5,
+                    this.contentTop + 4, 0xFF8A8A8A, false);
         }
         this.renderOverlays(graphics, partialTick);
     }
 
-    /** Anvil naming page: type a name, then drag the tag icon onto the pet stage. */
-    private void renderNamingPage(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        int panelLeft = this.tagRestX - 6;
-        int panelTop = this.tagRestY - 6;
-        int panelRight = this.nameBox.getX() + this.nameBox.getWidth() + 6;
-        int panelBottom = this.tagRestY + 80 + 20 + 6; // clears the Cancel button, same spot either way
-        graphics.fill(panelLeft, panelTop, panelRight, panelBottom, 0xC0101010);
-        graphics.outline(panelLeft, panelTop, panelRight, panelBottom, 0xFF555555);
-        graphics.text(this.font, Component.literal("Name your pet"), panelLeft + 4, panelTop - 10, 0xFFFFFFFF);
+    /** The whole window under the widgets: panel, stage, tabs and the active tab's content. */
+    private void drawWindow(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        this.panel(graphics, this.winX, this.winY, this.winW, this.winH);
+        graphics.text(this.font, this.title, this.winX + 8, this.winY + 7, C_TEXT, false);
+        this.drawStage(graphics, mouseX, mouseY);
 
-        // the tag icon itself is drawn last (see renderOverlays) so it stays on
-        // top while being dragged across the rest of the screen
-        boolean overStage = this.overPetStage(mouseX, mouseY);
-        graphics.text(this.font,
-                Component.literal(this.draggingTag
-                        ? (overStage ? "Release to attach!" : "Drag onto your pet")
-                        : "Drag the tag onto your pet to apply the name"),
-                panelLeft + 4, this.tagRestY + TAG_ICON_SIZE + 6,
-                overStage && this.draggingTag ? 0xFF55FF55 : 0xFFAAAAAA);
-
-        if (this.draggingTag && this.overPetStage(this.dragMouseX, this.dragMouseY)) {
-            graphics.outline(this.previewX, this.previewY,
-                    this.previewX + this.previewW, this.previewY + this.previewH, 0xFF55FF55);
+        if (this.naming) {
+            this.drawNamingPage(graphics, mouseX, mouseY);
+            return;
         }
 
+        // tabs: a segmented strip across the top of the right column
+        int tabY = this.winY + 5;
+        this.trough(graphics, this.colX, tabY, this.colW, 14);
+        int segW = this.colW / Tab.values().length;
+        for (Tab t : Tab.values()) {
+            int sx = this.colX + t.ordinal() * segW;
+            int sw = t.ordinal() == Tab.values().length - 1 ? this.colX + this.colW - sx : segW;
+            boolean hover = in(mouseX, mouseY, sx, tabY, sw, 14);
+            this.segment(graphics, sx, tabY, sw, 14, t.label, t == this.tab, hover, true);
+        }
+
+        switch (this.tab) {
+            case PETS -> this.drawPetsTab(graphics, mouseX, mouseY);
+            case STYLE -> {
+                this.label(graphics, "Your pet", this.contentTop + 2);
+                this.label(graphics, "Raft (on water)", this.contentTop + 60);
+                if (this.selected == null || !this.selected.name().equals(CONFIG.activePet)) {
+                    this.footerText(graphics, "Summon this pet to restyle it", C_TEXT_SOFT, this.colX);
+                }
+            }
+            case SETTINGS -> {
+                this.label(graphics, "Behaviour", this.contentTop + 2);
+                this.label(graphics, "More", this.contentTop + 82);
+            }
+        }
+    }
+
+    private void drawPetsTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        // search box frame + habitat chips
+        int chipsW = this.chipsWidth();
+        int chipX = this.colX + this.colW - chipsW;
+        this.trough(graphics, chipX, this.contentTop, chipsW, 16);
+        String info = null;
+        int x = chipX;
+        for (Element el : Element.values()) {
+            int w = this.font.width(elementLabel(el)) + 8;
+            boolean open = this.elementOpen(el);
+            boolean hover = in(mouseX, mouseY, x, this.contentTop, w, 16);
+            this.segment(graphics, x, this.contentTop, w, 16, elementLabel(el), el == this.element, hover && open, open);
+            if (hover && !open) info = elementLabel(el) + " pets are coming soon";
+            x += w;
+        }
+
+        // the collection: one slot per pet, spawn eggs as icons, plus "any mob" at the end
+        int start = this.page * this.pageSize();
+        int hovered = this.slotAt(mouseX, mouseY);
+        for (int i = 0; i < this.pageSize() && start + i < this.slotCount(); i++) {
+            int index = start + i;
+            int sx = this.gridLeft + (i % this.columns) * SLOT;
+            int sy = this.gridTop + (i / this.columns) * SLOT;
+            this.slot(graphics, sx, sy);
+            if (index == this.filtered.size()) {
+                String plus = "+";
+                graphics.text(this.font, Component.literal(plus), sx + 9 - this.font.width(plus) / 2, sy + 5, 0xFFFFFFFF, true);
+                if (index == hovered) info = "Any mob, from any mod...";
+            } else {
+                Entry entry = this.filtered.get(index);
+                graphics.item(this.icon(entry), sx + 1, sy + 1);
+                boolean open = this.unlocked(entry);
+                if (!open) graphics.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, 0xB0303030);
+                if (entry.name().equals(CONFIG.activePet)) {
+                    graphics.fill(sx + 12, sy + 1, sx + 17, sy + 6, 0xFF1D4F12);
+                    graphics.fill(sx + 13, sy + 2, sx + 16, sy + 5, 0xFF7CFC5A);
+                }
+                if (entry.equals(this.selected)) {
+                    this.frame(graphics, sx, sy, SLOT, SLOT, 0xFFFFFFFF);
+                    this.frame(graphics, sx + 1, sy + 1, SLOT - 2, SLOT - 2, 0xFFFFE066);
+                }
+                if (index == hovered) {
+                    String name = entry.getDisplayName().getString();
+                    info = Character.toUpperCase(name.charAt(0)) + name.substring(1)
+                            + (open ? "  \u00b7  " + entry.origin() : "  \u00b7  coming soon");
+                }
+            }
+            if (index == hovered) graphics.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, 0x80FFFFFF);
+        }
+        if (this.filtered.isEmpty()) {
+            graphics.text(this.font, Component.literal("No pets match"), this.gridLeft + SLOT + 4,
+                    this.gridTop + 5, C_TEXT_SOFT, false);
+        }
+
+        // footer: page arrows when there's more than one page, then what's under the mouse
+        int textX = this.colX;
+        if (this.pageCount() > 1) {
+            boolean prevHover = in(mouseX, mouseY, this.colX, this.footerY + 3, 14, 14);
+            this.segment(graphics, this.colX, this.footerY + 3, 14, 14, "<", false, prevHover && this.page > 0, this.page > 0);
+            String pages = (this.page + 1) + "/" + this.pageCount();
+            int pw = this.font.width(pages);
+            graphics.text(this.font, Component.literal(pages), this.colX + 18, this.footerY + 6, C_TEXT, false);
+            int nx = this.colX + 22 + pw;
+            boolean more = this.page < this.pageCount() - 1;
+            this.segment(graphics, nx, this.footerY + 3, 14, 14, ">", false,
+                    in(mouseX, mouseY, nx, this.footerY + 3, 14, 14) && more, more);
+            textX = nx + 20;
+        }
+        if (info == null) {
+            long open = this.filtered.stream().filter(this::unlocked).count();
+            info = this.filtered.size() + " pets" + (open < this.filtered.size() ? "  \u00b7  " + open + " ready" : "");
+        }
+        this.footerText(graphics, info, C_TEXT, textX);
+    }
+
+    /** One line of text in the footer row, clipped so it never runs under Done. */
+    private void footerText(GuiGraphicsExtractor graphics, String text, int color, int x) {
+        int room = this.colX + this.colW - 64 - x;
+        if (room <= 0) return;
+        String clipped = this.font.plainSubstrByWidth(text, room);
+        graphics.text(this.font, Component.literal(clipped), x, this.footerY + 6, color, false);
+    }
+
+    private void label(GuiGraphicsExtractor graphics, String text, int y) {
+        graphics.text(this.font, Component.literal(text), this.colX, y, C_TEXT, false);
+    }
+
+    /** The diorama: a sky, a strip of grass, and the selected pet standing on it. */
+    private void drawStage(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        int x0 = this.previewX;
+        int y0 = this.previewY;
+        int x1 = x0 + this.previewW;
+        int y1 = y0 + this.previewH;
+        // inset frame, like a slot
+        graphics.fill(x0 - 1, y0 - 1, x1, y0, C_SLOT_DARK);
+        graphics.fill(x0 - 1, y0, x0, y1, C_SLOT_DARK);
+        graphics.fill(x0, y1, x1 + 1, y1 + 1, C_LIGHT);
+        graphics.fill(x1, y0 - 1, x1 + 1, y1, C_LIGHT);
+        // sky: a soft vertical gradient in bands
+        int bands = 12;
+        for (int i = 0; i < bands; i++) {
+            int top = y0 + (this.groundY - y0) * i / bands;
+            int bottom = y0 + (this.groundY - y0) * (i + 1) / bands;
+            graphics.fill(x0, top, x1, bottom, lerpColor(0xFF6E9FDB, 0xFFC9E0F6, i / (float) (bands - 1)));
+        }
+        // ground: grass with a few tufts, then dirt
+        graphics.fill(x0, this.groundY, x1, this.groundY + 3, 0xFF6AAE3E);
+        graphics.fill(x0, this.groundY + 3, x1, this.groundY + 4, 0xFF4C8A2A);
+        graphics.fill(x0, this.groundY + 4, x1, y1, 0xFF8A6243);
+        for (int gx = x0 + 3; gx < x1 - 2; gx += 7) {
+            int h = ((gx * 31) % 3) + 1;
+            graphics.fill(gx, this.groundY - h, gx + 1, this.groundY, 0xFF6AAE3E);
+            graphics.fill(gx + 2, this.groundY + 6 + (gx % 3), gx + 4, this.groundY + 7 + (gx % 3), 0xFF6E4C33);
+        }
+
+        String dirtText = null;
+        int dirtColor = 0xFFF2E2C4;
+
+        // hovering the raft/cushion buttons swaps the stage to the raft itself
+        boolean raftHover = !this.naming && this.tab == Tab.STYLE
+                && ((this.raftWoodButton != null && this.raftWoodButton.isHovered())
+                || (this.cushionButton != null && this.cushionButton.isHovered()));
+        if (raftHover) {
+            this.drawRaft(graphics, x0, y0, x1, this.groundY + 6);
+            dirtText = "Raft";
+        } else if (this.selected != null) {
+            AbstractPet pet = this.selectedPreview();
+            if (pet != null && !pet.isRemoved()) {
+                // the live pet hides while its spawn animation plays (and in orb form); with the
+                // game paused behind this screen, Summon would otherwise leave the stage empty
+                LivingEntity stage = this.stageEntity(pet);
+                float h = Math.max(0.3F, stage.getBbHeight());
+                float w = Math.max(0.3F, stage.getBbWidth());
+                float availH = this.groundY - (y0 + 30);
+                float availW = this.previewW - 40;
+                int scale = (int) PetMath.clamp(Math.min(availH / h, availW / (w * 1.8F)), 8.0F, 72.0F);
+                boolean hidden = stage.isInvisible();
+                if (hidden) stage.setInvisible(false);
+                try {
+                    this.drawOnGround(graphics, x0 + 1, y0 + 1, x1 - 1, this.groundY + 1, scale, h,
+                            mouseX, mouseY, stage);
+                } finally {
+                    if (hidden) stage.setInvisible(true);
+                }
+                dirtText = String.format(Locale.ROOT, "%.1f m tall", pet.getBbHeight());
+            } else {
+                String msg = "Previews need a world";
+                graphics.text(this.font, Component.literal(msg), (x0 + x1) / 2 - this.font.width(msg) / 2,
+                        (y0 + this.groundY) / 2, 0xFF2E4A6E, false);
+            }
+            if (!this.unlocked(this.selected)) {
+                dirtText = "Coming soon";
+                dirtColor = 0xFFFFE066;
+            } else if (this.selected.name().equals(CONFIG.activePet) && Boolean.TRUE.equals(CONFIG.petOn)) {
+                dirtText = "Following you";
+                dirtColor = 0xFFB6FF8F;
+            }
+
+            // nameplate: the pet's name on a dark pill, where it came from underneath
+            String name = this.selected.getDisplayName().getString();
+            name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            int cx = (x0 + x1) / 2;
+            int nw = this.font.width(name);
+            graphics.fill(cx - nw / 2 - 4, y0 + 4, cx + nw / 2 + 4, y0 + 16, 0x90000000);
+            graphics.text(this.font, Component.literal(name), cx - nw / 2, y0 + 6, 0xFFFFFFFF, true);
+            String origin = this.selected.origin();
+            graphics.text(this.font, Component.literal(origin), cx - this.font.width(origin) / 2, y0 + 19, 0xFF34557F, false);
+        }
+        if (dirtText != null) {
+            graphics.text(this.font, Component.literal(dirtText), (x0 + x1) / 2 - this.font.width(dirtText) / 2,
+                    this.groundY + 5, dirtColor, true);
+        }
+
+        // browse arrows on the stage's sides
+        if (!this.naming) {
+            int ay = this.arrowY();
+            this.stageArrow(graphics, x0 + 3, ay, "<", in(mouseX, mouseY, x0 + 3, ay, 12, 16));
+            this.stageArrow(graphics, x1 - 15, ay, ">", in(mouseX, mouseY, x1 - 15, ay, 12, 16));
+        }
+
+        // dragging a name tag or dandelion over the stage lights it up
+        if ((this.draggingTag || this.draggingDandelion) && this.overPetStage(this.dragMouseX, this.dragMouseY)) {
+            this.frame(graphics, x0, y0, this.previewW, this.previewH, 0xFF55FF55);
+        }
+    }
+
+    private int arrowY() {
+        return this.previewY + 28 + (this.groundY - this.previewY - 28) / 2 - 8;
+    }
+
+    private void stageArrow(GuiGraphicsExtractor graphics, int x, int y, String glyph, boolean hover) {
+        graphics.fill(x, y, x + 12, y + 16, hover ? 0xA0000000 : 0x50000000);
+        graphics.text(this.font, Component.literal(glyph), x + 6 - this.font.width(glyph) / 2, y + 4, 0xFFFFFFFF, true);
+    }
+
+    /**
+     * Draws {@code entity} with its feet on {@code groundY}. The inventory-entity helper centres the
+     * mob in its box (1.20.2+) or stands it near the box's bottom (older), so the box is sized to match.
+     */
+    private void drawOnGround(GuiGraphicsExtractor graphics, int left, int top, int right, int groundY,
+                              int scale, float height, int mouseX, int mouseY, LivingEntity entity) {
+        float yOffset = 0.0625F;
+        //? if >=1.20.2 {
+        int bottom = Math.round(2.0F * groundY - (height + 2.0F * yOffset) * scale) - top;
+        //?} else {
+        /*int bottom = Math.round((groundY + yOffset * scale - 0.1F * top) / 0.9F);
+        *///?}
+        ClientCompat.entityInInventory(graphics, left, top, right, bottom, scale, yOffset, mouseX, mouseY, entity);
+    }
+
+    private void drawRaft(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
+        var raft = this.raftPreview();
+        if (raft == null || this.minecraft == null) return;
+        //? if >=1.21.2 {
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        net.minecraft.client.renderer.entity.EntityRenderer renderer =
+                this.minecraft.getEntityRenderDispatcher().getRenderer(raft);
+        @SuppressWarnings("unchecked")
+        net.minecraft.client.renderer.entity.state.EntityRenderState state =
+                renderer.createRenderState(raft, 1.0f);
+        state.shadowPieces.clear();
+        state.outlineColor = 0;
+        // slow turntable spin with a slight top-down tilt
+        float spin = (System.currentTimeMillis() % 8000L) / 8000.0F * ((float) Math.PI * 2.0F);
+        org.joml.Quaternionf tilt = new org.joml.Quaternionf().rotateX(-0.5F);
+        org.joml.Quaternionf pose = new org.joml.Quaternionf().rotateZ((float) Math.PI)
+                .mul(tilt).rotateY(spin);
+        graphics.entity(state, (y1 - y0) * 0.55F,
+                new org.joml.Vector3f(0.0F, 0.35F, 0.0F), pose, tilt,
+                x0, y0, x1, y1);
+        //?}
+    }
+
+    /** Anvil naming page, in the right column: type a name, then drag the tag onto the pet. */
+    private void drawNamingPage(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.text(this.font, Component.literal("Name your pet"), this.colX, this.winY + 7, C_TEXT, false);
+        this.slot(graphics, this.tagRestX - 1, this.tagRestY - 1);
+        boolean overStage = this.overPetStage(mouseX, mouseY);
+        String tagHint = this.draggingTag
+                ? (overStage ? "Release to attach!" : "Drag onto your pet")
+                : "Then drag the tag onto your pet";
+        this.hint(graphics, tagHint, this.tagRestY + 22, overStage && this.draggingTag);
+
         if (CONFIG.isBaby) {
+            this.slot(graphics, this.dandelionRestX - 1, this.dandelionRestY - 1);
             String hint;
             if (CONFIG.babyLocked) {
-                hint = "Golden dandelion applied - stays a baby";
+                hint = "Golden dandelion applied: stays a baby";
             } else if (this.draggingDandelion) {
                 hint = overStage ? "Release to lock!" : "Drag onto your pet";
             } else {
-                hint = "Drag the golden dandelion onto your pet to keep it a baby";
+                hint = "Drag the dandelion on to keep it a baby";
             }
-            graphics.text(this.font, Component.literal(hint), panelLeft + 4, this.dandelionRestY + TAG_ICON_SIZE + 6,
-                    overStage && this.draggingDandelion ? 0xFF55FF55 : 0xFFAAAAAA);
-            if (this.draggingDandelion && this.overPetStage(this.dragMouseX, this.dragMouseY)) {
-                graphics.outline(this.previewX, this.previewY,
-                        this.previewX + this.previewW, this.previewY + this.previewH, 0xFF55FF55);
+            this.hint(graphics, hint, this.dandelionRestY + 22, overStage && this.draggingDandelion);
+        }
+    }
+
+    private void hint(GuiGraphicsExtractor graphics, String text, int y, boolean good) {
+        String clipped = this.font.plainSubstrByWidth(text, this.colW);
+        graphics.text(this.font, Component.literal(clipped), this.colX, y, good ? 0xFF2E8B2E : C_TEXT_SOFT, false);
+    }
+
+    // --- vanilla-style shapes, from plain fills ---
+
+    /** A container panel: black rim, white top-left bevel, dark bottom-right bevel, grey face. */
+    private void panel(GuiGraphicsExtractor graphics, int x, int y, int w, int h) {
+        graphics.fill(x + 1, y, x + w - 1, y + h, C_BLACK);
+        graphics.fill(x, y + 1, x + w, y + h - 1, C_BLACK);
+        graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, C_PANEL);
+        graphics.fill(x + 1, y + 1, x + w - 3, y + 3, C_LIGHT);
+        graphics.fill(x + 1, y + 1, x + 3, y + h - 3, C_LIGHT);
+        graphics.fill(x + 3, y + h - 3, x + w - 1, y + h - 1, C_SHADE);
+        graphics.fill(x + w - 3, y + 3, x + w - 1, y + h - 1, C_SHADE);
+    }
+
+    /** An inventory slot: dark top-left edge, light bottom-right edge. */
+    private void slot(GuiGraphicsExtractor graphics, int x, int y) {
+        this.trough(graphics, x, y, SLOT, SLOT);
+    }
+
+    private void trough(GuiGraphicsExtractor graphics, int x, int y, int w, int h) {
+        graphics.fill(x, y, x + w, y + h, C_SLOT);
+        graphics.fill(x, y, x + w - 1, y + 1, C_SLOT_DARK);
+        graphics.fill(x, y, x + 1, y + h - 1, C_SLOT_DARK);
+        graphics.fill(x + 1, y + h - 1, x + w, y + h, C_LIGHT);
+        graphics.fill(x + w - 1, y + 1, x + w, y + h, C_LIGHT);
+    }
+
+    /** One cell of a segmented control: raised when selected, a light wash on hover. */
+    private void segment(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String text,
+                         boolean selected, boolean hover, boolean enabled) {
+        int color;
+        if (selected) {
+            graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFDCDCDC);
+            graphics.fill(x + 1, y + 1, x + w - 1, y + 2, C_LIGHT);
+            graphics.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, C_SHADE);
+            color = 0xFF2A2A2A;
+        } else {
+            if (hover) graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x40FFFFFF);
+            color = enabled ? 0xFFF4F4F4 : 0xFF5E5E5E;
+        }
+        graphics.text(this.font, Component.literal(text), x + (w - this.font.width(text) + 1) / 2,
+                y + (h - 8) / 2, color, false);
+    }
+
+    private void frame(GuiGraphicsExtractor graphics, int x, int y, int w, int h, int color) {
+        graphics.fill(x, y, x + w, y + 1, color);
+        graphics.fill(x, y + h - 1, x + w, y + h, color);
+        graphics.fill(x, y + 1, x + 1, y + h - 1, color);
+        graphics.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+    }
+
+    private static int lerpColor(int a, int b, float t) {
+        int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
+        int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
+        int r = (int) (ar + (br - ar) * t), g = (int) (ag + (bg - ag) * t), bl = (int) (ab + (bb - ab) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | bl;
+    }
+
+    private static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    // ------------------------------------------------------------------ clicks
+
+    /** Index (into filtered, or filtered.size() for "any mob") of the slot under the mouse, or -1. */
+    private int slotAt(double mx, double my) {
+        if (mx < this.gridLeft || my < this.gridTop) return -1;
+        int col = (int) ((mx - this.gridLeft) / SLOT);
+        int row = (int) ((my - this.gridTop) / SLOT);
+        if (col >= this.columns || row >= this.rows) return -1;
+        int index = this.page * this.pageSize() + row * this.columns + col;
+        return index < this.slotCount() ? index : -1;
+    }
+
+    private void clickSound() {
+        if (this.minecraft == null) return;
+        this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+    }
+
+    /** Clicks on the drawn parts of the window (tabs, chips, slots, arrows). True if used. */
+    private boolean onPress(double x, double y, int button) {
+        if (this.naming || button != 0) return this.onNamingPress(x, y, button);
+        int ay = this.arrowY();
+        if (in(x, y, this.previewX + 3, ay, 12, 16)) {
+            this.cycleSelected(-1);
+            this.clickSound();
+            return true;
+        }
+        if (in(x, y, this.previewX + this.previewW - 15, ay, 12, 16)) {
+            this.cycleSelected(1);
+            this.clickSound();
+            return true;
+        }
+        int segW = this.colW / Tab.values().length;
+        for (Tab t : Tab.values()) {
+            int sx = this.colX + t.ordinal() * segW;
+            int sw = t.ordinal() == Tab.values().length - 1 ? this.colX + this.colW - sx : segW;
+            if (in(x, y, sx, this.winY + 5, sw, 14)) {
+                if (t != this.tab) {
+                    this.switchTab(t);
+                    this.clickSound();
+                }
+                return true;
             }
         }
+        if (this.tab != Tab.PETS) return false;
+
+        int chipX = this.colX + this.colW - this.chipsWidth();
+        for (Element el : Element.values()) {
+            int w = this.font.width(elementLabel(el)) + 8;
+            if (in(x, y, chipX, this.contentTop, w, 16)) {
+                if (this.elementOpen(el) && el != this.element) {
+                    this.element = el;
+                    this.page = 0;
+                    this.applyFilter();
+                    this.clickSound();
+                }
+                return true;
+            }
+            chipX += w;
+        }
+        if (this.pageCount() > 1) {
+            if (in(x, y, this.colX, this.footerY + 3, 14, 14) && this.page > 0) {
+                this.page--;
+                this.clickSound();
+                return true;
+            }
+            int nx = this.colX + 22 + this.font.width((this.page + 1) + "/" + this.pageCount());
+            if (in(x, y, nx, this.footerY + 3, 14, 14) && this.page < this.pageCount() - 1) {
+                this.page++;
+                this.clickSound();
+                return true;
+            }
+        }
+        int index = this.slotAt(x, y);
+        if (index < 0) return false;
+        this.clickSound();
+        if (index == this.filtered.size()) {
+            this.openMobPicker();
+            return true;
+        }
+        this.selected = this.filtered.get(index);
+        this.applySelected();
+        this.updateSummonState();
+        return true;
     }
 
     /** Draws whatever floats above the normal layout: the dragged tag, the settling
      *  dangle animation, and the close fade - always last so nothing else covers them. */
     private void renderOverlays(@NotNull GuiGraphicsExtractor graphics, float partialTick) {
         if (this.naming) {
-            graphics.item(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NAME_TAG),
-                    this.tagDrawX(), this.tagDrawY());
+            graphics.item(new ItemStack(Items.NAME_TAG), this.tagDrawX(), this.tagDrawY());
             if (CONFIG.isBaby && !CONFIG.babyLocked) {
-                graphics.item(new net.minecraft.world.item.ItemStack(io.github.aaronateataco.petsandpals.ClientCompat.GOLDEN_DANDELION),
+                graphics.item(new ItemStack(ClientCompat.GOLDEN_DANDELION),
                         this.dandelionDrawX(), this.dandelionDrawY());
             }
         }
 
+        int cx = this.previewX + this.previewW / 2;
         if (this.lockFlashSeconds >= 0.0F) {
             float alpha = PetMath.clamp(1.0F - this.lockFlashSeconds / 1.5F, 0.0F, 1.0F);
-            int color = 0xFFFFFF55 | ((int) (alpha * 255.0F) << 24);
+            int color = 0x00FFFF55 | ((int) (alpha * 255.0F) << 24);
             String msg = "Locked in as a baby!";
-            int cx = this.previewX + this.previewW / 2;
-            int ty = this.previewY + this.previewH - 4;
-            graphics.text(this.font, Component.literal(msg), cx - this.font.width(msg) / 2, ty, color);
+            graphics.text(this.font, Component.literal(msg), cx - this.font.width(msg) / 2, this.groundY - 12, color);
         }
 
         if (this.dangleSeconds >= 0.0F && this.dangleName != null) {
@@ -1036,8 +1396,7 @@ public class MenagerieScreen extends Screen {
             float t = this.dangleSeconds;
             float decay = (float) Math.exp(-t * 3.0);
             float swing = (float) Math.sin(t * 14.0) * 6.0F * decay;
-            int cx = this.previewX + (int) (this.previewW * 0.31);
-            int ty = this.previewY + this.previewH - 4;
+            int ty = this.groundY - 12;
             //? if >=1.21.6 {
             graphics.pose().pushMatrix();
             graphics.pose().rotateAbout((float) Math.toRadians(swing), cx, ty);

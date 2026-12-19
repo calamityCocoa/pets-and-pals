@@ -102,9 +102,72 @@ public class PetsClientGameTest implements FabricClientGameTest {
             checkMenagerie(context, 1920, 1080, 3, "pets-and-pals-menagerie-1080p-scale3");
             checkMenagerie(context, 1920, 1080, 4, "pets-and-pals-menagerie-1080p-scale4");
             checkMenagerie(context, 1366, 768, 3, "pets-and-pals-menagerie-768p-scale3");
+
+            readmeShots(context, singleplayer);
             context.getInput().resizeWindow(854, 480);
             context.runOnClient(client -> client.options.guiScale().set(0));
         }
+    }
+
+    /**
+     * Screenshots for the README: a small planted scene, the HUD hidden, the pet in front of the
+     * camera, then the Menagerie's three tabs at a comfortable size. Named readme-*.
+     */
+    private static void readmeShots(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
+        context.getInput().resizeWindow(1600, 900);
+        context.runOnClient(client -> client.options.guiScale().set(3));
+        String[] scene = {
+                "time set 1200",
+                "weather clear",
+                "execute at @p run place feature minecraft:fancy_oak ~-6 ~ ~10",
+                "execute at @p run place feature minecraft:birch ~7 ~ ~12",
+                "execute at @p run place feature minecraft:oak ~-13 ~ ~17",
+                "execute at @p run place feature minecraft:birch ~14 ~ ~20",
+                "execute at @p run place feature minecraft:flower_meadow ~-1 ~ ~7",
+                "execute at @p run place feature minecraft:flower_default ~4 ~ ~5",
+                "execute at @p run place feature minecraft:patch_grass ~-3 ~ ~5",
+        };
+        for (String command : scene) {
+            try {
+                singleplayer.getServer().runCommand(command);
+            } catch (RuntimeException e) {
+                System.out.println("[pets-and-pals-gametest] scene command failed: " + command + ": " + e);
+            }
+        }
+        context.waitTicks(60);
+        context.runOnClient(client -> {
+            client.options.hideGui = true;
+            client.player.setYRot(0.0F);
+            client.player.setXRot(16.0F);
+            client.player.setYHeadRot(0.0F);
+            Entity pet = pet();
+            if (pet != null) {
+                pet.setPos(client.player.getX() + 0.4, client.player.getY(), client.player.getZ() + 3.0);
+                pet.setYRot(200.0F);
+                if (pet instanceof LivingEntity living) {
+                    living.setYHeadRot(200.0F);
+                    living.yBodyRot = 200.0F;
+                }
+            }
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("readme-pet-in-world");
+
+        context.getInput().setCursorPos(420, 330);
+        for (String tab : List.of("pets", "style", "settings")) {
+            context.setScreen(() -> new MenagerieScreen(null));
+            context.runOnClient(client -> {
+                if (io.github.aaronateataco.petsandpals.ClientCompat.screen(client) instanceof MenagerieScreen menagerie) {
+                    menagerie.showTab(tab);
+                }
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("readme-menagerie-" + tab);
+            List<String> problems = context.computeOnClient(PetsClientGameTest::layoutProblems);
+            check(problems.isEmpty(), "Menagerie " + tab + " tab has layout problems:\n  " + String.join("\n  ", problems));
+        }
+        context.setScreen(() -> null);
+        context.runOnClient(client -> client.options.hideGui = false);
     }
 
     private static void checkMenagerie(ClientGameTestContext context, int width, int height, int scale, String shot) {
@@ -113,7 +176,19 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> new MenagerieScreen(null));
         context.waitTicks(20);
         context.takeScreenshot(shot);
-        List<String> problems = context.computeOnClient(PetsClientGameTest::layoutProblems);
+        List<String> problems = new ArrayList<>(context.computeOnClient(PetsClientGameTest::layoutProblems));
+        // the other tabs have their own buttons: they must fit too
+        for (String tab : List.of("style", "settings")) {
+            context.runOnClient(client -> {
+                if (io.github.aaronateataco.petsandpals.ClientCompat.screen(client) instanceof MenagerieScreen menagerie) {
+                    menagerie.showTab(tab);
+                }
+            });
+            context.waitTicks(2);
+            for (String problem : context.computeOnClient(PetsClientGameTest::layoutProblems)) {
+                problems.add(tab + " tab: " + problem);
+            }
+        }
         context.setScreen(() -> null);
         check(problems.isEmpty(), "Menagerie at " + width + "x" + height + " GUI scale " + scale
                 + " has layout problems:\n  " + String.join("\n  ", problems));
