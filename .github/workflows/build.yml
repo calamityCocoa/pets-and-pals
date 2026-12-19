@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.18.2', '1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
+        mc: ['1.17.1', '1.18.2', '1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
     name: build (${{ matrix.mc }})
     continue-on-error: false
     steps:
@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.18.2', '1.19.4', '1.20.6']
+        mc: ['1.17.1', '1.18.2', '1.19.4', '1.20.6']
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
@@ -59,7 +59,7 @@ jobs:
       - name: setup gradle (caches dependencies between runs)
         uses: gradle/actions/setup-gradle@v4
       - name: install a software renderer and virtual display
-        run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libgl1-mesa-dri mesa-vulkan-drivers xvfb
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libgl1-mesa-dri mesa-vulkan-drivers xvfb
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: resolve plugins (retries flaky plugin-portal lookups)
@@ -94,7 +94,7 @@ jobs:
       - name: setup gradle (caches dependencies between runs)
         uses: gradle/actions/setup-gradle@v4
       - name: install a software renderer and virtual display
-        run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: resolve plugins (retries flaky plugin-portal lookups)
