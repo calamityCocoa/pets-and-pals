@@ -65,6 +65,23 @@ olderRenames.each { newPattern, oldText ->
     stonecutter.replacements.regex(false) { replace(newPattern, oldText, newPattern, oldText) }
 }
 
+// Before render states (1.21.2) the hand-written pet renderers can't compile; those versions
+// draw each pet as its real vanilla mob instead (rendering/legacy). Newer ones skip legacy.
+def renderingDir = 'io/github/aaronateataco/petsandpals/rendering/'
+afterEvaluate {
+    sourceSets.named("client") {
+        java {
+            if (stonecutter.eval(mc, "<1.21.2")) {
+                exclude renderingDir + 'vanilla/**', renderingDir + 'custom/**',
+                        renderingDir + 'PetRenderer.java', renderingDir + 'PetOrbRenderer.java',
+                        renderingDir + 'PetRaftRenderer.java', renderingDir + 'PetRenderers.java'
+            } else {
+                exclude renderingDir + 'legacy/**'
+            }
+        }
+    }
+}
+
 version = project.mod_version
 group = project.maven_group
 
