@@ -8,7 +8,7 @@ modId = "pets_and_pals"
 version = "${version}"
 displayName = "Pets&Pals"
 displayURL = "https://modrinth.com/mod/pets-and-pals"
-logoFile = "assets/pets-and-pals/icon.png"
+iconFile = "assets/pets-and-pals/icon.png"
 authors = "calamityCocoa, The Pets Team (original Pets Mod), downloadableduck (original Pets Mod)"
 description = '''Client-side pets with real presence. Any vanilla mob, any server.'''
 

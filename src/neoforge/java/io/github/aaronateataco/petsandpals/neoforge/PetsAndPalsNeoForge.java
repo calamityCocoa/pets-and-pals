@@ -52,7 +52,7 @@ public final class PetsAndPalsNeoForge {
         // registries when PetsInitializer loads; NeoForge only unfreezes them during RegisterEvent.
         modBus.addListener(RegisterEvent.class, event -> initialize());
         modBus.addListener(EntityAttributeCreationEvent.class, event ->
-                FabricDefaultAttributeRegistry.PENDING.forEach(event::put));
+                FabricDefaultAttributeRegistry.PENDING.forEach((type, attributes) -> event.put(type, attributes.get())));
         modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
             KeyMappingHelper.eventFired = true;
             Set<KeyMapping.Category> categories = new LinkedHashSet<>();

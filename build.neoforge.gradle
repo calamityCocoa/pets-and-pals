@@ -27,6 +27,9 @@ def neoRenames = [
     /\bnet\.fabricmc\.fabric\.api\.event\.player\.(AttackEntityCallback|UseEntityCallback)\b/: "${shim}.\$1",
     /\bnet\.fabricmc\.fabric\.api\.client\.rendering\.v1\.ModelLayerRegistry\b/      : "${shim}.ModelLayerRegistry",
     /\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.ClientCommandRegistrationCallback\b/: "${shim}.ClientCommandRegistrationCallback",
+    // NeoForge adds its own attributes to every mob, and they don't exist yet while the entity
+    // types register: build each mob's attributes when EntityAttributeCreationEvent asks
+    /\bFabricDefaultAttributeRegistry\.register\(([\w.]+), (.+)\.build\(\)\);/      : 'FabricDefaultAttributeRegistry.register($1, () -> $2.build());',
     // client commands: NeoForge's are plain vanilla commands on a CommandSourceStack
     /import net\.fabricmc\.fabric\.api\.client\.command\.v2\.ClientCommands;/       : '',
     /(?:\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.)?\bClientCommands\./    : 'net.minecraft.commands.Commands.',
