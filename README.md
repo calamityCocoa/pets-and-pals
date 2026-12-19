@@ -40,6 +40,9 @@ See `RESEARCH.md` for the Phase 0 research behind the redesign. The phases, in o
 Pets&Pals is built to share the stage with other pet mods, like [Mochi Pets](https://modrinth.com/mod/adorable-mochi-pets):
 - **Real pets stay real.** Your tamed wolves, cats and other mods' pets keep doing their thing. When one of them comes close, your Pets&Pals pet turns to say hi with a few hearts. Prefer one companion at a time? `/petcompanions stepaside` has your Pets&Pals pet step out while a real pet of yours is nearby, and come back once it's gone.
 - **Any mod's mob as a cosmetic pet.** `/petentity <mob id>` turns any mob from any mod into a Pets&Pals pet, drawn with that mod's own model, animations and textures.
+- **Commands that never collide.** Every command also works under `/pals` (for example `/pals skin`, `/pals species`, `/pals tp`). If a server has its own `/pet` or `/petname`, run `/pals shortnames off` and rejoin, and the server's commands are yours again. Anything Pets&Pals doesn't understand after `/pet` is passed on to the server.
+- **The original Pets Mod.** You can install both, but you'll have two pets. Pets&Pals notices, leaves `/pet`, `/petskin` and the rest to Pets Mod, and keeps its own commands under `/pals`.
+- **Entity Culling.** Pets&Pals tells Entity Culling to leave its pets alone, so your pet doesn't vanish or freeze behind a wall.
 
 ## Requirements
 This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Config API](https://modrinth.com/mod/cloth-config), [YACL](https://modrinth.com/mod/yacl) (YetAnotherConfigLib) and [Mod Menu](https://modrinth.com/mod/modmenu). It's a lot, I know, but hopefully you already have most of them installed!
