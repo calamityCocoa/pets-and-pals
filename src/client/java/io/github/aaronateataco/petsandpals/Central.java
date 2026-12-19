@@ -2117,8 +2117,15 @@ public class Central implements ClientModInitializer {
             } else if (context.getInput().startsWith("pet ") && Minecraft.getInstance().getConnection() != null) {
                 // not ours: a server pet plugin's "/pet <something>" - pass it on instead of eating it.
                 // Sent as a raw packet, since sendCommand() would loop straight back into this command.
+                //? if >=1.20.5 {
                 Minecraft.getInstance().getConnection().send(
                         new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(context.getInput()));
+                //?} else {
+                /*Minecraft.getInstance().getConnection().send(new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(
+                        context.getInput(), java.time.Instant.now(), 0L,
+                        net.minecraft.commands.arguments.ArgumentSignatures.EMPTY,
+                        new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet())));
+                *///?}
             } else {
                 context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §c§lUnknown value " + preference + "! Possible values: §r§aon, §6off"));
             }

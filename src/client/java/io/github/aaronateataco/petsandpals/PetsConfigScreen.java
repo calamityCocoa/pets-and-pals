@@ -926,7 +926,9 @@ public class PetsConfigScreen implements ModMenuApi {
                             .option(ButtonOption.createBuilder()
                                     .name(Component.literal("Addons installed: "))
                                     .description(OptionDescription.of(Component.literal("Installed addons: \n" + getInstalledAddons())))
+                                    //? if >=1.20 {
                                     .text(Component.literal(String.valueOf(PetsClientInitializer.ADDONS.size())))
+                                    //?}
                                     .action((screen, option) -> {
 
                                     })
@@ -935,7 +937,9 @@ public class PetsConfigScreen implements ModMenuApi {
                                     .name(Component.literal("Browse Addons"))
                                     .description(OptionDescription.of(Component.literal("Click to view our website, which houses a list of addons to browse.")))
                                     .action((screen, option) -> ClientCompat.openUri("https://github.com/aaronateataco/pets-and-pals"))
+                                    //? if >=1.20 {
                                     .text(Component.literal("github.com/aaronateataco/pets-and-pals"))
+                                    //?}
                                     .build())
                             .build())
                     .build()

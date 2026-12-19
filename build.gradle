@@ -80,6 +80,7 @@ if (stonecutter.eval(mc, "<1.20")) {
     olderRenames[/\bonGround\(\)/] = 'isOnGround()'
     // YACL 3.0 (the last for 1.19.4) has no dropdown controller
     olderRenames[/\bEnumDropdownControllerBuilder::create\b/] = 'EnumControllerBuilder::create'
+    olderRenames[/\.formatValue\(value ->/] = '.valueFormatter(value ->'
     olderRenames[/\.playLocalSound\((this(?:\.pet)?),\s*([^,]+),\s*(SoundSource\.\w+),\s*([^,]+),\s*([^);]+)\)/] = '.playLocalSound($1.getX(), $1.getY(), $1.getZ(), $2, $3, $4, $5, false)'
     olderRenames[/\bBlockBehaviour\.Properties\.of\(\)/] = 'BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.WOOD)'
 }
