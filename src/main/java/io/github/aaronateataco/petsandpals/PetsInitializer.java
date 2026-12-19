@@ -52,7 +52,9 @@ public class PetsInitializer implements ModInitializer {
             Identifier.fromNamespaceAndPath(MOD_ID, "pet_raft"),
             new PetRaftBlock(
                     net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                            //? if >=1.21.11 {
                             .setId(PET_RAFT_BLOCK_KEY)
+                            //?}
                             .noCollision()
                             .noOcclusion()));
     private static final ResourceKey<@NotNull EntityType<?>> PET_RAFT_KEY =

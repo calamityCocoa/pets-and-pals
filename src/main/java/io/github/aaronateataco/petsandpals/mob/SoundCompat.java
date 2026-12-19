@@ -55,8 +55,10 @@ public final class SoundCompat {
         /*return SoundEvents.WOLF_SOUNDS.get(net.minecraft.world.entity.animal.wolf.WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().map(net.minecraft.core.Holder::value).orElse(null);
         *///?} else if >=26.1 {
         return SoundEvents.WOLF_SOUNDS.get(net.minecraft.world.entity.animal.wolf.WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value();
-        //?} else {
+        //?} else if >=1.21.11 {
         /*return SoundEvents.WOLF_SOUNDS.get(net.minecraft.world.entity.animal.wolf.WolfSoundVariants.SoundSet.CLASSIC).ambientSound().value();
+        *///?} else {
+        /*return SoundEvents.WOLF_AMBIENT;
         *///?}
     }
 
@@ -66,6 +68,50 @@ public final class SoundCompat {
         return SoundEvents.SULFUR_CUBE_BOUNCE;
         //?} else {
         /*return SoundEvents.SLIME_JUMP_SMALL;
+        *///?}
+    }
+    /** Mob added after 1.20.6; older versions borrow a similar sound. */
+    public static SoundEvent copperGolem() {
+        //? if >=1.21.11 {
+        return SoundEvents.COPPER_GOLEM_SPIN;
+        //?} else {
+        /*return SoundEvents.IRON_GOLEM_STEP;
+        *///?}
+    }
+
+    /** Mob added after 1.20.6; older versions borrow a similar sound. */
+    public static SoundEvent happyGhast() {
+        //? if >=1.21.11 {
+        return SoundEvents.HAPPY_GHAST_AMBIENT;
+        //?} else {
+        /*return SoundEvents.GHAST_AMBIENT;
+        *///?}
+    }
+
+    /** Mob added after 1.20.6; older versions borrow a similar sound. */
+    public static SoundEvent nautilus() {
+        //? if >=1.21.11 {
+        return SoundEvents.NAUTILUS_AMBIENT;
+        //?} else {
+        /*return SoundEvents.DOLPHIN_AMBIENT;
+        *///?}
+    }
+
+    /** Mob added after 1.20.6; older versions borrow a similar sound. */
+    public static SoundEvent parched() {
+        //? if >=1.21.11 {
+        return SoundEvents.PARCHED_AMBIENT;
+        //?} else {
+        /*return SoundEvents.SKELETON_AMBIENT;
+        *///?}
+    }
+
+    /** Mob added after 1.20.6; older versions borrow a similar sound. */
+    public static SoundEvent creaking() {
+        //? if >=1.21.11 {
+        return SoundEvents.CREAKING_AMBIENT;
+        //?} else {
+        /*return SoundEvents.WOOD_STEP;
         *///?}
     }
 }

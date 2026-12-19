@@ -27,6 +27,6 @@ public class ClientNautilus extends FlyingPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.NAUTILUS_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.nautilus();
     }
 }

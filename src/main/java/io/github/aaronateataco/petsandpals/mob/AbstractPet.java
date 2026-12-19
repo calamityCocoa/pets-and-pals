@@ -170,11 +170,13 @@ public abstract class AbstractPet extends TamableAnimal {
         return this.usesGoalMovement() || super.isEffectiveAi();
     }
 
+    //? if >=1.21.11 {
     /** Lets travel() run for this client-only entity (no server packets are coming). */
     @Override
     protected boolean isLocalClientAuthoritative() {
         return this.usesGoalMovement() || super.isLocalClientAuthoritative();
     }
+    //?}
 
     private void registerDefaultPetGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
@@ -678,6 +680,7 @@ public abstract class AbstractPet extends TamableAnimal {
      * IMPORTANT: Allows the entity to exist on servers, if only in the {@code ClientLevel}.
      * Never, under any circumstances, remove this method.
      */
+    //? if >=1.21.11 {
     @Override
     public @NotNull Packet<@NotNull ClientGamePacketListener> getAddEntityPacket(@NotNull ServerEntity serverEntity) {
         if (this.level().isClientSide()) {
@@ -686,6 +689,12 @@ public abstract class AbstractPet extends TamableAnimal {
             return super.getAddEntityPacket(serverEntity);
         }
     }
+    //?} else {
+    /*@Override
+    public @NotNull Packet<@NotNull ClientGamePacketListener> getAddEntityPacket() {
+        return new ClientboundAddEntityPacket(this);
+    }
+    *///?}
 
     /**
      * Calls the previous abstract method so other classes extending this one don't have to.

@@ -37,6 +37,31 @@ if (stonecutter.eval(mc, "<26.1")) {
     }
 }
 
+// Older names, newest first. Each block only runs on the versions that need it.
+def olderRenames = [:]
+if (stonecutter.eval(mc, "<1.21.11")) {
+    // 1.21.11 renamed ResourceLocation to Identifier.
+    olderRenames[/\bIdentifier\b/] = 'ResourceLocation'
+}
+if (stonecutter.eval(mc, "<1.21.2")) {
+    // EntityType.Builder.build took the id string before 1.21.2.
+    olderRenames[/\.build\((\w+_KEY)\)/] = '.build($1.location().toString())'
+    olderRenames[/\bEntitySpawnReason\b/] = 'MobSpawnType'
+    olderRenames[/\bAnimal\.createAnimalAttributes\(\)/] = 'Animal.createMobAttributes()'
+    olderRenames[/\bvehicle\.boat\.AbstractBoat\b/] = 'vehicle.Boat'
+    olderRenames[/\bAbstractBoat\b/] = 'Boat'
+}
+if (stonecutter.eval(mc, "<1.21.5")) {
+    olderRenames[/\bsnapTo\(/] = 'moveTo('
+}
+if (stonecutter.eval(mc, "<1.21")) {
+    // ResourceLocation had public constructors instead of factory methods before 1.21.
+    olderRenames[/\b(?:Identifier|ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\(/] = 'new ResourceLocation('
+}
+olderRenames.each { newPattern, oldText ->
+    stonecutter.replacements.regex(false) { replace(newPattern, oldText, newPattern, oldText) }
+}
+
 version = project.mod_version
 group = project.maven_group
 
@@ -101,6 +126,8 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) mappings loom.officialMojangMappings()
     "$modImpl" "net.fabricmc:fabric-loader:${project.loader_version}"
+    // Minecraft only ships JSpecify from 1.21.x; older versions need it for @Nullable.
+    compileOnly "org.jspecify:jspecify:1.0.0"
     "$modImpl" "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}"
     "$modImpl" "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     "$modImpl" "com.terraformersmc:modmenu:${project.modmenu_version}"

@@ -26,6 +26,6 @@ public class ClientCopperGolem extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.COPPER_GOLEM_SPIN;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.copperGolem();
     }
 }
