@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.1
+- Fixed: on small windows (such as 854x480 at GUI scale 2) the Menagerie's second row of pets sat on top of the page arrows and the "+ Any mob..." button. The pet stage now shrinks to make room
+- New in-game tests: every build now starts a real Minecraft client, opens a world and checks the pet, the Call Pet and On/Off keys, and the Menagerie layout at several window sizes and GUI scales
+
 ## 0.42.0
 Quality of life, all without typing a command.
 - Menagerie: new "Call pet" button next to Pet on/off brings your pet back to your side

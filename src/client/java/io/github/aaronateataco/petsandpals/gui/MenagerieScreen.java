@@ -188,7 +188,9 @@ public class MenagerieScreen extends Screen {
 
         // the pet takes center stage: big preview up top, arrows to flip through
         this.previewW = Math.min(210, leftWidth - 64);
-        this.previewH = Math.max(96, Math.min(120, this.height / 4));
+        // tall stage when there's room; on short screens (854x480 at GUI scale 2 is only 240
+        // tall) shrink it so two rows of the catalog still fit above the page buttons
+        this.previewH = Math.max(40, Math.min(Math.max(96, Math.min(120, this.height / 4)), this.height - 172));
         this.previewX = 12 + (leftWidth - this.previewW) / 2;
         this.previewY = 22;
         int arrowY = this.previewY + this.previewH / 2 - 10;
