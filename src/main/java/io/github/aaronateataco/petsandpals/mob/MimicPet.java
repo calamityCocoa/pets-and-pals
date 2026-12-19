@@ -109,7 +109,8 @@ public class MimicPet extends GroundPet {
 
     private void spawnSkin() {
         try {
-            Entity created = this.mimicType.create(this.level(), EntitySpawnReason.LOAD);
+            Level level = this.level();
+            Entity created = this.mimicType.create(level, EntitySpawnReason.LOAD);
             if (!(created instanceof LivingEntity living) || created instanceof AbstractPet) {
                 if (created != null) created.discard();
                 this.skinFailed = true;

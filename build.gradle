@@ -72,6 +72,7 @@ if (stonecutter.eval(mc, "<1.20")) {
     // 1.20: Entity.level() and onGround() accessors, block Material removed
     olderRenames[/\.level\(\)/] = '.getLevel()'
     olderRenames[/\bonGround\(\)/] = 'isOnGround()'
+    olderRenames[/\.playLocalSound\((this(?:\.pet)?),\s*([^,]+),\s*(SoundSource\.\w+),\s*([^,]+),\s*([^);]+)\)/] = '.playLocalSound($1.getX(), $1.getY(), $1.getZ(), $2, $3, $4, $5, false)'
     olderRenames[/\bBlockBehaviour\.Properties\.of\(\)/] = 'BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.WOOD)'
 }
 if (stonecutter.eval(mc, "<1.21")) {
