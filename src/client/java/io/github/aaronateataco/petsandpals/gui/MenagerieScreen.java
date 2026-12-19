@@ -148,6 +148,24 @@ public class MenagerieScreen extends Screen {
         Element element() { return this.element; }
         PetSpecies addon() { return this.addon; }
 
+        // value equality, as the record had
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof Entry)) return false;
+            Entry entry = (Entry) other;
+            return java.util.Objects.equals(this.name, entry.name)
+                    && java.util.Objects.equals(this.displayName, entry.displayName)
+                    && java.util.Objects.equals(this.origin, entry.origin)
+                    && this.element == entry.element
+                    && java.util.Objects.equals(this.addon, entry.addon);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(this.name, this.displayName, this.origin, this.element, this.addon);
+        }
+
         static Entry of(PetList species) {
             return new Entry(species.name(), species.getDisplayName(), originOf(species), elementOf(species), null);
         }

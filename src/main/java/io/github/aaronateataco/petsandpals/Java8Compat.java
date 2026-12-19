@@ -39,7 +39,12 @@ public final class Java8Compat {
     @SafeVarargs
     public static <K, V> Map<K, V> mapOfEntries(Map.Entry<? extends K, ? extends V>... entries) {
         Map<K, V> map = new LinkedHashMap<>();
-        for (Map.Entry<? extends K, ? extends V> entry : entries) map.put(entry.getKey(), entry.getValue());
+        for (Map.Entry<? extends K, ? extends V> entry : entries) {
+            // fail fast like the Java 9 factory: no nulls, no duplicate keys
+            K key = java.util.Objects.requireNonNull(entry.getKey());
+            V value = java.util.Objects.requireNonNull(entry.getValue());
+            if (map.put(key, value) != null) throw new IllegalArgumentException("duplicate key: " + key);
+        }
         return Collections.unmodifiableMap(map);
     }
 
