@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.49.1
+- Cats show their real skin on Minecraft 1.21.11 and older instead of a missing (pink and black) texture
+- New in-world screenshots of each pet for the README and Modrinth gallery
+
 ## 0.49.0
 - Pets&Pals now also runs on Minecraft 1.17.1, with the Menagerie (Cloth Config for Advanced settings)
 - Releases now include a 1.17.1 jar
