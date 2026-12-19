@@ -70,6 +70,7 @@ public final class SelfTest {
     private int failed;
     private int shots;
     private int waiting;
+    private int titleTicks;
     private boolean finished;
     private final List<String> failures = new ArrayList<String>();
 
@@ -86,7 +87,14 @@ public final class SelfTest {
 
     private void plan() {
         section("join");
-        waitUntil("join the test server", 20 * 60 * 4, c -> c.level != null && c.player != null);
+        waitUntil("join the test server", 20 * 60 * 4, c -> {
+            if (c.level != null && c.player != null) return true;
+            // 1.16 ignores the --server launch argument in the dev client: connect from the title screen
+            if (ClientCompat.screen(c) instanceof net.minecraft.client.gui.screens.TitleScreen && ++titleTicks == 100) {
+                connectFallback(c);
+            }
+            return false;
+        });
         run(c -> {
             // unlock the whole catalog in the Menagerie and keep screenshots steady
             new File(c.gameDirectory, ".pnp_testing").createNewFile();
@@ -459,6 +467,14 @@ public final class SelfTest {
     private static void command(Minecraft client, String command) {
         // the same route as typing it in chat: Fabric's client commands catch it before the server
         client.player.connection.sendCommand(command);
+    }
+
+    private static void connectFallback(Minecraft client) {
+        System.out.println(TAG + "still on the title screen: connecting to 127.0.0.1:25565 directly");
+        //? if <1.17 {
+        /*ClientCompat.setScreen(client, new net.minecraft.client.gui.screens.ConnectScreen(
+                new net.minecraft.client.gui.screens.TitleScreen(), client, "127.0.0.1", 25565));
+        *///?}
     }
 
     private static Entity pet() {
