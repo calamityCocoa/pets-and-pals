@@ -159,3 +159,9 @@ repositories.matching { it.name == 'MavenCentralLWJGL' }.configureEach { r ->
     r.artifactUrls("https://libraries.minecraft.net/")
     r.metadataSources { it.mavenPom(); it.artifact() }
 }
+
+// Javadoc is a by-product here, never a reason to fail the build.
+tasks.withType(Javadoc).configureEach {
+    options.addStringOption('Xdoclint:none', '-quiet')
+    failOnError = false
+}
