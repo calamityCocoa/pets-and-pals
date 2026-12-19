@@ -158,6 +158,15 @@ public final class SoundCompat {
         *///?}
     }
 
+    /** Amethyst arrived in 1.17; 1.16 uses the experience orb chime. */
+    public static SoundEvent chime() {
+        //? if >=1.17 {
+        return SoundEvents.AMETHYST_BLOCK_CHIME;
+        //?} else {
+        /*return SoundEvents.EXPERIENCE_ORB_PICKUP;
+        *///?}
+    }
+
     /** Mob added in 1.19; older versions borrow a similar sound. */
     public static SoundEvent allay() {
         //? if >=1.19 {

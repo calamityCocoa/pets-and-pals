@@ -30,8 +30,10 @@ public final class ClientCompat {
     public static void screenshot(Minecraft client) {
         //? if >=26.2 {
         net.minecraft.client.Screenshot.grab(client, false);
-        //?} else {
+        //?} else if >=1.17 {
         /*net.minecraft.client.Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), message -> {});
+        *///?} else {
+        /*net.minecraft.client.Screenshot.grab(client.gameDirectory, client.getWindow().getWidth(), client.getWindow().getHeight(), client.getMainRenderTarget(), message -> {});
         *///?}
     }
 
@@ -55,8 +57,11 @@ public final class ClientCompat {
                 provider);
         *///?} else if >=1.21.2 {
         net.minecraft.client.renderer.entity.EntityRenderers.register(type, provider);
-        //?} else {
+        //?} else if >=1.17 {
         /*net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(type, provider);
+        *///?} else {
+        /*net.fabricmc.fabric.api.client.rendereregistry.v1.EntityRendererRegistry.INSTANCE.register(type,
+                (dispatcher, context) -> provider.create(new io.github.aaronateataco.petsandpals.compat.legacy116.EntityRendererProvider.Context(dispatcher)));
         *///?}
     }
 

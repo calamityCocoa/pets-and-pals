@@ -488,7 +488,7 @@ public abstract class AbstractPet extends TamableAnimal {
         }
         float volume = (float) soundVolume.getAsDouble();
         if (volume > 0.0f) {
-            this.level().playLocalSound(this, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+            this.level().playLocalSound(this, io.github.aaronateataco.petsandpals.mob.SoundCompat.chime(),
                     SoundSource.NEUTRAL, volume * 0.7f, 1.4f);
         }
     }
@@ -603,9 +603,13 @@ public abstract class AbstractPet extends TamableAnimal {
     @Override
     public void knockback(double strength, double x, double z, net.minecraft.world.damagesource.DamageSource source, float power, boolean flag) {
     }
-    //?} else {
+    //?} else if >=1.17 {
     /*@Override
     public void knockback(double strength, double x, double z) {
+    }
+    *///?} else {
+    /*@Override
+    public void knockback(float strength, double x, double z) {
     }
     *///?}
 

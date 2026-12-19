@@ -119,6 +119,53 @@ if (stonecutter.eval(mc, "<1.19")) {
     olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.translatable\(/] = 'new net.minecraft.network.chat.TranslatableComponent('
     olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.empty\(\)/] = 'net.minecraft.network.chat.TextComponent.EMPTY.copy()'
 }
+if (stonecutter.eval(mc, "<1.17")) {
+    // 1.16 logged through log4j; slf4j came with 1.17
+    olderRenames[/import org\.slf4j\.Logger;/] = 'import org.apache.logging.log4j.Logger;'
+    olderRenames[/import org\.slf4j\.LoggerFactory;/] = 'import org.apache.logging.log4j.LogManager;'
+    olderRenames[/\bLoggerFactory\.getLogger\(/] = 'LogManager.getLogger('
+    // rotation, removal and abilities were public fields before 1.17
+    olderRenames[/\.getYRot\(\)/] = '.yRot'
+    olderRenames[/\.getXRot\(\)/] = '.xRot'
+    olderRenames[/\.setYRot\(/] = '.yRot = ('
+    olderRenames[/\.setXRot\(/] = '.xRot = ('
+    olderRenames[/\bEntity::isRemoved\b/] = '(e -> e.removed)'
+    olderRenames[/\.isRemoved\(\)/] = '.removed'
+    olderRenames[/\.discard\(\)/] = '.remove()'
+    olderRenames[/public void remove\(@NotNull RemovalReason reason\)/] = 'public void remove()'
+    olderRenames[/super\.remove\(reason\);/] = 'super.remove();'
+    olderRenames[/\.getAbilities\(\)/] = '.abilities'
+    olderRenames[/\.getEyePosition\(\)/] = '.getEyePosition(1.0F)'
+    olderRenames[/this\.setOldPosAndRot\(\);/] = 'this.xo = this.xOld = this.getX(); this.yo = this.yOld = this.getY(); this.zo = this.zOld = this.getZ(); this.yRotO = this.yRot; this.xRotO = this.xRot;'
+    olderRenames[/\bAgeableMob\b/] = 'AgableMob'
+    olderRenames[/(?:\bnet\.minecraft\.world\.entity\.)?\bOwnableEntity\b/] = 'net.minecraft.world.entity.TamableAnimal'
+    olderRenames[/\bthis\.(position\(\)|smoothedOwnerVelocity|smoothedAnchor)\.lerp\(/] = 'io.github.aaronateataco.petsandpals.PetMath.lerp(this.$1, '
+    olderRenames[/\bthis\.velocity\.horizontalDistance(Sqr)?\(\)/] = 'io.github.aaronateataco.petsandpals.PetMath.horizontalDistance$1(this.velocity)'
+    olderRenames[/\.getRemainingLowerCase\(\)/] = '.getRemaining().toLowerCase(java.util.Locale.ROOT)'
+    olderRenames[/\bcom\.mojang\.blaze3d\.platform\.InputConstants\.KEY_SEMICOLON\b/] = 'org.lwjgl.glfw.GLFW.GLFW_KEY_SEMICOLON'
+    olderRenames[/\baddRenderableWidget\(/] = 'addButton('
+    olderRenames[/this\.cells\.forEach\(this::removeWidget\);/] = 'this.buttons.removeAll(this.cells); this.children.removeAll(this.cells);'
+    // renderers were built from the dispatcher; compat/legacy116 keeps the 1.17 shape
+    olderRenames[/\bnet\.minecraft\.client\.renderer\.entity\.EntityRendererProvider\b/] = 'io.github.aaronateataco.petsandpals.compat.legacy116.EntityRendererProvider'
+    olderRenames[/\bnet\.minecraft\.client\.renderer\.entity\.NoopRenderer\b/] = 'io.github.aaronateataco.petsandpals.compat.legacy116.NoopRenderer'
+    olderRenames[/super\(context\);/] = 'super(context.dispatcher);'
+    olderRenames[/FallingBlockRenderer\(context\)/] = 'FallingBlockRenderer(context.dispatcher)'
+    olderRenames[/import net\.minecraft\.client\.renderer\.entity\.EntityRenderers;/] = ''
+    olderRenames[/\bBlocks\.AMETHYST_BLOCK\b/] = 'Blocks.PURPUR_BLOCK'
+    olderRenames[/\bBlocks\.MOSS_BLOCK\b/] = 'Blocks.GRASS_BLOCK'
+    olderRenames[/\bSoundEvents\.AXOLOTL_IDLE_WATER\b/] = 'SoundEvents.TROPICAL_FISH_AMBIENT'
+    olderRenames[/\bSoundEvents\.GOAT_AMBIENT\b/] = 'SoundEvents.SHEEP_AMBIENT'
+}
+if (javaVersion < 9) {
+    // Java 8 jar (1.16.5): Jabel compiles the newer syntax, these cover the Java 9+ library calls
+    olderRenames[/(?:\bjava\.util\.)?\bList\.of\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.listOf('
+    olderRenames[/(?:\bjava\.util\.)?\bList\.copyOf\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.listCopyOf('
+    olderRenames[/(?:\bjava\.util\.)?\bSet\.of\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.setOf('
+    olderRenames[/(?:\bjava\.util\.)?\bMap\.ofEntries\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.mapOfEntries('
+    olderRenames[/(?:\bjava\.util\.)?\bMap\.entry\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.mapEntry('
+    olderRenames[/(?:\bjava\.util\.)?\bObjects\.requireNonNullElse\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.orElse('
+    olderRenames[/\.toList\(\)/] = '.collect(java.util.stream.Collectors.toList())'
+}
 if (stonecutter.eval(mc, "<1.18.2")) {
     // Holder arrived in 1.18.2 (attributes were already plain Attribute before 1.20.5)
     olderRenames[/import net\.minecraft\.core\.Holder;/] = ''
@@ -173,6 +220,7 @@ afterEvaluate {
             if (!stonecutter.eval(mc, "<1.20")) exclude 'io/github/aaronateataco/petsandpals/gui/legacy/**'
             if (!stonecutter.eval(mc, "<1.19.3")) exclude 'io/github/aaronateataco/petsandpals/gui/legacy118/**'
             if (!stonecutter.eval(mc, "<1.19")) exclude 'io/github/aaronateataco/petsandpals/compat/legacy118/**'
+            if (!stonecutter.eval(mc, "<1.17")) exclude 'io/github/aaronateataco/petsandpals/compat/legacy116/**'
             // no YACL before 1.19.4: Advanced settings uses Cloth's generated screen there
             if (stonecutter.eval(mc, "<1.19.4")) exclude 'io/github/aaronateataco/petsandpals/YaclConfigScreen.java'
             else exclude 'io/github/aaronateataco/petsandpals/compat/legacy/**'
@@ -218,6 +266,7 @@ def adaptAccessWidenerLine = { String line ->
     if (stonecutter.eval(mc, "<1.21.11")) line = line.replace("net/minecraft/resources/Identifier", "net/minecraft/resources/ResourceLocation")
     if (stonecutter.eval(mc, "<1.20") && line.contains("EASTER_EGG_LOGO")) return null
     if (stonecutter.eval(mc, "<1.19.4") && line.contains("/LogoRenderer ")) return null
+    if (stonecutter.eval(mc, "<1.17") && line.contains(" entityStorage ")) return null // 1.16 has no entity sections
     return line
 }
 if (obfuscated) {
@@ -339,6 +388,18 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     it.options.release = javaVersion
     it.options.compilerArgs += ["-Xmaxerrs", "1000"]
+    if (javaVersion < 9) {
+        // Jabel lets javac 17 accept var, switch expressions, text blocks and instanceof
+        // patterns while still writing Java 8 class files (Jabel needs JDK 16 or 17).
+        it.sourceCompatibility = "17"
+        it.javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+    }
+}
+if (javaVersion < 9) {
+    dependencies {
+        annotationProcessor "com.github.bsideup.jabel:jabel-javac-plugin:1.0.0"
+        testAnnotationProcessor "com.github.bsideup.jabel:jabel-javac-plugin:1.0.0"
+    }
 }
 
 java {
@@ -348,7 +409,7 @@ java {
     withSourcesJar()
     withJavadocJar()
 
-    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    sourceCompatibility = JavaVersion.toVersion(javaVersion < 9 ? 17 : javaVersion)
     targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
 

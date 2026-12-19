@@ -35,9 +35,12 @@ public class LegacyPetOrbRenderer extends EntityRenderer<PetOrb> {
         //? if >=1.19.4 {
         this.items.renderStatic(this.star, net.minecraft.world.item.ItemDisplayContext.GROUND, FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                 poseStack, buffers, orb.level(), orb.getId());
-        //?} else {
+        //?} else if >=1.17 {
         /*this.items.renderStatic(this.star, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.GROUND, FULL_BRIGHT,
                 OverlayTexture.NO_OVERLAY, poseStack, buffers, orb.getId());
+        *///?} else {
+        /*this.items.renderStatic(this.star, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.GROUND, FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY, poseStack, buffers);
         *///?}
         poseStack.popPose();
     }

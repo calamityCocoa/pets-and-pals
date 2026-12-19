@@ -126,8 +126,46 @@ public class MenagerieScreen extends Screen {
      * One catalog row: a built-in pet (from {@link PetList}) or an addon species (from
      * {@link PetsAndPalsApi}). {@code name()} is the id stored in {@code CONFIG.activePet}.
      */
-    private record Entry(String name, Component displayName, String origin, Element element,
-                         PetSpecies addon) {
+    // a plain class, not a record: the 1.16.5 jar is Java 8, which has no records
+    private static final class Entry {
+        private final String name;
+        private final Component displayName;
+        private final String origin;
+        private final Element element;
+        private final PetSpecies addon;
+
+        Entry(String name, Component displayName, String origin, Element element, PetSpecies addon) {
+            this.name = name;
+            this.displayName = displayName;
+            this.origin = origin;
+            this.element = element;
+            this.addon = addon;
+        }
+
+        String name() { return this.name; }
+        Component displayName() { return this.displayName; }
+        String origin() { return this.origin; }
+        Element element() { return this.element; }
+        PetSpecies addon() { return this.addon; }
+
+        // value equality, as the record had
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof Entry)) return false;
+            Entry entry = (Entry) other;
+            return java.util.Objects.equals(this.name, entry.name)
+                    && java.util.Objects.equals(this.displayName, entry.displayName)
+                    && java.util.Objects.equals(this.origin, entry.origin)
+                    && this.element == entry.element
+                    && java.util.Objects.equals(this.addon, entry.addon);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(this.name, this.displayName, this.origin, this.element, this.addon);
+        }
+
         static Entry of(PetList species) {
             return new Entry(species.name(), species.getDisplayName(), originOf(species), elementOf(species), null);
         }
