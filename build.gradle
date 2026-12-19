@@ -205,9 +205,10 @@ processResources {
                "java_version": inputs.properties.java_version
     }
     if (obfuscated) {
-        // ship the generated copy, which already holds this version's lines
-        exclude "pets-and-pals.accesswidener"
-        from(accessWidenerFile)
+        // same per-line rewrite as the copy Loom reads (a null drops the line)
+        filesMatching("pets-and-pals.accesswidener") {
+            filter { adaptAccessWidenerLine(it) }
+        }
     }
 }
 
