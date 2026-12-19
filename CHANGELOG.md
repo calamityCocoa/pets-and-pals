@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.0
+- Pets&Pals now also runs on Minecraft 1.16.5, with the Menagerie, and that jar works on Java 8 (the launcher's default for 1.16.5)
+- Releases now include a 1.16.5 jar, so they cover every major version from 1.16.5 to 26.4
+- On 1.16.5, mobs that came later use a similar older mob (axolotl as a tropical fish, goat as a sheep, glow squid as a squid)
+
 ## 0.49.0
 - Pets&Pals now also runs on Minecraft 1.17.1, with the Menagerie (Cloth Config for Advanced settings)
 - Releases now include a 1.17.1 jar
