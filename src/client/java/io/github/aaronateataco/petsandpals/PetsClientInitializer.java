@@ -65,7 +65,10 @@ public class PetsClientInitializer implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // the first launch shows an accessibility screen before the title screen, so any
             // menu counts once resource loading (the overlay) has finished
-            if (client.getOverlay() != null || ClientCompat.screen(client) == null) return;
+            if (ClientCompat.screen(client) == null) return;
+            //? if <1.21.2 {
+            /*if (client.getOverlay() != null) return;
+            *///?}
             if (++titleTicks[0] == 100) {
                 LOGGER.info("PETS_SMOKE_OK: client is up on {} with {} Pets&Pals entity types",
                         ClientCompat.screen(client).getClass().getSimpleName(),
