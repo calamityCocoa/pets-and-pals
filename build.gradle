@@ -143,20 +143,24 @@ def mergedSources = stonecutter.eval(mc, "<1.18")
 if (mergedSources) sourceSets.create("client")
 afterEvaluate {
     if (mergedSources) {
-        sourceSets.main.java.srcDirs(sourceSets.client.java.srcDirs)
-        sourceSets.main.resources.srcDirs(sourceSets.client.resources.srcDirs)
-        sourceSets.client.java.srcDirs = []
-        sourceSets.client.resources.srcDirs = []
+        // the client sources still go through Stonecutter as their own source set, but are
+        // compiled into main (compileClientJava has no Minecraft classpath here)
+        tasks.named('compileClientJava') { enabled = false }
+        tasks.named('processClientResources') { enabled = false }
         // main now reads the client sources Stonecutter generates, so generate them first
         def genClient = tasks.findByName('stonecutterGenerateClient')
         if (genClient != null) {
             tasks.matching { it.name in ['compileJava', 'processResources', 'sourcesJar', 'javadoc'] }.configureEach { dependsOn genClient }
             // Stonecutter points compileJava at its own generated folder, not at srcDirs
-            tasks.named('compileJava', JavaCompile) { source(layout.buildDirectory.dir('generated/stonecutter/client/java')) }
+            tasks.named('compileJava', JavaCompile) {
+                source(fileTree(layout.buildDirectory.dir('generated/stonecutter/client/java')) {
+                    exclude sourceSets.client.java.excludes
+                })
+            }
             tasks.named('processResources', ProcessResources) { from(rootProject.file('src/client/resources')) }
         }
     }
-    sourceSets.named(mergedSources ? "main" : "client") {
+    sourceSets.named("client") {
         java {
             if (stonecutter.eval(mc, "<1.21.2")) {
                 exclude renderingDir + 'vanilla/**', renderingDir + 'custom/**',
