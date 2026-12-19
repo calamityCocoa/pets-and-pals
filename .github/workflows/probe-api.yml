@@ -1,0 +1,21 @@
+# Temporary: prints Minecraft API signatures (the dev container can't download Minecraft).
+name: probe-api
+on:
+  push:
+    branches: [claude/project-thread-gmapc3]
+    paths: [.github/workflows/probe-api.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-java@v4
+        with: { java-version: '25', distribution: 'microsoft' }
+      - run: |
+          set +e
+          M=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+          v=26.4.1
+          url=$(echo "$M" | jq -r --arg v "$v" '.versions[]|select(.id==$v)|.url'); curl -s -o "$v.jar" "$(curl -s "$url" | jq -r '.downloads.client.url')"
+          for c in net.minecraft.client.resources.sounds.SimpleSoundInstance net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.Button; do javap -cp $v.jar -public $c | grep -iE 'sound|class ' | cut -c1-250; done
+          javap -cp $v.jar -public net.minecraft.sounds.SoundEvents | grep -iE 'UI_BUTTON|class ' | cut -c1-250
+          unzip -Z1 $v.jar | grep -iE 'sounds/.*(Ui|UI|Gui)' | head
+          true
