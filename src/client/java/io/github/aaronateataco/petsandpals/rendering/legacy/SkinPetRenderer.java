@@ -68,6 +68,15 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         return type;
     }
 
+    /** The look-alike for a pet whose own mob this version lacks or has switched off. */
+    static EntityType<?> standInFor(AbstractPet pet) {
+        String path = BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).getPath();
+        if (path.startsWith("client")) path = path.substring("client".length());
+        path = SPELLINGS.getOrDefault(path, path);
+        String standIn = STAND_INS.get(path);
+        return standIn == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(standIn)).orElse(null);
+    }
+
     private static LivingEntity skinFor(AbstractPet pet) {
         LivingEntity skin = SKINS.get(pet);
         if (skin != null && skin.level() == pet.level()) return skin;
@@ -75,6 +84,12 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         if (type == null) return null;
         try {
             Entity created = type.create(pet.level());
+            // mobs that exist only behind an experimental toggle (camel in 1.19.4, breeze in
+            // 1.20.6) can't be created: use the stand-in then (found by the self-test)
+            if (created == null) {
+                EntityType<?> standIn = standInFor(pet);
+                if (standIn != null) created = standIn.create(pet.level());
+            }
             if (!(created instanceof LivingEntity living)) return null;
             living.setSilent(true);
             living.setNoGravity(true);

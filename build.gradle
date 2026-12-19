@@ -42,6 +42,16 @@ if (stonecutter.eval(mc, "<26.1")) {
 
 // Older names, newest first. Each block only runs on the versions that need it.
 def olderRenames = [:]
+if (stonecutter.eval(mc, "<26.1")) {
+    // 26.1 moved these entity textures into folders (the self-test caught them as missing on 1.21.11)
+    olderRenames[/textures\/entity\/bat\/bat\.png/] = 'textures/entity/bat.png'
+    olderRenames[/textures\/entity\/witch\/witch\.png/] = 'textures/entity/witch.png'
+    olderRenames[/textures\/entity\/guardian\/guardian\.png/] = 'textures/entity/guardian.png'
+    olderRenames[/textures\/entity\/guardian\/guardian_elder\.png/] = 'textures/entity/guardian_elder.png'
+    olderRenames[/textures\/entity\/wandering_trader\/wandering_trader\.png/] = 'textures/entity/wandering_trader.png'
+    olderRenames[/textures\/entity\/phantom\/phantom\.png/] = 'textures/entity/phantom.png'
+    olderRenames[/textures\/entity\/turtle\/turtle\.png/] = 'textures/entity/turtle/big_sea_turtle.png'
+}
 if (stonecutter.eval(mc, "<1.21.11")) {
     // 1.21.11 renamed ResourceLocation to Identifier.
     olderRenames[/\bIdentifier\b/] = 'ResourceLocation'

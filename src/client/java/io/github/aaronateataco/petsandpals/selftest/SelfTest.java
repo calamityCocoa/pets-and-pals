@@ -197,9 +197,16 @@ public final class SelfTest {
         run(c -> {
             Central.updateSuggestions(c);
             List<Task> skinTasks = new ArrayList<Task>();
-            for (String skin : new ArrayList<String>(Central.currentSuggestions)) {
-                if (skin.startsWith("Use any player")) continue; // free-text hint, not a skin
-                skinTasks.addAll(planSkin(id, skin));
+            List<String> skins = new ArrayList<String>();
+            for (String skin : Central.currentSuggestions) {
+                if (!skin.startsWith("Use any player")) skins.add(skin); // free-text hint, not a skin
+            }
+            // a species can offer hundreds (the sulfur cube takes any block): an even sample of 16
+            // plus baby/adult keeps the run short and still covers the whole list's range
+            int step = Math.max(1, skins.size() / 16);
+            for (int i = 0; i < skins.size(); i++) {
+                String skin = skins.get(i);
+                if (i % step == 0 || skin.equals("baby") || skin.equals("adult")) skinTasks.addAll(planSkin(id, skin));
             }
             insertNext(skinTasks);
         }, 1);

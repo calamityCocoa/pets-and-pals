@@ -115,7 +115,7 @@ def changed_fraction(a, b, box=(0.0, 0.0, 1.0, 1.0), threshold=40):
     return changed / max(1, sum(hist))
 
 
-PET_BOX = (0.2, 0.3, 0.8, 1.0)  # where the pet stands: centre, below the horizon
+PET_BOX = (0.2, 0.3, 0.8, 1.0)  # where the pet stands: centre, below the horizon (no clouds)
 # one empty picture per camera: world- (first person), back- and front- (F5 views)
 empties = {k: load(f"{k}-empty") for k in ("world", "back", "front") if f"{k}-empty" in shots}
 prev_skin, prev_menagerie = {}, None
@@ -132,9 +132,10 @@ for name in order:
         flag(name, "black frame", "FAIL")
     view = name.split("-")[0]
     if view in empties and not name.endswith("-empty"):
-        box = PET_BOX if view == "world" else (0.05, 0.15, 0.95, 1.0)
+        box = PET_BOX if view == "world" else (0.05, 0.3, 0.95, 1.0)
         frac = changed_fraction(img, empties[view], box)
-        if frac < 0.0008:
+        # a small pet a few blocks away (a cod, a rabbit) is only ~100 pixels at 854x480
+        if frac < 0.0002:
             where = {"world": "first person", "back": "F5 from behind", "front": "F5 from the front"}[view]
             flag(name, f"pet not visible ({where}; {frac:.3%} of the picture changed)", "FAIL")
     if name.startswith("skin-"):

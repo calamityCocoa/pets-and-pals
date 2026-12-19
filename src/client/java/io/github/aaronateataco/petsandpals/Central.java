@@ -620,6 +620,10 @@ public class Central implements ClientModInitializer {
         Utils.checkName("wither_skeleton", witherSkeleton, CONFIG.witherSkeletonName);
         Utils.checkName("ender_dragon", enderDragon, CONFIG.enderDragonName);
         Utils.checkName("wither", wither, CONFIG.witherName);
+        Utils.checkName("warden", warden, CONFIG.wardenName);
+        Utils.checkName("witch", witch, CONFIG.witchName);
+        Utils.checkName("zombie", zombie, CONFIG.zombieName);
+        Utils.checkName("zombie_villager", zombieVillager, CONFIG.zombieVillagerName);
         Utils.checkName("sulfur_cube", sulfurCube, CONFIG.sulfurCubeName);
         PetSpecies addon = PetsAndPalsApi.getSpecies(CONFIG.activePet);
         if (addon != null) {
@@ -739,6 +743,7 @@ public class Central implements ClientModInitializer {
         if (CONFIG.petVolume == null) CONFIG.petVolume = 1.0f;
         AbstractPet.speedMultiplier = () -> CONFIG.petSpeed;
         AbstractPet.soundVolume = () -> CONFIG.petVolume;
+        AbstractPet.babyMode = () -> CONFIG != null && CONFIG.isBaby;
         if (CONFIG.raftWood == null) CONFIG.raftWood = "spruce";
         // cushions are a backport here - bare deck by default, unlike 26.3+
         if (CONFIG.cushionColor == null) CONFIG.cushionColor = "none";
@@ -1994,7 +1999,8 @@ public class Central implements ClientModInitializer {
             case "armadillo" -> CONFIG.armadilloName = name;
             case "bat" -> CONFIG.batName = name;
             case "camel" -> CONFIG.camelName = name;
-            case "chicken" -> CONFIG.chickenSkin = name;
+            case "axolotl" -> CONFIG.axolotlName = name;
+            case "chicken" -> CONFIG.chickenName = name;
             case "cod" -> CONFIG.codName = name;
             case "copper_golem" -> CONFIG.copperGolemName = name;
             case "cow" -> CONFIG.cowName = name;

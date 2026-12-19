@@ -67,6 +67,8 @@ public abstract class AbstractPet extends TamableAnimal {
 
     /** "Pet Volume" config value, 0 = muted. */
     public static DoubleSupplier soundVolume = () -> 1.0;
+    /** Whether pets are babies (the "baby" skin / Menagerie toggle); set from the client config. */
+    public static java.util.function.BooleanSupplier babyMode = () -> false;
 
     /** True while in first person, wired up in Central. */
     public static java.util.function.BooleanSupplier firstPersonView = () -> true;
@@ -164,6 +166,15 @@ public abstract class AbstractPet extends TamableAnimal {
     /** Bouncy floaters like the blaze: slow fall, hops along the ground while moving. */
     protected boolean airHops() {
         return false;
+    }
+
+    /**
+     * The baby setting only lived in the config before, so pets never actually became babies
+     * (found by the self-test). Vanilla renderers and hitboxes all read isBaby().
+     */
+    @Override
+    public boolean isBaby() {
+        return babyMode.getAsBoolean() || super.isBaby();
     }
 
     /** Client-side pets need this true or vanilla skips all their AI. */
