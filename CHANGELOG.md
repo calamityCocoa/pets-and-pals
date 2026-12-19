@@ -15,7 +15,7 @@ Bug fixes and better compatibility with other pet mods, from a full review of th
 - Compatibility: the "Open Pets Menu" key has a unique id, so it can't stop the game from starting next to another mod with the same key name. You may need to rebind it once if you had changed it
 - Compatibility: other client-side pets are no longer mistaken for your real pets, addon pets whose name is taken are suggested by their full id, and a duplicate addon pet only skips that one pet
 - Compatibility: clicking or hitting your pet no longer sends the server a packet about an entity it doesn't know, which strict anti-cheats could flag
-- Removed two leftover mixins that did nothing but could break other mods or future Minecraft versions
+- Removed a leftover template mixin that could break on future Minecraft versions
 - More unit tests
 
 ## 0.39.0
