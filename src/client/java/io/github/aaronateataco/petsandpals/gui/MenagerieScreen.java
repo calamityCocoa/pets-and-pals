@@ -982,15 +982,25 @@ public class MenagerieScreen extends Screen {
         // the collection: one slot per pet, spawn eggs as icons, plus "any mob" at the end
         int start = this.page * this.pageSize();
         int hovered = this.slotAt(mouseX, mouseY);
+        if (hovered < 0 && this.overAnyMobLabel(mouseX, mouseY)) hovered = this.filtered.size();
         for (int i = 0; i < this.pageSize() && start + i < this.slotCount(); i++) {
             int index = start + i;
             int sx = this.gridLeft + (i % this.columns) * SLOT;
             int sy = this.gridTop + (i / this.columns) * SLOT;
             this.slot(graphics, sx, sy);
             if (index == this.filtered.size()) {
-                String plus = "+";
-                graphics.text(this.font, Component.literal(plus), sx + 9 - this.font.width(plus) / 2, sy + 5, 0xFFFFFFFF, true);
-                if (index == hovered) info = "Any mob, from any mod...";
+                // "any mob": a green slot with a bold plus, and a label beside it when there's room
+                graphics.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, 0xFF4E8F34);
+                graphics.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + 2, 0xFF7CC458);
+                graphics.fill(sx + 8, sy + 4, sx + 10, sy + 14, 0xFFFFFFFF);
+                graphics.fill(sx + 4, sy + 8, sx + 14, sy + 10, 0xFFFFFFFF);
+                int col = i % this.columns;
+                String any = "Any mob...";
+                if ((this.columns - col - 1) * SLOT >= this.font.width(any) + 6) {
+                    graphics.text(this.font, Component.literal(any), sx + SLOT + 4, sy + 5,
+                            index == hovered ? 0xFF2E6B1E : C_TEXT, false);
+                }
+                if (index == hovered) info = "Any mob, from any mod, as your pet";
             } else {
                 Entry entry = this.filtered.get(index);
                 graphics.item(this.icon(entry), sx + 1, sy + 1);
@@ -1305,10 +1315,22 @@ public class MenagerieScreen extends Screen {
         return index < this.slotCount() ? index : -1;
     }
 
+    /** The "Any mob..." label drawn beside the any-mob slot, when it fits. */
+    private boolean overAnyMobLabel(double mx, double my) {
+        int i = this.filtered.size() - this.page * this.pageSize();
+        if (i < 0 || i >= this.pageSize()) return false;
+        int col = i % this.columns;
+        int sx = this.gridLeft + col * SLOT;
+        int sy = this.gridTop + (i / this.columns) * SLOT;
+        int w = this.font.width("Any mob...") + 6;
+        return (this.columns - col - 1) * SLOT >= w && in(mx, my, sx + SLOT, sy, w, SLOT);
+    }
+
     private void clickSound() {
         if (this.minecraft == null) return;
         //? if >=26.4 {
-        /*return; // 26.4 reworked SimpleSoundInstance.forUI: the drawn controls click silently there
+        /*this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
         *///?} else {
         this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
@@ -1371,6 +1393,7 @@ public class MenagerieScreen extends Screen {
             }
         }
         int index = this.slotAt(x, y);
+        if (index < 0 && this.overAnyMobLabel(x, y)) index = this.filtered.size();
         if (index < 0) return false;
         this.clickSound();
         if (index == this.filtered.size()) {
