@@ -189,6 +189,13 @@ public class PetOrb extends Entity {
         return level.noCollision(this.pet, box);
     }
 
+    //? if <1.19 {
+    /*@Override
+    public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(this);
+    }
+    *///?}
+
     //? if >=1.20.5 {
     @Override
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {

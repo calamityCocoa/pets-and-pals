@@ -26,6 +26,6 @@ public class ClientFrog extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.FROG_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.frog();
     }
 }

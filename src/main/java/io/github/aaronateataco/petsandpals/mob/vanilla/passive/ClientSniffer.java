@@ -26,6 +26,6 @@ public class ClientSniffer extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SNIFFER_IDLE;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.sniffer();
     }
 }

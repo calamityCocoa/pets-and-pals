@@ -25,6 +25,6 @@ public class ClientWarden extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.WARDEN_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.warden();
     }
 }

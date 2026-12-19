@@ -1,7 +1,6 @@
 package io.github.aaronateataco.petsandpals.rendering.legacy;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import io.github.aaronateataco.petsandpals.mob.PetRaft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -22,7 +21,7 @@ public class LegacyPetRaftRenderer extends FallingBlockRenderer {
             return;
         }
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, raft.yRotO, raft.getYRot())));
+        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, raft.yRotO, raft.getYRot())));
         poseStack.scale(raft.renderScale(), 1.0F, raft.renderScale());
         super.render(entity, yaw, partialTick, poseStack, buffers, light);
         poseStack.popPose();

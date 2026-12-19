@@ -171,12 +171,17 @@ public final class ClientCompat {
         //?} else if >=1.20.2 {
         /*net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(
                 graphics, x0, y0, x1, y1, scale, yOffset, mouseX, mouseY, entity);
-        *///?} else {
+        *///?} else if >=1.19.4 {
         /*// before 1.20.2 the entity is placed by its feet point, and looks at a mouse offset
         int x = (x0 + x1) / 2;
         int y = y1 - (int) ((y1 - y0) * 0.1F) - (int) (yOffset * scale);
         net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(
                 graphics.pose(), x, y, scale, x - mouseX, y - (y1 - y0) / 2.0F - mouseY, entity);
+        *///?} else {
+        /*int x = (x0 + x1) / 2;
+        int y = y1 - (int) ((y1 - y0) * 0.1F) - (int) (yOffset * scale);
+        net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventory(
+                x, y, scale, x - mouseX, y - (y1 - y0) / 2.0F - mouseY, entity);
         *///?}
     }
 

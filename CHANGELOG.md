@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.47.0
+- Pets&Pals now also runs on Minecraft 1.18.2, with the Menagerie
+- "Advanced settings" on 1.18.2 opens Cloth Config's settings screen (YACL doesn't exist for 1.18)
+- Pets for mobs that came after 1.18.2 use the closest older mob there (allay as a vex, frog as a rabbit, tadpole as a cod, warden as an iron golem, camel as a llama, sniffer as a panda)
+- Some Menagerie tooltips don't show on 1.18.2 (widgets had no tooltips before 1.19.3)
+- Every new version is now published automatically as a GitHub release, with one jar per Minecraft version (1.18.2, 1.19.4, 1.20.6, 1.21.11, 26.1, 26.2, 26.3, 26.4), each named after the version it works with
+
 ## 0.46.0
 - Pets&Pals now also runs on Minecraft 1.19.4, with the Menagerie and settings menus
 - On 1.19.4 pets are drawn as their vanilla mob like on 1.20.6. Armadillo, breeze and bogged pets (mobs from 1.20.5 and 1.21) show as a rabbit, a blaze and a skeleton there

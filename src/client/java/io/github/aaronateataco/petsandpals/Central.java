@@ -2120,11 +2120,15 @@ public class Central implements ClientModInitializer {
                 //? if >=1.20.5 {
                 Minecraft.getInstance().getConnection().send(
                         new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(context.getInput()));
-                //?} else {
+                //?} else if >=1.19 {
                 /*Minecraft.getInstance().getConnection().send(new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(
                         context.getInput(), java.time.Instant.now(), 0L,
                         net.minecraft.commands.arguments.ArgumentSignatures.EMPTY,
                         new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet())));
+                *///?} else {
+                /*// before 1.19 commands were chat messages starting with "/"
+                Minecraft.getInstance().getConnection().send(
+                        new net.minecraft.network.protocol.game.ServerboundChatPacket("/" + context.getInput()));
                 *///?}
             } else {
                 context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §c§lUnknown value " + preference + "! Possible values: §r§aon, §6off"));
