@@ -349,16 +349,37 @@ public class PetsClientInitializer implements ClientModInitializer {
      * is pressed
      */
     void createKeyBinding() {
+        KeyMapping.Category category = new KeyMapping.Category(Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petsandpals.keymapping"));
         KeyMapping keyMapping = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 // a namespaced key, so it can't clash with another mod's "Open Pets Menu" (Fabric
                 // refuses two key mappings with the same name and the game won't start)
                 "key.pets-and-pals.open_menu",
                 // InputConstants, not the LWJGL key constants: 26.3 replaces that input library
-                com.mojang.blaze3d.platform.InputConstants.KEY_SEMICOLON, new KeyMapping.Category(Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petsandpals.keymapping"))));
+                com.mojang.blaze3d.platform.InputConstants.KEY_SEMICOLON, category));
+
+        // unbound by default so they can't fight another mod's keys; set them in Controls
+        KeyMapping toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.pets-and-pals.toggle_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
+        KeyMapping callKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.pets-and-pals.call_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> {
             if (keyMapping.consumeClick()) {
                 client.gui.setScreen(PetsConfigScreen.getInstance().getModConfigScreenFactory().create(client.gui.screen()));
+            }
+            while (toggleKey.consumeClick()) {
+                if (client.player == null) continue;
+                boolean on = Central.togglePet();
+                client.player.displayClientMessage(net.minecraft.network.chat.Component.literal(on ? "§bPet §aon" : "§bPet §coff"), true);
+            }
+            while (callKey.consumeClick()) {
+                if (client.player == null) continue;
+                if (Boolean.TRUE.equals(Central.CONFIG.petOn)) {
+                    Central.callPet();
+                    client.player.displayClientMessage(net.minecraft.network.chat.Component.literal("§bYour pet is back at your side"), true);
+                } else {
+                    client.player.displayClientMessage(net.minecraft.network.chat.Component.literal("§7Your pet is off"), true);
+                }
             }
         });
     }

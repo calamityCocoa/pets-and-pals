@@ -71,7 +71,8 @@ public class PetsConfigScreen implements ModMenuApi {
                     .title(Component.literal("Config"))
                     .save(() -> {
                         AutoConfig.getConfigHolder(PetsConfig.class).save();
-                        Minecraft.getInstance().gui.setScreen(this.getAdvancedConfigScreenFactory().create(null));
+                        // reopen with the same parent, so Done still goes back to the Menagerie
+                        Minecraft.getInstance().gui.setScreen(this.getAdvancedConfigScreenFactory().create(parentScreen));
                         Central.refreshChatSuggestor(Minecraft.getInstance());
                     })
                     .category(ConfigCategory.createBuilder()
@@ -912,6 +913,15 @@ public class PetsConfigScreen implements ModMenuApi {
                                                     false,
                                                     () -> CONFIG.isBaby,
                                                     newVal -> CONFIG.isBaby = newVal
+                                            ).controller(TickBoxControllerBuilder::create)
+                                            .build())
+                                    .option(Option.<Boolean>createBuilder()
+                                            .name(Component.literal("Short command names"))
+                                            .description(OptionDescription.of(Component.literal("Also register /pet, /petskin, /petname and the rest next to /pals. Turn this off on servers whose own /pet commands they'd hide. /pals always works. Takes effect the next time you join a world or server.")))
+                                            .binding(
+                                                    true,
+                                                    () -> CONFIG.shortCommands == null || CONFIG.shortCommands,
+                                                    newVal -> CONFIG.shortCommands = newVal
                                             ).controller(TickBoxControllerBuilder::create)
                                             .build())
                                     .build())

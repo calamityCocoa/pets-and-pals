@@ -16,7 +16,7 @@ import static io.github.aaronateataco.petsandpals.Central.CONFIG;
  *
  * <p>Client commands hide server commands of the same name, and many servers run pet plugins
  * with their own {@code /pet} or {@code /petname}. So the short names can be switched off
- * (Menagerie button or the {@code shortCommands} config option), and they're left out on their
+ * (the "Short command names" box in Advanced settings, or {@code /pals shortnames}), and they're left out on their
  * own when Pets Mod is installed, since it uses the same names. {@code /pals} always works.
  */
 public final class PalsCommands {
