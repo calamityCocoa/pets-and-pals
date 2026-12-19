@@ -1016,7 +1016,7 @@ public class MenagerieScreen extends Screen {
                 }
                 if (index == hovered) {
                     String name = entry.getDisplayName().getString();
-                    info = Character.toUpperCase(name.charAt(0)) + name.substring(1)
+                    info = capitalize(name)
                             + (open ? "  \u00b7  " + entry.origin() : "  \u00b7  coming soon");
                 }
             }
@@ -1140,7 +1140,7 @@ public class MenagerieScreen extends Screen {
 
             // nameplate: the pet's name on a dark pill, where it came from underneath
             String name = this.selected.getDisplayName().getString();
-            name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            name = capitalize(name);
             int cx = (x0 + x1) / 2;
             int nw = this.font.width(name);
             graphics.fill(cx - nw / 2 - 4, y0 + 4, cx + nw / 2 + 4, y0 + 16, 0x90000000);
@@ -1290,6 +1290,11 @@ public class MenagerieScreen extends Screen {
         graphics.fill(x, y + h - 1, x + w, y + h, color);
         graphics.fill(x, y + 1, x + 1, y + h - 1, color);
         graphics.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+    }
+
+    /** First letter upper-cased; addon pets can have an empty display name. */
+    private static String capitalize(String text) {
+        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     private static int lerpColor(int a, int b, float t) {
