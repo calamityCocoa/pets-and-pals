@@ -21,6 +21,8 @@ jobs:
           distribution: 'microsoft'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: setup gradle (caches downloads between runs)
+        uses: gradle/actions/setup-gradle@v4
       - name: build
         run: ./gradlew build
       - name: capture build artifacts
@@ -45,6 +47,12 @@ jobs:
         run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: setup gradle (caches downloads between runs)
+        uses: gradle/actions/setup-gradle@v4
+      # the Gradle plugin portal sometimes fails a lookup for a moment; resolve the build's
+      # plugins once up front, with one retry, so a blip doesn't fail the game tests
+      - name: resolve build plugins
+        run: ./gradlew help -q || (sleep 20 && ./gradlew help -q)
       - name: run in-game tests
         run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
       - name: keep screenshots
