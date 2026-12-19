@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.1
+- The Menagerie's "any mob" slot is now a green slot with a bold plus and an "Any mob..." label beside it
+- The Menagerie's tabs, filters, arrows and grid click on 26.4 too
+
 ## 0.48.0
 - The Menagerie is redesigned as one vanilla-style window that fits every GUI scale: a little diorama stage with your pet standing on grass, and three tabs (Pets, Style, Settings) instead of one long column of buttons
 - The pet list is now a collection grid of spawn eggs: pets you can have right now come first, the rest are dimmed as "coming soon", your current pet has a green dot, and hovering a slot names it
