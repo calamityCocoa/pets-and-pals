@@ -117,6 +117,8 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.getInput().resizeWindow(1600, 900);
         context.runOnClient(client -> client.options.guiScale().set(3));
         String[] scene = {
+                // a fresh patch of ground away from where the earlier checks ran
+                "execute as @p at @p run tp @s ~60 ~ ~60 0 0",
                 "time set 1200",
                 "weather clear",
                 "execute at @p run place feature minecraft:fancy_oak ~-6 ~ ~10",
@@ -134,9 +136,11 @@ public class PetsClientGameTest implements FabricClientGameTest {
                 System.out.println("[pets-and-pals-gametest] scene command failed: " + command + ": " + e);
             }
         }
-        context.waitTicks(60);
+        context.waitTicks(80);
+        boolean hudFlag = context.computeOnClient(client -> hideHud(client, true));
+        // F1 does the same where the flag can't be found
+        if (!hudFlag) context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_F1);
         context.runOnClient(client -> {
-            hideHud(client, true);
             client.player.setYRot(0.0F);
             client.player.setXRot(16.0F);
             client.player.setYHeadRot(0.0F);
@@ -167,7 +171,8 @@ public class PetsClientGameTest implements FabricClientGameTest {
             check(problems.isEmpty(), "Menagerie " + tab + " tab has layout problems:\n  " + String.join("\n  ", problems));
         }
         context.setScreen(() -> null);
-        context.runOnClient(client -> hideHud(client, false));
+        if (hudFlag) context.runOnClient(client -> hideHud(client, false));
+        else context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_F1);
     }
 
     private static void checkMenagerie(ClientGameTestContext context, int width, int height, int scale, String shot) {
@@ -226,20 +231,21 @@ public class PetsClientGameTest implements FabricClientGameTest {
     }
 
     /** F1 mode: the hideGui flag lives on Options in older versions and moved later, so find it. */
-    private static void hideHud(Minecraft client, boolean hide) {
+    private static boolean hideHud(Minecraft client, boolean hide) {
         for (Object holder : new Object[] {client.options, client.gui, client}) {
             for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
                 try {
                     java.lang.reflect.Field field = c.getDeclaredField("hideGui");
                     field.setAccessible(true);
                     field.setBoolean(holder, hide);
-                    return;
+                    return true;
                 } catch (ReflectiveOperationException | RuntimeException ignored) {
                     // not on this class
                 }
             }
         }
-        System.out.println("[pets-and-pals-gametest] couldn't find hideGui; README shots keep the HUD");
+        System.out.println("[pets-and-pals-gametest] couldn't find hideGui; pressing F1 instead");
+        return false;
     }
 
     private static String describe(AbstractWidget w) {

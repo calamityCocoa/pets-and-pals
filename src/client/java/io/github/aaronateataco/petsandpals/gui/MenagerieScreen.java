@@ -231,7 +231,7 @@ public class MenagerieScreen extends Screen {
         this.previewY = this.winY + 20;
         this.previewW = stageW;
         this.previewH = Math.max(40, bottomRow - 24 - 4 - this.previewY);
-        this.groundY = this.previewY + this.previewH - 13;
+        this.groundY = this.previewY + this.previewH - 17;
         this.summonButton = this.track(Button.builder(Component.literal("Summon"), b -> this.summonSelected())
                 .bounds(this.previewX, bottomRow - 24, stageW, 20).build());
         int half = (stageW - 2) / 2;
@@ -950,6 +950,7 @@ public class MenagerieScreen extends Screen {
             case STYLE -> {
                 this.label(graphics, "Your pet", this.contentTop + 2);
                 this.label(graphics, "Raft (on water)", this.contentTop + 60);
+                this.note(graphics, "Hover a raft button to see it on the stage", this.contentTop + 96);
                 if (this.selected == null || !this.selected.name().equals(CONFIG.activePet)) {
                     this.footerText(graphics, "Summon this pet to restyle it", C_TEXT_SOFT, this.colX);
                 }
@@ -957,6 +958,7 @@ public class MenagerieScreen extends Screen {
             case SETTINGS -> {
                 this.label(graphics, "Behaviour", this.contentTop + 2);
                 this.label(graphics, "More", this.contentTop + 82);
+                this.note(graphics, "Names and skins are saved per pet", this.contentTop + 118);
             }
         }
     }
@@ -1042,6 +1044,13 @@ public class MenagerieScreen extends Screen {
         if (room <= 0) return;
         String clipped = this.font.plainSubstrByWidth(text, room);
         graphics.text(this.font, Component.literal(clipped), x, this.footerY + 6, color, false);
+    }
+
+    /** A soft grey hint line, only drawn when it clears the footer row. */
+    private void note(GuiGraphicsExtractor graphics, String text, int y) {
+        if (y + 10 > this.footerY) return;
+        graphics.text(this.font, Component.literal(this.font.plainSubstrByWidth(text, this.colW)), this.colX, y,
+                C_TEXT_SOFT, false);
     }
 
     private void label(GuiGraphicsExtractor graphics, String text, int y) {
@@ -1131,7 +1140,7 @@ public class MenagerieScreen extends Screen {
         }
         if (dirtText != null) {
             graphics.text(this.font, Component.literal(dirtText), (x0 + x1) / 2 - this.font.width(dirtText) / 2,
-                    this.groundY + 5, dirtColor, true);
+                    this.groundY + 7, dirtColor, true);
         }
 
         // browse arrows on the stage's sides
@@ -1298,8 +1307,13 @@ public class MenagerieScreen extends Screen {
 
     private void clickSound() {
         if (this.minecraft == null) return;
+        //? if >=26.4 {
+        /*this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
+        *///?} else {
         this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        //?}
     }
 
     /** Clicks on the drawn parts of the window (tabs, chips, slots, arrows). True if used. */
@@ -1482,7 +1496,10 @@ public class MenagerieScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            this.setMessage(Component.literal(String.format(Locale.ROOT, "%s: %.2fx", this.label, this.current())));
+            // volume reads as a percentage, speed as a multiplier
+            this.setMessage(Component.literal(this.max <= 1.0
+                    ? String.format(Locale.ROOT, "%s: %d%%", this.label, Math.round(this.current() * 100))
+                    : String.format(Locale.ROOT, "%s: %.2fx", this.label, this.current())));
         }
 
         @Override
