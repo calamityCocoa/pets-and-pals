@@ -1,12 +1,8 @@
-import com.vanniktech.maven.publish.SonatypeHost
-
 plugins {
     // 26.x ships unobfuscated (no remapping); 1.21.x is obfuscated and needs the remapping Loom.
     id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
     id 'fabric-loom' version "${loom_version}" apply false
     id 'maven-publish'
-    id "com.vanniktech.maven.publish" version "0.28.0"
-    id 'signing'
 }
 
 def mc = stonecutter.current.version
@@ -131,37 +127,6 @@ jar {
     }
     tasks.withType(AbstractCopyTask).configureEach {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    }
-}
-
-// configure the maven publication
-mavenPublishing {
-    publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
-    signAllPublications()
-    // our own coordinates: these used to be the original Pets Mod's, which would have
-    // published over (or impersonated) downloadableduck's artifact
-    coordinates("io.github.aaronateataco", "pets-and-pals", project.version.toString())
-    pom {
-        name = "Pets&Pals"
-        description = "Client-side pets with real presence. Any vanilla mob, any server."
-        url = "https://github.com/calamityCocoa/pets-and-pals"
-        licenses {
-            license {
-                name = "Pets&Pals License"
-                url = "https://github.com/calamityCocoa/pets-and-pals/blob/26.2/LICENSE"
-            }
-        }
-        developers {
-            developer {
-                id = "aaronateataco"
-                name = "aaronateataco"
-            }
-        }
-        scm {
-            connection = "scm:git:git://github.com/calamityCocoa/pets-and-pals.git"
-            developerConnection = "scm:git:ssh://github.com:calamityCocoa/pets-and-pals.git"
-            url = "https://github.com/calamityCocoa/pets-and-pals"
-        }
     }
 }
 
