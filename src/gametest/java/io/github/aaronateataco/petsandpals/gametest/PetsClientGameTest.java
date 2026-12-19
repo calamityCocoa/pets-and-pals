@@ -146,22 +146,26 @@ public class PetsClientGameTest implements FabricClientGameTest {
         boolean hudFlag = context.computeOnClient(client -> hideHud(client, true));
         // F1 does the same where the flag can't be found
         if (!hudFlag) context.getInput().pressKey(290 /* F1 */);
-        context.runOnClient(client -> {
-            client.player.setYRot(0.0F);
-            client.player.setXRot(16.0F);
-            client.player.setYHeadRot(0.0F);
-            Entity pet = pet();
-            if (pet != null) {
-                pet.setPos(client.player.getX() + 0.4, client.player.getY(), client.player.getZ() + 3.0);
-                pet.setYRot(200.0F);
-                if (pet instanceof LivingEntity living) {
-                    living.setYHeadRot(200.0F);
-                    living.yBodyRot = 200.0F;
-                }
-            }
-        });
-        context.waitTicks(3);
+        posePetForReadme(context);
         context.takeScreenshot("readme-pet-in-world");
+        // one shot per public pet, for the Modrinth gallery
+        for (String species : List.of("fox", "cat", "bee", "copper_golem")) {
+            context.runOnClient(client -> {
+                Central.CONFIG.activePet = species;
+                Central.summonPet();
+            });
+            context.waitFor(client -> pet() != null, 100);
+            // let the spawn animation finish so the pet is fully out
+            context.waitTicks(80);
+            posePetForReadme(context);
+            context.takeScreenshot("readme-pet-" + species);
+        }
+        context.runOnClient(client -> {
+            Central.CONFIG.activePet = "fox";
+            Central.summonPet();
+        });
+        context.waitFor(client -> pet() != null, 100);
+        context.waitTicks(80);
 
         context.getInput().setCursorPos(420, 330);
         for (String tab : List.of("pets", "style", "settings")) {
@@ -179,6 +183,25 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> null);
         if (hudFlag) context.runOnClient(client -> hideHud(client, false));
         else context.getInput().pressKey(290 /* F1 */);
+    }
+
+    /** Camera straight ahead, pet a few blocks in front, turned three-quarters towards it. */
+    private static void posePetForReadme(ClientGameTestContext context) {
+        context.runOnClient(client -> {
+            client.player.setYRot(0.0F);
+            client.player.setXRot(16.0F);
+            client.player.setYHeadRot(0.0F);
+            Entity pet = pet();
+            if (pet != null) {
+                pet.setPos(client.player.getX() + 0.4, client.player.getY(), client.player.getZ() + 3.0);
+                pet.setYRot(200.0F);
+                if (pet instanceof LivingEntity living) {
+                    living.setYHeadRot(200.0F);
+                    living.yBodyRot = 200.0F;
+                }
+            }
+        });
+        context.waitTicks(3);
     }
 
     private static void checkMenagerie(ClientGameTestContext context, int width, int height, int scale, String shot) {
