@@ -138,6 +138,12 @@ public final class RealPetCompanions {
         return null;
     }
 
+    /** Flips between "greet" and "stepaside" and saves; used by the Menagerie's button. */
+    public static void toggleMode() {
+        CONFIG.realPetMode = "stepaside".equals(CONFIG.realPetMode) ? "greet" : "stepaside";
+        AutoConfig.getConfigHolder(PetsConfig.class).save();
+    }
+
     /** Registers {@code /petcompanions <greet|stepaside>}. */
     public static void registerCommand() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(

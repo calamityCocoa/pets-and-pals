@@ -246,6 +246,11 @@ public class MenagerieScreen extends Screen {
             if ((this.page + 1) * this.pageSize() < this.filtered.size()) this.page++;
             this.rebuildGrid();
         }).bounds(36, pageY, 20, 20).build());
+        // the button version of /petentity: any mob from any mod
+        this.track(Button.builder(Component.literal("+ Any mob..."), b -> {
+            if (this.minecraft != null) this.minecraft.gui.setScreen(new MobPickerScreen(this.parent));
+        }).bounds(12 + leftWidth - 84, pageY, 84, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.literal("Pick any mob in the game, from any mod, to be your pet"))).build());
 
         int panelX = this.width - PANEL_WIDTH - 6;
         int y = GRID_TOP + PREVIEW_HEIGHT + 4;
@@ -296,6 +301,13 @@ public class MenagerieScreen extends Screen {
             this.raftPreview = null;
             b.setMessage(this.cushionLabel());
         }).bounds(panelX, y, PANEL_WIDTH, 20).build());
+        y += 24;
+        this.track(Button.builder(this.realPetLabel(), b -> {
+            io.github.aaronateataco.petsandpals.compat.RealPetCompanions.toggleMode();
+            b.setMessage(this.realPetLabel());
+        }).bounds(panelX, y, PANEL_WIDTH, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "How your pet acts when one of your real tamed pets (wolves, cats, other pet mods) is near: "
+                        + "say hi with hearts, or step out of the way until it leaves."))).build());
         y += 28;
         this.track(Button.builder(Component.literal("Advanced settings..."), b -> {
             if (this.minecraft == null) return;
@@ -660,6 +672,10 @@ public class MenagerieScreen extends Screen {
             this.raftPreview = raft;
         }
         return this.raftPreview;
+    }
+
+    private Component realPetLabel() {
+        return Component.literal("stepaside".equals(CONFIG.realPetMode) ? "Real pets: Step aside" : "Real pets: Greet");
     }
 
     private Component petToggleLabel() {

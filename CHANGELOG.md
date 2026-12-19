@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.39.0
+- Menagerie: new "+ Any mob..." button opens a searchable list of every mob in the game, from any mod - click one to make it your pet, no `/petentity` needed
+- Menagerie: new "Real pets: Greet / Step aside" button, the button version of `/petcompanions`
+- Added automated unit tests for the addon API, run on every build
+
 ## 0.38.0
 - Plays nicely with real pets, including other pet mods like Mochi Pets: when one of your tamed pets (wolves, cats, or any mod's owned mobs) comes close, your Pets&Pals pet turns to greet it with a few hearts
 - New `/petcompanions stepaside` mode: your Pets&Pals pet steps out while a real pet of yours is nearby, and comes back once it's gone. `/petcompanions greet` switches back

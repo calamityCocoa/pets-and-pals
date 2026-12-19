@@ -63,33 +63,51 @@ public final class EntityPets {
         return species;
     }
 
+    /** Every mob id that {@link #adopt} would accept, sorted, for pickers and tab completion. */
+    public static List<String> candidateIds() {
+        return BuiltInRegistries.ENTITY_TYPE.keySet().stream()
+                .map(Identifier::toString)
+                .filter(id -> lookup(id) != null)
+                .sorted()
+                .toList();
+    }
+
+    /**
+     * Makes the mob {@code id} a pet species (remembered across sessions) and makes it the
+     * active pet. Used by both {@code /petentity} and the Menagerie's "Any mob" picker.
+     *
+     * @return the species, or null if that mob can't be a pet
+     */
+    public static @Nullable PetSpecies adopt(String id) {
+        EntityType<?> type = lookup(id);
+        if (type == null) return null;
+        PetSpecies species = register(id, type);
+        if (!CONFIG.entityPets.contains(id)) CONFIG.entityPets.add(id);
+        CONFIG.activePet = species.id();
+        Central.summonedEntity.clear();
+        AutoConfig.getConfigHolder(PetsConfig.class).save();
+        if (Boolean.TRUE.equals(CONFIG.petOn)) {
+            Central.despawnPet();
+            Central.summonPet();
+        }
+        Central.updateSuggestions(Minecraft.getInstance());
+        return species;
+    }
+
     /** Registers {@code /petentity <mob id>}. */
     public static void registerCommand() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
                 ClientCommands.literal("petentity").then(ClientCommands.argument("mob", StringArgumentType.greedyString())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                BuiltInRegistries.ENTITY_TYPE.keySet().stream()
-                                        .filter(key -> lookup(key.toString()) != null)
-                                        .map(Identifier::toString), builder))
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(candidateIds(), builder))
                         .executes(context -> {
                             String id = StringArgumentType.getString(context, "mob").trim();
                             if (!id.contains(":")) id = "minecraft:" + id;
-                            EntityType<?> type = lookup(id);
-                            if (type == null) {
+                            PetSpecies species = adopt(id);
+                            if (species == null) {
                                 context.getSource().sendFeedback(Component.literal(
                                         "§b[Pets&Pals] §cThat isn't a mob that can be a pet. (Unknown input \"" + id + "\")"));
                                 return 0;
                             }
-                            PetSpecies species = register(id, type);
-                            if (!CONFIG.entityPets.contains(id)) CONFIG.entityPets.add(id);
-                            CONFIG.activePet = species.id();
-                            Central.summonedEntity.clear();
-                            AutoConfig.getConfigHolder(PetsConfig.class).save();
-                            if (Boolean.TRUE.equals(CONFIG.petOn)) {
-                                Central.despawnPet();
-                                Central.summonPet();
-                            }
-                            Central.updateSuggestions(Minecraft.getInstance());
                             context.getSource().sendFeedback(Component.literal(
                                     "§b[Pets&Pals] §aYour pet is now a " + species.displayName().getString()
                                             + ". It's in the Menagerie too, so you can switch back to it any time."));
