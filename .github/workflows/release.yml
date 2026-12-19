@@ -6,7 +6,7 @@
 name: release
 on:
   push:
-    branches: ['26.2']
+    branches: ['**']
     tags: ['v*']
   workflow_dispatch:
 
@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   check:
+    # Only the default branch (or a v* tag / manual run) releases, whatever the branch is called.
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.v.outputs.version }}
