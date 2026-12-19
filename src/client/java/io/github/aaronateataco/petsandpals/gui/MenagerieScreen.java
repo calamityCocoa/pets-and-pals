@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.gui;
 
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.Central;
 import io.github.aaronateataco.petsandpals.PetsConfig;
 import io.github.aaronateataco.petsandpals.PetsConfigScreen;
@@ -727,7 +728,7 @@ public class MenagerieScreen extends Screen {
         }
 
         int maxPage = Math.max(0, (this.filtered.size() - 1) / this.pageSize());
-        this.page = Mth.clamp(this.page, 0, maxPage);
+        this.page = PetMath.clamp(this.page, 0, maxPage);
         this.prevButton.active = this.page > 0;
         this.nextButton.active = this.page < maxPage;
     }
@@ -903,7 +904,7 @@ public class MenagerieScreen extends Screen {
         }
 
         if (this.lockFlashSeconds >= 0.0F) {
-            float alpha = Mth.clamp(1.0F - this.lockFlashSeconds / 1.5F, 0.0F, 1.0F);
+            float alpha = PetMath.clamp(1.0F - this.lockFlashSeconds / 1.5F, 0.0F, 1.0F);
             int color = 0xFFFFFF55 | ((int) (alpha * 255.0F) << 24);
             String msg = "Locked in as a baby!";
             int cx = this.previewX + this.previewW / 2;
@@ -926,7 +927,7 @@ public class MenagerieScreen extends Screen {
         }
 
         if (this.closeFade >= 0.0F) {
-            int alpha = (int) (Mth.clamp(this.closeFade, 0.0F, 1.0F) * 255.0F) << 24;
+            int alpha = (int) (PetMath.clamp(this.closeFade, 0.0F, 1.0F) * 255.0F) << 24;
             graphics.fill(0, 0, this.width, this.height, alpha);
         }
     }

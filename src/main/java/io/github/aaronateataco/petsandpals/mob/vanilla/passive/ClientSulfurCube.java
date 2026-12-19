@@ -25,6 +25,6 @@ public class ClientSulfurCube extends SlimeLikePet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SULFUR_CUBE_BOUNCE;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.sulfurCube();
     }
 }

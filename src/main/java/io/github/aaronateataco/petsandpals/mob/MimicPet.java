@@ -88,7 +88,11 @@ public class MimicPet extends GroundPet {
         // same path a server-driven mob takes on the client, so the skin's own walk
         // animation, body turning and head turning all run as if it were the real thing
         skin.moveOrInterpolateTo(this.position(), this.getYRot(), this.getXRot());
+        //? if >=26.4 {
+        /*skin.setYHeadRot(this.getYHeadRot());
+        *///?} else {
         skin.lerpHeadTo(this.getYHeadRot(), 3);
+        //?}
         skin.setInvisible(this.isInvisible());
         if (!java.util.Objects.equals(skin.getCustomName(), this.getCustomName())) {
             skin.setCustomName(this.getCustomName());

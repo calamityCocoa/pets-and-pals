@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.gui;
 
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.api.EntityPets;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -100,7 +101,7 @@ public class MobPickerScreen extends Screen {
         this.cells.clear();
         int pageSize = this.columns * this.rows;
         int maxPage = Math.max(0, (this.filtered.size() - 1) / pageSize);
-        this.page = Mth.clamp(this.page, 0, maxPage);
+        this.page = PetMath.clamp(this.page, 0, maxPage);
         int start = this.page * pageSize;
         for (int i = 0; i < pageSize && start + i < this.filtered.size(); i++) {
             String id = this.filtered.get(start + i);

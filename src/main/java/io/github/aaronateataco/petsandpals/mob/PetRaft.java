@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.mob;
 
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.PetsInitializer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -69,7 +70,7 @@ public class PetRaft extends FallingBlockEntity implements net.minecraft.world.e
 
     /** Raft grows with its passenger; the base deck fits a fox. */
     private static float scaleFor(AbstractPet pet) {
-        return pet == null ? 1.0F : Mth.clamp(pet.getBbWidth() / 0.7F, 1.0F, 2.4F);
+        return pet == null ? 1.0F : PetMath.clamp(pet.getBbWidth() / 0.7F, 1.0F, 2.4F);
     }
 
     public float renderScale() {
@@ -269,7 +270,7 @@ public class PetRaft extends FallingBlockEntity implements net.minecraft.world.e
         // bow follows the motion while under way, holds its line while coasting
         if (speed > 0.02) {
             float yaw = (float) Math.toDegrees(Mth.atan2(this.velocity.z, this.velocity.x)) - 90.0F;
-            float turn = (float) Mth.clamp(2.0 + speed * 25.0, 2.0, 9.0);
+            float turn = (float) PetMath.clamp(2.0 + speed * 25.0, 2.0, 9.0);
             this.setYRot(Mth.approachDegrees(this.getYRot(), yaw, turn));
         }
         // pet turns with the hull, not straight at the target
