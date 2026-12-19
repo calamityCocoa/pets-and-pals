@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -34,8 +33,13 @@ public class LegacyPetOrbRenderer extends EntityRenderer<PetOrb> {
         poseStack.translate(0.0F, 0.25F, 0.0F);
         poseStack.scale(scale, scale, scale);
         poseStack.mulPose(Axis.YP.rotationDegrees((orb.tickCount + partialTick) * 6.0F));
-        this.items.renderStatic(this.star, ItemDisplayContext.GROUND, FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+        //? if >=1.19.4 {
+        this.items.renderStatic(this.star, net.minecraft.world.item.ItemDisplayContext.GROUND, FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                 poseStack, buffers, orb.level(), orb.getId());
+        //?} else {
+        /*this.items.renderStatic(this.star, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.GROUND, FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY, poseStack, buffers, orb.getId());
+        *///?}
         poseStack.popPose();
     }
 

@@ -175,8 +175,13 @@ public final class ClientCompat {
         /*// before 1.20.2 the entity is placed by its feet point, and looks at a mouse offset
         int x = (x0 + x1) / 2;
         int y = y1 - (int) ((y1 - y0) * 0.1F) - (int) (yOffset * scale);
+        //? if >=1.19.4 {
         net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(
                 graphics.pose(), x, y, scale, x - mouseX, y - (y1 - y0) / 2.0F - mouseY, entity);
+        //?} else {
+        /^net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventory(
+                x, y, scale, x - mouseX, y - (y1 - y0) / 2.0F - mouseY, entity);
+        ^///?}
         *///?}
     }
 

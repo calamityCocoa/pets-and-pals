@@ -89,6 +89,15 @@ if (stonecutter.eval(mc, "<1.19.4")) {
 }
 if (stonecutter.eval(mc, "<1.19.3")) {
     // 1.19.3 split the registries out of Registry into BuiltInRegistries / Registries
+    olderRenames[/(?:\bnet\.minecraft\.client\.gui\.components\.)?\bButton\.builder\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.builder('
+    olderRenames[/(?:\bnet\.minecraft\.client\.gui\.components\.)?\bTooltip\.create\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.tooltip('
+    olderRenames[/import net\.minecraft\.client\.gui\.components\.Tooltip;/] = ''
+    olderRenames[/\b(\w+)\.setTooltip\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.setTooltip($1, '
+    olderRenames[/\.isHovered\(\)/] = '.isHoveredOrFocused()'
+    olderRenames[/\bthis\.nameBox\.getX\(\)/] = 'this.nameBox.x'
+    olderRenames[/\bcom\.mojang\.math\.Axis\b/] = 'com.mojang.math.Vector3f'
+    olderRenames[/\borg\.joml\.Quaternionf\b/] = 'com.mojang.math.Quaternion'
+
     olderRenames[/import net\.minecraft\.core\.registries\.(?:BuiltInRegistries|Registries);/] = ''
     olderRenames[/(?:\bnet\.minecraft\.core\.registries\.)?\bBuiltInRegistries\.(\w+)/] = 'net.minecraft.core.Registry.$1'
     olderRenames[/(?:\bnet\.minecraft\.core\.registries\.)?\bRegistries\.(\w+)/] = 'net.minecraft.core.Registry.$1_REGISTRY'
@@ -96,6 +105,10 @@ if (stonecutter.eval(mc, "<1.19.3")) {
 }
 if (stonecutter.eval(mc, "<1.19")) {
     // 1.19 introduced Component.literal/translatable; before that they were classes
+    // Fabric client command API v2 (and its callback) arrived with 1.19
+    olderRenames[/(?:\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.)?\bClientCommandRegistrationCallback\b/] = 'io.github.aaronateataco.petsandpals.compat.legacy118.ClientCommandRegistrationCallback'
+    olderRenames[/\bclient\.command\.v2\b/] = 'client.command.v1'
+
     olderRenames[/held\.is\(ItemTags\.SWORDS\) \|\| held\.is\(ItemTags\.AXES\)/] = 'item instanceof net.minecraft.world.item.SwordItem || item instanceof net.minecraft.world.item.AxeItem'
     olderRenames[/\bBlocks\.MUD\b/] = 'Blocks.CLAY'
     olderRenames[/\.createAttributes\(\)\.build\(\)\)/] = '.createAttributes())'
@@ -125,6 +138,8 @@ afterEvaluate {
                 exclude renderingDir + 'legacy/**'
             }
             if (!stonecutter.eval(mc, "<1.20")) exclude 'io/github/aaronateataco/petsandpals/gui/legacy/**'
+            if (!stonecutter.eval(mc, "<1.19.3")) exclude 'io/github/aaronateataco/petsandpals/gui/legacy118/**'
+            if (!stonecutter.eval(mc, "<1.19")) exclude 'io/github/aaronateataco/petsandpals/compat/legacy118/**'
             // no YACL before 1.19.4: Advanced settings uses Cloth's generated screen there
             if (stonecutter.eval(mc, "<1.19.4")) exclude 'io/github/aaronateataco/petsandpals/YaclConfigScreen.java'
             else exclude 'io/github/aaronateataco/petsandpals/compat/legacy/**'

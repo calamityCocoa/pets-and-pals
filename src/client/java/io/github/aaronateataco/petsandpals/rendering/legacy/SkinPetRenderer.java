@@ -113,7 +113,13 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         if (last == null || last != pet.tickCount) {
             LAST_TICK.put(pet, pet.tickCount);
             skin.tickCount = pet.tickCount;
+            //? if >=1.19.4 {
             skin.walkAnimation.update(pet.walkAnimation.speed(), 1.0F);
+            //?} else {
+            /*skin.animationSpeedOld = pet.animationSpeedOld;
+            skin.animationSpeed = pet.animationSpeed;
+            skin.animationPosition = pet.animationPosition;
+            *///?}
         }
     }
 
