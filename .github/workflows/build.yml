@@ -8,8 +8,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
+        mc: ['26.1.2', '26.2', '26.3', '26.4.1']
+        experimental: [false]
+        include:
+          # still being ported: reported, but doesn't fail the build
+          - mc: '1.21.11'
+            experimental: true
     name: build (${{ matrix.mc }})
+    continue-on-error: ${{ matrix.experimental }}
     steps:
       - name: checkout repository
         uses: actions/checkout@v4

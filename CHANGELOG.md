@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.0
+Pets&Pals now runs on every current Minecraft release, not just 26.2.
+- One download per version: 26.1.2, 26.2, 26.3 and 26.4.1 (26.4 and 26.4.1). 1.21.11 is in progress
+- On 26.1.x the sulfur cube pet (added to Minecraft in 26.2) appears as a small slime
+- The wither pet is quiet now (it used a sound that 26.4 removed)
+- Tropical fish keep their exact vanilla colours on every version
+
 ## 0.42.0
 Quality of life, all without typing a command.
 - Menagerie: new "Call pet" button next to Pet on/off brings your pet back to your side
