@@ -61,7 +61,7 @@ if (stonecutter.eval(mc, "<1.21.5")) {
 }
 if (stonecutter.eval(mc, "<1.21")) {
     // ResourceLocation had public constructors instead of factory methods before 1.21.
-    olderRenames[/\b(?:Identifier|ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\(/] = 'new ResourceLocation('
+    olderRenames[/(?:\bnet\.minecraft\.resources\.)?\b(?:Identifier|ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\(/] = 'new net.minecraft.resources.ResourceLocation('
 }
 olderRenames.each { newPattern, oldText ->
     stonecutter.replacements.regex(false) { replace(newPattern, oldText, newPattern, oldText) }
