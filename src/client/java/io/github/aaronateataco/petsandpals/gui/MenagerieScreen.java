@@ -40,8 +40,6 @@ public class MenagerieScreen extends Screen {
     private static final int PANEL_WIDTH = 132;
     private static final int PREVIEW_HEIGHT = 90;
 
-    /** species enum name -> live pet instance (Central pre-constructs one of each on summon). */
-    private static Map<String, AbstractPet> previewPets;
     private static final int CELL_WIDTH = 96;
     private static final int CELL_HEIGHT = 20;
     private static final int CELL_GAP = 3;
@@ -515,30 +513,37 @@ public class MenagerieScreen extends Screen {
         this.exitNaming();
     }
 
-    /** Maps species ids to Central's pre-built pet instances for the preview. */
-    private static Map<String, AbstractPet> previewPets() {
-        if (previewPets == null || previewPets.isEmpty()) {
-            previewPets = new HashMap<>();
+    /** Species id -> Central's static field holding that species' pet, found once by reflection. */
+    private static Map<String, Field> previewFields;
+
+    /**
+     * The current pet instance Central holds for a species, for the preview. Central builds new
+     * instances on every summon, so this reads the fields each time: a cached instance would be
+     * the removed old pet after Summon or Call pet, and the stage would go blank.
+     */
+    private static AbstractPet previewPet(String species) {
+        if (previewFields == null) {
+            previewFields = new HashMap<>();
             for (Field field : Central.class.getFields()) {
                 if (AbstractPet.class.isAssignableFrom(field.getType())) {
                     String snake = field.getName().replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
-                    try {
-                        Object value = field.get(null);
-                        if (value != null) {
-                            previewPets.put(snake, (AbstractPet) value);
-                        }
-                    } catch (IllegalAccessException ignored) {
-                    }
+                    previewFields.put(snake, field);
                 }
             }
         }
-        return previewPets;
+        Field field = previewFields.get(species);
+        if (field == null) return null;
+        try {
+            return (AbstractPet) field.get(null);
+        } catch (IllegalAccessException e) {
+            return null;
+        }
     }
 
     private AbstractPet selectedPreview() {
         if (this.selected == null) return null;
         if (this.selected.isAddon()) return this.addonPreview(this.selected.addon());
-        return previewPets().get(this.selected.name().toLowerCase(Locale.ROOT));
+        return previewPet(this.selected.name().toLowerCase(Locale.ROOT));
     }
 
     /**
@@ -657,7 +662,7 @@ public class MenagerieScreen extends Screen {
     // mixin intercepts before it'd ever reach the server) instead of duplicating or
     // touching that logic. Reading the *current* skin uses reflection against the
     // matching CONFIG field, mirroring the same pattern already used by
-    // previewPets() above for a config-field lookup by convention rather than a
+    // previewPet() above for a config-field lookup by convention rather than a
     // hardcoded switch.
 
     private static String skinFieldName(String species) {
