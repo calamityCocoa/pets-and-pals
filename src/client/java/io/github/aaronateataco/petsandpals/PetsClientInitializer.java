@@ -370,15 +370,15 @@ public class PetsClientInitializer implements ClientModInitializer {
             while (toggleKey.consumeClick()) {
                 if (client.player == null) continue;
                 boolean on = Central.togglePet();
-                client.player.displayClientMessage(net.minecraft.network.chat.Component.literal(on ? "§bPet §aon" : "§bPet §coff"), true);
+                client.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§b[Pets&Pals] " + on ? "§bPet §aon" : "§bPet §coff"));
             }
             while (callKey.consumeClick()) {
                 if (client.player == null) continue;
                 if (Boolean.TRUE.equals(Central.CONFIG.petOn)) {
                     Central.callPet();
-                    client.player.displayClientMessage(net.minecraft.network.chat.Component.literal("§bYour pet is back at your side"), true);
+                    client.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§b[Pets&Pals] " + "§bYour pet is back at your side"));
                 } else {
-                    client.player.displayClientMessage(net.minecraft.network.chat.Component.literal("§7Your pet is off"), true);
+                    client.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§b[Pets&Pals] " + "§7Your pet is off"));
                 }
             }
         });
