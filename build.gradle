@@ -186,6 +186,14 @@ group = project.maven_group
 base {
     archivesName = project.archives_base_name + "-" + project.mod_version + "-" + project.minecraft_version}
 
+// GitHub runners get "429 Too Many Requests" from Maven Central when many version jobs
+// resolve at once; Google's official Maven Central mirror serves the same files.
+repositories.withType(MavenArtifactRepository).configureEach { r ->
+    if (r.name != 'MavenCentralLWJGL' && r.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+        r.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
+}
+
 repositories {
     maven { url "https://maven.shedaniel.me/" }
     maven { url "https://maven.terraformersmc.com/" }
