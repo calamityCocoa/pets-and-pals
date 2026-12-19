@@ -64,7 +64,12 @@ public class PetsClientInitializer implements ClientModInitializer {
     public static KeyMapping CALL_PET_KEY;
 
     void createKeyBinding() {
+        //? if >=1.21.9 {
         KeyMapping.Category category = new KeyMapping.Category(Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petsandpals.keymapping"));
+        //?} else {
+        /*// key categories were plain translation keys before 1.21.9
+        String category = "key.category.pets-and-pals.petsandpals.keymapping";
+        *///?}
         KeyMapping keyMapping = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 // a namespaced key, so it can't clash with another mod's "Open Pets Menu" (Fabric
                 // refuses two key mappings with the same name and the game won't start)
