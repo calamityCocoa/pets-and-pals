@@ -4,7 +4,7 @@ import me.shedaniel.autoconfig.ConfigData;
 import me.shedaniel.autoconfig.annotation.Config;
 
 /**
- * Stores all the values that are serialized into a JSON config located at {@code ./minecraft/config/petsconfig.json}
+ * Stores all the values that are serialized into a JSON config located at {@code ./minecraft/config/pets-and-pals.json}
  * These values include whether the pet is on, whether the pet is a baby, and the names
  * and skins for each pet. For the actual rendering of the config screen, see {@link PetsConfigScreen}.
  *
@@ -12,7 +12,9 @@ import me.shedaniel.autoconfig.annotation.Config;
  * @see io.github.aaronateataco.petsandpals.Central#CONFIG
  * @see me.shedaniel.autoconfig.ConfigData
  */
-@Config(name = "petsconfig")
+// "pets-and-pals", not the generic "petsconfig" the original Pets Mod used: with both mods
+// installed they read and rewrote one file with different layouts
+@Config(name = PetsConfig.FILE_NAME)
 public class PetsConfig implements ConfigData {
     public Boolean petOn;
     public String activePet;
@@ -171,4 +173,34 @@ public class PetsConfig implements ConfigData {
 
     public String sulfurCubeName;
     public String sulfurCubeSkin;
+
+    /**
+     * Names and skins for addon pets (see {@link io.github.aaronateataco.petsandpals.api.PetsAndPalsApi}),
+     * keyed by species id such as {@code "myaddon:fennec_fox"}. Built-in pets still use the fields above.
+     */
+    public java.util.Map<String, String> addonPetNames = new java.util.HashMap<>();
+    public java.util.Map<String, String> addonPetSkins = new java.util.HashMap<>();
+    /** Mob ids picked with {@code /petentity}, e.g. {@code "friendsandfoes:moobloom"}. */
+    public java.util.List<String> entityPets = new java.util.ArrayList<>();
+    /** How to act around your real (tamed, server-side) pets: "greet" or "stepaside". */
+    public String realPetMode = "greet";
+
+    public static final String FILE_NAME = "pets-and-pals";
+    static final String LEGACY_FILE_NAME = "petsconfig";
+
+    /**
+     * Copies settings from the old {@code petsconfig.json} the first time this version runs, so
+     * nobody loses their pets' names and skins. The old file is left alone for the original mod.
+     */
+    static void migrateLegacyFile() {
+        java.nio.file.Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
+        java.nio.file.Path current = dir.resolve(FILE_NAME + ".json");
+        java.nio.file.Path legacy = dir.resolve(LEGACY_FILE_NAME + ".json");
+        if (java.nio.file.Files.exists(current) || !java.nio.file.Files.exists(legacy)) return;
+        try {
+            java.nio.file.Files.copy(legacy, current);
+        } catch (java.io.IOException e) {
+            PetsInitializer.LOGGER.warn("Couldn't copy settings from {}", legacy, e);
+        }
+    }
 }

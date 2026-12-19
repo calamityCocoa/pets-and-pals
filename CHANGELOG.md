@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.40.0
+Bug fixes and better compatibility with other pet mods, from a full review of the mod.
+- Fixed: if your saved pet no longer exists (an uninstalled addon, a removed mod's mob, or an old species), no pet appeared and the game quietly rebuilt every mob 20 times a second. It now switches to a fox
+- Fixed: your pet could be left behind after changing dimension
+- Fixed: "Advanced settings" did nothing while an addon or any-mob pet was active
+- Fixed: naming a chicken in Advanced settings overwrote its skin, and changing species then name in one visit named the old pet
+- Fixed: the previous world stayed in memory after leaving it
+- Fixed: a modded mob that can't exist on the client could crash the game; `/petentity` and the "Any mob" picker now refuse it with a message
+- Fixed: any-mob pets with no name showed a blank name plate
+- Fixed: the Menagerie preview was empty for any-mob pets; it now shows the real mob
+- `/petentity` now accepts names like `Iron Golem`
+- Step aside mode no longer flickers when a real pet walks around the edge of its range
+- Compatibility: the settings file is now `config/pets-and-pals.json` (copied from `petsconfig.json` the first time), so it no longer shares a file with the original Pets Mod
+- Compatibility: the "Open Pets Menu" key has a unique id, so it can't stop the game from starting next to another mod with the same key name. You may need to rebind it once if you had changed it
+- Compatibility: other client-side pets are no longer mistaken for your real pets, addon pets whose name is taken are suggested by their full id, and a duplicate addon pet only skips that one pet
+- Compatibility: clicking or hitting your pet no longer sends the server a packet about an entity it doesn't know, which strict anti-cheats could flag
+- Removed a leftover template mixin that could break on future Minecraft versions
+- More unit tests
+
+## 0.39.0
+- Menagerie: new "+ Any mob..." button opens a searchable list of every mob in the game, from any mod - click one to make it your pet, no `/petentity` needed
+- Menagerie: new "Real pets: Greet / Step aside" button, the button version of `/petcompanions`
+- Added automated unit tests for the addon API, run on every build
+
+## 0.38.0
+- Plays nicely with real pets, including other pet mods like Mochi Pets: when one of your tamed pets (wolves, cats, or any mod's owned mobs) comes close, your Pets&Pals pet turns to greet it with a few hearts
+- New `/petcompanions stepaside` mode: your Pets&Pals pet steps out while a real pet of yours is nearby, and comes back once it's gone. `/petcompanions greet` switches back
+
+## 0.37.0
+- Any mob, from any mod, can now be your pet: `/petentity <mob id>` (e.g. `/petentity friendsandfoes:moobloom`). It walks with the same follow AI as every other pet but looks exactly like the real mob, drawn by its own mod's renderer, so resource packs that restyle that mob restyle your pet too. Mobs you pick are remembered and show up in the Menagerie (redesign roadmap Phase 4, part 3)
+- These pets always walk for now (no flying or swimming) and are silent
+
+## 0.36.0
+- Menagerie: addon pets now appear in the catalog alongside the built-in ones, with the same live preview, Summon, Name Tag and Skin buttons, labelled with the name of the mod that adds them (redesign roadmap Phase 4, part 2)
+
+## 0.35.0
+- New addon API (redesign roadmap Phase 4, part 1): addons can now add pets through a `pets-and-pals` entrypoint and `PetSpecies` builder instead of mixing into Pets&Pals' internals. Addon pets get `/petspecies`, `/petskin` and `/petname` support automatically, with names and skins saved per species. See `ADDON API.md`
+- Existing addons that use the old mixin hooks keep working unchanged
+
 ## 0.34.0
 - Fixed the witch pet having no working texture at all - it was pointing at "textures/entity/witch.png", which doesn't exist; vanilla moved witch's texture into its own subfolder and this was never updated to match
 - Fixed rabbit skin selection doing nothing: the texture switch was checking CONFIG.activePet (always just the literal word "rabbit") instead of CONFIG.rabbitSkin, so no skin name ever matched and every rabbit rendered as the same brown fallback regardless of what you picked

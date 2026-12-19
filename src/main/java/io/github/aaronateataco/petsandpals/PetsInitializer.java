@@ -72,6 +72,16 @@ public class PetsInitializer implements ModInitializer {
             EntityType.Builder.of(PetDwelling::new, MobCategory.MISC)
                     .sized(0.98f, 0.98f)
                     .build(PET_DWELLING_KEY));
+    private static final ResourceKey<@NotNull EntityType<?>> MIMIC_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "mimic_pet"));
+    /** Invisible stand-in that lets any mod's mob be a pet (see {@code MimicPet}). */
+    public static final EntityType<io.github.aaronateataco.petsandpals.mob.@NotNull MimicPet> MIMIC_PET = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            Identifier.fromNamespaceAndPath(MOD_ID, "mimic_pet"),
+            EntityType.Builder.of(io.github.aaronateataco.petsandpals.mob.MimicPet::new, MobCategory.AMBIENT)
+                    .noSummon()
+                    .sized(0.6f, 0.6f)
+                    .build(MIMIC_KEY));
     private static final ResourceKey<@NotNull EntityType<?>> ALLAY_KEY =
             ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "clientallay"));
     public static final EntityType<@NotNull ClientAllay> ALLAY = Registry.register(
@@ -927,6 +937,7 @@ public class PetsInitializer implements ModInitializer {
     @Override
     public void onInitialize() {
 
+        FabricDefaultAttributeRegistry.register(MIMIC_PET, io.github.aaronateataco.petsandpals.mob.AbstractPet.createAttributes().build());
         FabricDefaultAttributeRegistry.register(SHEEP, ClientSheep.createAttributes().build());
         FabricDefaultAttributeRegistry.register(CAT, ClientCat.createAttributes().build());
         FabricDefaultAttributeRegistry.register(ALLAY, ClientAllay.createAttributes().build());

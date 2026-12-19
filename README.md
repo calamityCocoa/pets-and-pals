@@ -36,6 +36,11 @@ See `RESEARCH.md` for the Phase 0 research behind the redesign. The phases, in o
 6. Multi-version ports (1.21.11+ and the 26.x line first; older majors back to 1.16.5 as stretch)
 7. Publish on Modrinth
 
+## Playing alongside other pet mods
+Pets&Pals is built to share the stage with other pet mods, like [Mochi Pets](https://modrinth.com/mod/adorable-mochi-pets):
+- **Real pets stay real.** Your tamed wolves, cats and other mods' pets keep doing their thing. When one of them comes close, your Pets&Pals pet turns to say hi with a few hearts. Prefer one companion at a time? `/petcompanions stepaside` has your Pets&Pals pet step out while a real pet of yours is nearby, and come back once it's gone.
+- **Any mod's mob as a cosmetic pet.** `/petentity <mob id>` turns any mob from any mod into a Pets&Pals pet, drawn with that mod's own model, animations and textures.
+
 ## Requirements
 This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Config API](https://modrinth.com/mod/cloth-config), [YACL](https://modrinth.com/mod/yacl) (YetAnotherConfigLib) and [Mod Menu](https://modrinth.com/mod/modmenu). It's a lot, I know, but hopefully you already have most of them installed!
 
@@ -50,7 +55,7 @@ Pets&Pals is a purely client-side, cosmetic mod:
 No, and they never will be! This mod will forever remain free for everyone to use.
 
 **How does this relate to the original Pets Mod?**
-Pets&Pals started as a full redesign of Pets Mod (CC0-licensed) and is published as its own standalone mod, with credit to the original. Existing Pets Mod addons target the original mod's `pets-mod` id; a compatibility layer and a proper addon API are part of the roadmap (Phase 4).
+Pets&Pals started as a full redesign of Pets Mod (CC0-licensed) and is published as its own standalone mod, with credit to the original. Existing Pets Mod addons target the original mod's `pets-mod` id; a proper addon API now exists (see `ADDON API.md`), and the old hooks keep working while addons move over.
 
 **How can I contribute?**
 Play the mod! If you have an issue, please report it on GitHub — we look forward to making this mod the best - and clearest of bugs - that it can be!

@@ -49,6 +49,26 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     implementation("com.terraformersmc:modmenu:${project.modmenu_version}")
     implementation "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+// unit tests cover the client-side API too (the addon registry lives there)
+sourceSets {
+    test {
+        compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output
+        runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output
+    }
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
 }
 
 processResources {
@@ -90,27 +110,29 @@ jar {
 mavenPublishing {
     publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
     signAllPublications()
-    coordinates("io.github.downloadableduck", "petsmod", "0.8.1")
+    // our own coordinates: these used to be the original Pets Mod's, which would have
+    // published over (or impersonated) downloadableduck's artifact
+    coordinates("io.github.aaronateataco", "pets-and-pals", project.version.toString())
     pom {
-        name = "Pets Mod"
-        description = "Adds client-sided pets into your game"
-        url = "https://github.com/downloadableduck/petsmod"
+        name = "Pets&Pals"
+        description = "Client-side pets with real presence. Any vanilla mob, any server."
+        url = "https://github.com/calamityCocoa/pets-and-pals"
         licenses {
             license {
-                name = "MIT"
-                url = "https://opensource.org/licenses/MIT"
+                name = "Pets&Pals License"
+                url = "https://github.com/calamityCocoa/pets-and-pals/blob/26.2/LICENSE"
             }
         }
         developers {
             developer {
-                id = "jeff"
-                name = "Jeff"
+                id = "aaronateataco"
+                name = "aaronateataco"
             }
         }
         scm {
-            connection = "scm:git:git://github.com/downloadableduck/petsmod.git"
-            developerConnection = "scm:git:ssh://github.com:downloadableduck/petsmod.git"
-            url = "https://github.com/downloadableduck/petsmod"
+            connection = "scm:git:git://github.com/calamityCocoa/pets-and-pals.git"
+            developerConnection = "scm:git:ssh://github.com:calamityCocoa/pets-and-pals.git"
+            url = "https://github.com/calamityCocoa/pets-and-pals"
         }
     }
 }
@@ -136,4 +158,11 @@ tasks.named('jar') {
     archiveBaseName = project.archives_base_name
     archiveVersion = project.mod_version
     archiveClassifier = project.minecraft_version
+}
+// Loom 1.14 routes every org.lwjgl artifact to Maven Central only ("MavenCentralLWJGL"),
+// but Mojang's patched builds (e.g. lwjgl-freetype 3.4.1-mojang-*) only exist on
+// libraries.minecraft.net, so dependency resolution failed before compiling anything.
+repositories.matching { it.name == 'MavenCentralLWJGL' }.configureEach { r ->
+    r.artifactUrls("https://libraries.minecraft.net/")
+    r.metadataSources { it.mavenPom(); it.artifact() }
 }

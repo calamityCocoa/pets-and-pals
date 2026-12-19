@@ -142,7 +142,6 @@ import net.minecraft.client.model.monster.witch.WitchModel;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.SulfurCubeRenderer;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -172,6 +171,7 @@ public class PetsClientInitializer implements ClientModInitializer {
     public void onInitializeClient() {
 
         this.createKeyBinding();
+        this.createInteractionGuards();
 
         EntityRenderers.register(PetsInitializer.PET_ORB,
                 io.github.aaronateataco.petsandpals.rendering.PetOrbRenderer::new);
@@ -180,6 +180,9 @@ public class PetsClientInitializer implements ClientModInitializer {
         // Vanilla falling-block renderer draws the spawn-animation ghost block for free.
         EntityRenderers.register(PetsInitializer.PET_DWELLING,
                 context -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.FallingBlockRenderer(context));
+        // the stand-in itself draws nothing: its "skin" (the real mob) is what you see
+        EntityRenderers.register(PetsInitializer.MIMIC_PET,
+                context -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.NoopRenderer<>(context));
         EntityRenderers.register(PetsInitializer.SHEEP, ClientSheepRenderer::new);
         EntityRenderers.register(PetsInitializer.CAT, ClientCatRenderer::new);
         EntityRenderers.register(PetsInitializer.ALLAY, ClientAllayRenderer::new);
@@ -346,12 +349,37 @@ public class PetsClientInitializer implements ClientModInitializer {
      * is pressed
      */
     void createKeyBinding() {
-        KeyMapping keyMapping = KeyMappingHelper.registerKeyMapping(new KeyMapping("Open Pets Menu", GLFW.GLFW_KEY_SEMICOLON, new KeyMapping.Category(Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petsandpals.keymapping"))));
+        KeyMapping keyMapping = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                // a namespaced key, so it can't clash with another mod's "Open Pets Menu" (Fabric
+                // refuses two key mappings with the same name and the game won't start)
+                "key.pets-and-pals.open_menu",
+                // InputConstants, not the LWJGL key constants: 26.3 replaces that input library
+                com.mojang.blaze3d.platform.InputConstants.KEY_SEMICOLON, new KeyMapping.Category(Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petsandpals.keymapping"))));
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> {
             if (keyMapping.consumeClick()) {
                 client.gui.setScreen(PetsConfigScreen.getInstance().getModConfigScreenFactory().create(client.gui.screen()));
             }
+        });
+    }
+
+    /**
+     * Our pets only exist on this client, with negative ids. Hitting or right-clicking one used to
+     * send the server an interaction packet for an entity it has never heard of, which strict
+     * anti-cheats can flag. Handle those clicks here and send nothing.
+     */
+    void createInteractionGuards() {
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+                level.isClientSide() && entity.getId() < 0
+                        ? net.minecraft.world.InteractionResult.FAIL
+                        : net.minecraft.world.InteractionResult.PASS);
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (!level.isClientSide() || entity.getId() >= 0) return net.minecraft.world.InteractionResult.PASS;
+            // the client asks twice (with and without a hit position); act on one of them only
+            if (hit == null && entity instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet pet) {
+                if (pet.mobInteract(player, hand).consumesAction()) player.swing(hand);
+            }
+            return net.minecraft.world.InteractionResult.FAIL;
         });
     }
 }
