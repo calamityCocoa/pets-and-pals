@@ -8,8 +8,8 @@ import net.fabricmc.fabric.api.client.command.v1.FabricClientCommandSource;
  * Fabric's client command callback (command API v2) arrived with 1.19. Before that, client
  * commands went straight onto {@link ClientCommandManager#DISPATCHER}; this keeps the v2 shape.
  */
-public final class ClientCommandRegistrationCallback {
-    public static final ClientCommandRegistrationCallback EVENT = new ClientCommandRegistrationCallback();
+public final class LegacyCommandCallback {
+    public static final LegacyCommandCallback EVENT = new LegacyCommandCallback();
 
     @FunctionalInterface
     public interface Registration {
