@@ -47,21 +47,30 @@ jobs:
           name: pets-and-pals-${{ matrix.mc }}
           path: versions/${{ matrix.mc }}/build/libs/
 
-  # Opens a real Minecraft 26.2 client (headless) and runs the in-game tests in src/gametest.
-  # Screenshots of each step are kept as the "game-test-screenshots" artifact and printed to the log.
-  # Versions too old for Fabric's client game tests: start the real client headless and
-  # check it reaches the title screen with the mod loaded.
-  startup_test:
+  # Automated bug test on EVERY version: a real client joins a real vanilla server on localhost and
+  # goes through every species, skin, command and screen (src/client/.../selftest/SelfTest.java).
+  # Checks are plain assertions plus pixel arithmetic on the screenshots (tools/selftest/analyze.py):
+  # no AI involved. The job summary shows the report; the log carries the report and contact
+  # sheets between === markers, so tools/selftest/fetch.py can pull just those.
+  selftest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    continue-on-error: false
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.16.5', '1.17.1', '1.18.2', '1.19.4', '1.20.6']
+        mc: ['1.16.5', '1.17.1', '1.18.2', '1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
+      - name: setup jdks for the vanilla servers (each Minecraft wants its own Java)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: |
+            8
+            16
+            17
+            21
       - name: setup jdk
         uses: actions/setup-java@v4
         with:
@@ -69,23 +78,42 @@ jobs:
           distribution: 'microsoft'
       - name: setup gradle (caches dependencies between runs)
         uses: gradle/actions/setup-gradle@v4
-      - name: install a software renderer and virtual display
-        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libgl1-mesa-dri mesa-vulkan-drivers xvfb
+      - name: install a software renderer, virtual display and pillow
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libgl1-mesa-dri mesa-vulkan-drivers xvfb python3-pil jq
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: resolve plugins (retries flaky plugin-portal lookups)
         run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
-      - name: start the game
-        run: |
-          xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 ./gradlew ":${{ matrix.mc }}:runClient" -PsmokeTest --stacktrace | tee run.log
-          grep -q "PETS_SMOKE_OK" run.log
-      - name: print screenshots
+      - name: build the client
+        run: ./gradlew ":${{ matrix.mc }}:classes" --stacktrace
+      - name: run the self-test
+        run: xvfb-run -a -s "-screen 0 1280x720x24" tools/selftest/run.sh "${{ matrix.mc }}"
+      - name: report
         if: ${{ !cancelled() }}
         run: |
+          OUT=selftest-out/${{ matrix.mc }}
+          cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no report for ${{ matrix.mc }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "=== REPORT ${{ matrix.mc }} ==="; cat "$OUT/report.md" 2>/dev/null; echo "=== END REPORT ==="
           shopt -s nullglob
-          for f in versions/${{ matrix.mc }}/run/screenshots/*.png; do
-            echo "=== SCREENSHOT ${{ matrix.mc }}/$(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
+          for f in "$OUT"/sheets/*.jpg; do
+            echo "=== SHEET $(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
           done
+          # flagged pictures at full size, so a reviewer only opens those
+          if [ -f "$OUT/flagged.txt" ]; then
+            cut -f1 "$OUT/flagged.txt" | head -n 40 | while read -r f; do
+              echo "=== FLAGGED ${{ matrix.mc }}/$(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
+            done
+          fi
+      - name: keep logs and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-${{ matrix.mc }}
+          path: |
+            selftest-out/${{ matrix.mc }}
+            !selftest-out/server-*
 
   client_game_test:
     runs-on: ubuntu-24.04

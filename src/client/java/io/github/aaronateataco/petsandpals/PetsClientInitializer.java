@@ -54,6 +54,7 @@ public class PetsClientInitializer implements ClientModInitializer {
             LOGGER.info("Pets&Pals addons loaded:{}", ADDONS);
         });
         if (Boolean.getBoolean("petsandpals.smokeTest")) this.registerSmokeTest();
+        if (Boolean.getBoolean("petsandpals.selfTest")) io.github.aaronateataco.petsandpals.selftest.SelfTest.register();
     }
 
     /**

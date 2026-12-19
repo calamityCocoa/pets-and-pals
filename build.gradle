@@ -339,6 +339,17 @@ if (project.hasProperty("smokeTest")) {
     loom.runs.matching { it.name == 'client' }.configureEach { vmArg "-Dpetsandpals.smokeTest=true" }
 }
 
+// `-PselfTest`: the client joins a server on localhost and runs selftest/SelfTest, which goes
+// through every species, skin, command and screen (CI "selftest" job, see tools/selftest).
+if (project.hasProperty("selfTest")) {
+    loom.runs.matching { it.name == 'client' }.configureEach {
+        vmArg "-Dpetsandpals.selfTest=true"
+        // Quick Play replaced --server/--port in 1.20
+        if (stonecutter.eval(mc, ">=1.20")) programArgs "--quickPlayMultiplayer", "127.0.0.1:25565"
+        else programArgs "--server", "127.0.0.1", "--port", "25565"
+    }
+}
+
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
     vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
 }
