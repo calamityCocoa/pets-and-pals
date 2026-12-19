@@ -51,6 +51,7 @@ class PetIdsTest {
         assertEquals("minecraft:fox", PetIds.normalizeEntityId("  fox "));
         assertEquals("friendsandfoes:moobloom", PetIds.normalizeEntityId("FriendsAndFoes:Moobloom"));
         assertEquals("minecraft:wolf", PetIds.normalizeEntityId("minecraft:wolf"));
+        assertEquals("minecraft:wither_skeleton", PetIds.normalizeEntityId("Wither Skeleton"));
     }
 
     @Test
