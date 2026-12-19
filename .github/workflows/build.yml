@@ -1,6 +1,10 @@
 # Builds and tests the mod for every supported Minecraft version (Stonecutter subprojects).
 name: build
-on: [pull_request, push]
+on:
+  pull_request:
+  # pushes to a pull request's branch are already covered by pull_request: only build channels here
+  push:
+    branches: [main, beta, alpha]
 
 jobs:
   build:

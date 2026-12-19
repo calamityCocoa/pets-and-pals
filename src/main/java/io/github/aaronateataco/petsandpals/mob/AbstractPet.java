@@ -172,17 +172,18 @@ public abstract class AbstractPet extends TamableAnimal {
         return this.usesGoalMovement() || super.isEffectiveAi();
     }
 
-    /**
-     * Because isEffectiveAi() is true, vanilla calls this every tick on the client too. tick()
-     * already drives sensing, goals, navigation and the controls there, and vanilla's version
-     * reads level.getServer() on 1.18-1.20 (null on a client level), which crashed the game as
-     * soon as a pet spawned. Found by the self-test (tools/selftest).
-     */
-    @Override
+    // Because isEffectiveAi() is true, vanilla calls serverAiStep() every tick on the client too.
+    // tick() already drives sensing, goals, navigation and the controls there, and vanilla's
+    // version reads level.getServer() before 1.21.2 (null on a client level), which crashed the
+    // game as soon as a pet spawned. Found by the self-test (tools/selftest). From 1.21.2 the
+    // method is final and safe on the client.
+    //? if <1.21.2 {
+    /*@Override
     protected void serverAiStep() {
         if (this.level().isClientSide()) return;
         super.serverAiStep();
     }
+    *///?}
 
     //? if >=1.21.11 {
     /** Lets travel() run for this client-only entity (no server packets are coming). */
