@@ -27,6 +27,6 @@ public class ClientBreeze extends FlyingPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.BREEZE_IDLE_AIR;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.breeze();
     }
 }

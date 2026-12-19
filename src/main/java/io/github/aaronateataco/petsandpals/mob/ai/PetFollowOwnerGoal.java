@@ -516,7 +516,12 @@ public class PetFollowOwnerGoal extends Goal {
     private void applyAlongsideBoost(Holder<Attribute> attribute, AttributeModifier modifier) {
         AttributeInstance instance = this.pet.getAttribute(attribute);
         if (instance != null) {
+            //? if >=1.20.5 {
             instance.addOrUpdateTransientModifier(modifier);
+            //?} else {
+            /*instance.removeModifier(modifier.getId());
+            instance.addTransientModifier(modifier);
+            *///?}
         }
     }
 

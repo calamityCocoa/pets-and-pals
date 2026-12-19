@@ -33,7 +33,10 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
             "creaking", "stray",
             "nautilus", "squid",
             "parched", "husk",
-            "sulphur_cube", "slime");
+            "sulphur_cube", "slime",
+            "armadillo", "rabbit",
+            "breeze", "blaze",
+            "bogged", "skeleton");
 
     /** Pet ids whose vanilla name has an underscore (or a typo) the id leaves out. */
     private static final Map<String, String> SPELLINGS = Map.ofEntries(

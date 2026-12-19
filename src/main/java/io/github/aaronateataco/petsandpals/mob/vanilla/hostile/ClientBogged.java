@@ -26,6 +26,6 @@ public class ClientBogged extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.BOGGED_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.bogged();
     }
 }

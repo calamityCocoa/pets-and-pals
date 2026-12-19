@@ -59,6 +59,21 @@ if (stonecutter.eval(mc, "<1.21.2")) {
 if (stonecutter.eval(mc, "<1.21.5")) {
     olderRenames[/\bsnapTo\(/] = 'moveTo('
 }
+if (stonecutter.eval(mc, "<1.20.5")) {
+    // 1.20.5: attributes became registry holders, data components, step height attribute, mace
+    olderRenames[/\bHolder<Attribute>/] = 'Attribute'
+    olderRenames[/\bOperation\.ADD_MULTIPLIED_TOTAL\b/] = 'Operation.MULTIPLY_TOTAL'
+    olderRenames[/\bgetDefaultDimensions\(/] = 'getDimensions('
+    olderRenames[/\s*\.eyeHeight\([\d.]+[fF]?\)/] = ''
+    olderRenames[/import net\.minecraft\.world\.item\.MaceItem;/] = ''
+    olderRenames[/\|\| item instanceof MaceItem/] = ''
+}
+if (stonecutter.eval(mc, "<1.20")) {
+    // 1.20: Entity.level() and onGround() accessors, block Material removed
+    olderRenames[/\.level\(\)/] = '.getLevel()'
+    olderRenames[/\bonGround\(\)/] = 'isOnGround()'
+    olderRenames[/\bBlockBehaviour\.Properties\.of\(\)/] = 'BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.WOOD)'
+}
 if (stonecutter.eval(mc, "<1.21")) {
     // ResourceLocation had public constructors instead of factory methods before 1.21.
     olderRenames[/(?:\bnet\.minecraft\.resources\.)?\b(?:Identifier|ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\(/] = 'new net.minecraft.resources.ResourceLocation('
