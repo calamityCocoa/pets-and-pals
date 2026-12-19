@@ -129,8 +129,18 @@ olderRenames.each { newPattern, oldText ->
 // Before render states (1.21.2) the hand-written pet renderers can't compile; those versions
 // draw each pet as its real vanilla mob instead (rendering/legacy). Newer ones skip legacy.
 def renderingDir = 'io/github/aaronateataco/petsandpals/rendering/'
+// Loom can only split client/common source sets from 1.18 (bundled server jar). Older
+// versions build one merged jar: the client sources simply join the main source set.
+def mergedSources = stonecutter.eval(mc, "<1.18")
+if (mergedSources) sourceSets.create("client")
 afterEvaluate {
-    sourceSets.named("client") {
+    if (mergedSources) {
+        sourceSets.main.java.srcDirs(sourceSets.client.java.srcDirs)
+        sourceSets.main.resources.srcDirs(sourceSets.client.resources.srcDirs)
+        sourceSets.client.java.srcDirs = []
+        sourceSets.client.resources.srcDirs = []
+    }
+    sourceSets.named(mergedSources ? "main" : "client") {
         java {
             if (stonecutter.eval(mc, "<1.21.2")) {
                 exclude renderingDir + 'vanilla/**', renderingDir + 'custom/**',
@@ -188,14 +198,14 @@ if (obfuscated) {
 }
 
 loom {
-    splitEnvironmentSourceSets()
+    if (!mergedSources) splitEnvironmentSourceSets()
 
     accessWidenerPath = accessWidenerFile
 
     mods {
         "coordinates" {
             sourceSet sourceSets.main
-            sourceSet sourceSets.client
+            if (!mergedSources) sourceSet sourceSets.client
         }
     }
 
