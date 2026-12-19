@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.0
+- Pets&Pals now also runs on Minecraft 1.17.1, with the Menagerie (Cloth Config for Advanced settings)
+- Releases now include a 1.17.1 jar
+- CI downloads Maven Central files through Google's official mirror, so builds stop failing on "429 Too Many Requests"
+
 ## 0.48.2
 - The Menagerie no longer crashes on an addon pet with an empty name
 

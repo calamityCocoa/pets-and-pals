@@ -76,7 +76,7 @@ if (stonecutter.eval(mc, "<1.20.5")) {
 }
 if (stonecutter.eval(mc, "<1.20")) {
     // 1.20: Entity.level() and onGround() accessors, block Material removed
-    olderRenames[/\.level\(\)/] = '.getLevel()'
+    olderRenames[/\.level\(\)/] = stonecutter.eval(mc, "<1.18") ? '.level' : '.getLevel()' // a public field before 1.18
     olderRenames[/\bonGround\(\)/] = 'isOnGround()'
     // YACL 3.0 (the last for 1.19.4) has no dropdown controller
     olderRenames[/\bEnumDropdownControllerBuilder::create\b/] = 'EnumControllerBuilder::create'
@@ -93,7 +93,8 @@ if (stonecutter.eval(mc, "<1.19.3")) {
     olderRenames[/(?:\bnet\.minecraft\.client\.gui\.components\.)?\bTooltip\.create\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.tooltip('
     olderRenames[/import net\.minecraft\.client\.gui\.components\.Tooltip;/] = ''
     olderRenames[/\b(\w+)\.setTooltip\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.setTooltip($1, '
-    olderRenames[/\.isHovered\(\)/] = '.isHoveredOrFocused()'
+    // isHovered() meant "hovered or focused" before 1.18 and was renamed in between
+    if (!stonecutter.eval(mc, "<1.18")) olderRenames[/\.isHovered\(\)/] = '.isHoveredOrFocused()'
     olderRenames[/\bthis\.nameBox\.getX\(\)/] = 'this.nameBox.x'
     olderRenames[/\bcom\.mojang\.math\.Axis\b/] = 'com.mojang.math.Vector3f'
     olderRenames[/\borg\.joml\.Quaternionf\b/] = 'com.mojang.math.Quaternion'
@@ -118,6 +119,14 @@ if (stonecutter.eval(mc, "<1.19")) {
     olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.translatable\(/] = 'new net.minecraft.network.chat.TranslatableComponent('
     olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.empty\(\)/] = 'net.minecraft.network.chat.TextComponent.EMPTY.copy()'
 }
+if (stonecutter.eval(mc, "<1.18.2")) {
+    // Holder arrived in 1.18.2 (attributes were already plain Attribute before 1.20.5)
+    olderRenames[/import net\.minecraft\.core\.Holder;/] = ''
+}
+if (stonecutter.eval(mc, "<1.18")) {
+    // goals ticked every tick before 1.18, so the delay is used as is
+    olderRenames[/\bthis\.adjustedTickDelay\(/] = '('
+}
 if (stonecutter.eval(mc, "<1.21")) {
     // ResourceLocation had public constructors instead of factory methods before 1.21.
     olderRenames[/(?:\bnet\.minecraft\.resources\.)?\b(?:Identifier|ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\(/] = 'new net.minecraft.resources.ResourceLocation('
@@ -129,7 +138,29 @@ olderRenames.each { newPattern, oldText ->
 // Before render states (1.21.2) the hand-written pet renderers can't compile; those versions
 // draw each pet as its real vanilla mob instead (rendering/legacy). Newer ones skip legacy.
 def renderingDir = 'io/github/aaronateataco/petsandpals/rendering/'
+// Loom can only split client/common source sets from 1.18 (bundled server jar). Older
+// versions build one merged jar: the client sources simply join the main source set.
+def mergedSources = stonecutter.eval(mc, "<1.18")
+if (mergedSources) sourceSets.create("client")
 afterEvaluate {
+    if (mergedSources) {
+        // the client sources still go through Stonecutter as their own source set, but are
+        // compiled into main (compileClientJava has no Minecraft classpath here)
+        tasks.named('compileClientJava') { enabled = false }
+        tasks.named('processClientResources') { enabled = false }
+        // main now reads the client sources Stonecutter generates, so generate them first
+        def genClient = tasks.findByName('stonecutterGenerateClient')
+        if (genClient != null) {
+            tasks.matching { it.name in ['compileJava', 'processResources', 'sourcesJar', 'javadoc'] }.configureEach { dependsOn genClient }
+            // Stonecutter points compileJava at its own generated folder, not at srcDirs
+            tasks.named('compileJava', JavaCompile) {
+                source(fileTree(layout.buildDirectory.dir('generated/stonecutter/client/java')) {
+                    exclude sourceSets.client.java.excludes
+                })
+            }
+            tasks.named('processResources', ProcessResources) { from(rootProject.file('src/client/resources')) }
+        }
+    }
     sourceSets.named("client") {
         java {
             if (stonecutter.eval(mc, "<1.21.2")) {
@@ -154,6 +185,14 @@ group = project.maven_group
 
 base {
     archivesName = project.archives_base_name + "-" + project.mod_version + "-" + project.minecraft_version}
+
+// GitHub runners get "429 Too Many Requests" from Maven Central when many version jobs
+// resolve at once; Google's official Maven Central mirror serves the same files.
+repositories.withType(MavenArtifactRepository).configureEach { r ->
+    if (r.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+        r.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
+}
 
 repositories {
     maven { url "https://maven.shedaniel.me/" }
@@ -188,14 +227,14 @@ if (obfuscated) {
 }
 
 loom {
-    splitEnvironmentSourceSets()
+    if (!mergedSources) splitEnvironmentSourceSets()
 
     accessWidenerPath = accessWidenerFile
 
     mods {
         "coordinates" {
             sourceSet sourceSets.main
-            sourceSet sourceSets.client
+            if (!mergedSources) sourceSet sourceSets.client
         }
     }
 
@@ -283,6 +322,10 @@ processResources {
         // no YACL before 1.19.4, so don't require it there
         if (!project.hasProperty('yacl_version')) {
             filter { it.contains('"yet_another_config_lib_v3"') ? null : it }
+        }
+        // before 1.18 Fabric API's mod id was "fabric" and Cloth Config 5's "cloth-config2"
+        if (stonecutter.eval(mc, "<1.18")) {
+            filter { it.replace('"fabric-api":', '"fabric":').replace('"cloth-config":', '"cloth-config2":') }
         }
     }
     if (obfuscated) {
