@@ -1,5 +1,7 @@
 package io.github.aaronateataco.petsandpals.gui;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.Central;
 import io.github.aaronateataco.petsandpals.PetsConfig;
 import io.github.aaronateataco.petsandpals.PetsConfigScreen;
@@ -248,7 +250,7 @@ public class MenagerieScreen extends Screen {
         }).bounds(36, pageY, 20, 20).build());
         // the button version of /petentity: any mob from any mod
         this.track(Button.builder(Component.literal("+ Any mob..."), b -> {
-            if (this.minecraft != null) this.minecraft.gui.setScreen(new MobPickerScreen(this.parent));
+            if (this.minecraft != null) ClientCompat.setScreen(this.minecraft, new MobPickerScreen(this.parent));
         }).bounds(12 + leftWidth - 84, pageY, 84, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal("Pick any mob in the game, from any mod, to be your pet"))).build());
 
@@ -327,7 +329,7 @@ public class MenagerieScreen extends Screen {
         Button.OnPress openAdvanced = b -> {
             if (this.minecraft == null) return;
             try {
-                this.minecraft.gui.setScreen(PetsConfigScreen.getInstance().getAdvancedConfigScreenFactory().create(this));
+                ClientCompat.setScreen(this.minecraft, PetsConfigScreen.getInstance().getAdvancedConfigScreenFactory().create(this));
             } catch (Exception e) {
                 // building the YACL screen can throw if the active pet's skin enum is
                 // mismatched (see PetsConfigScreen's enumClass) - log instead of silently
@@ -356,7 +358,7 @@ public class MenagerieScreen extends Screen {
         this.nameBox = new EditBox(this.font, this.tagRestX + 26, tabY, Math.min(160, leftWidth - 100), 18,
                 Component.literal("Name"));
         this.nameBox.setMaxLength(32);
-        this.nameBox.visible = false;
+        ClientCompat.setVisible(this.nameBox, false);
         this.addRenderableWidget(this.nameBox);
         // parked below the dandelion row so it never sits under the dandelion icon -
         // the old fixed offset (tabY + 28) landed right in the middle of where the
@@ -365,7 +367,7 @@ public class MenagerieScreen extends Screen {
         // doesn't jump around if the age toggle changes without reopening this page.
         this.namingCancelButton = Button.builder(Component.literal("Cancel"), b -> this.exitNaming())
                 .bounds(this.tagRestX, tabY + 80, 106, 20).build();
-        this.namingCancelButton.visible = false;
+        ClientCompat.setVisible(this.namingCancelButton, false);
         this.addRenderableWidget(this.namingCancelButton);
 
         this.applyFilter();
@@ -398,13 +400,13 @@ public class MenagerieScreen extends Screen {
 
     private void applyNamingVisibility() {
         for (net.minecraft.client.gui.components.AbstractWidget w : this.catalogWidgets) {
-            w.visible = !this.naming;
+            ClientCompat.setVisible(w, !this.naming);
         }
         for (Button w : this.gridWidgets) {
-            w.visible = !this.naming;
+            ClientCompat.setVisible(w, !this.naming);
         }
-        this.nameBox.visible = this.naming;
-        this.namingCancelButton.visible = this.naming;
+        ClientCompat.setVisible(this.nameBox, this.naming);
+        ClientCompat.setVisible(this.namingCancelButton, this.naming);
     }
 
     // --- drag-the-nametag-onto-the-pet interaction ---
@@ -781,7 +783,7 @@ public class MenagerieScreen extends Screen {
         }
 
         int maxPage = Math.max(0, (this.filtered.size() - 1) / this.pageSize());
-        this.page = Mth.clamp(this.page, 0, maxPage);
+        this.page = PetMath.clamp(this.page, 0, maxPage);
         this.prevButton.active = this.page > 0;
         this.nextButton.active = this.page < maxPage;
     }
@@ -817,8 +819,16 @@ public class MenagerieScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+    *///?} else {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    //?}
         graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 10, 0xFFFFFFFF);
         if (this.naming) {
             this.renderNamingPage(graphics, mouseX, mouseY);
@@ -884,10 +894,10 @@ public class MenagerieScreen extends Screen {
             float tallest = Math.max(player.getBbHeight(), pet.getBbHeight());
             int scale = Math.max(10, (int) ((this.previewH - 16) / tallest));
             int petPane = boxLeft + (int) (this.previewW * 0.62);
-            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
+            ClientCompat.entityInInventory(graphics,
                     boxLeft, boxTop, petPane, boxBottom,
                     scale, 0.0625F, mouseX, mouseY, this.stageEntity(pet));
-            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
+            ClientCompat.entityInInventory(graphics,
                     petPane + 4, boxTop, boxRight, boxBottom,
                     scale, 0.0625F, mouseX, mouseY, player);
             graphics.text(this.font, Component.literal(String.format(Locale.ROOT, "%.1fm", pet.getBbHeight())),
@@ -957,7 +967,7 @@ public class MenagerieScreen extends Screen {
         }
 
         if (this.lockFlashSeconds >= 0.0F) {
-            float alpha = Mth.clamp(1.0F - this.lockFlashSeconds / 1.5F, 0.0F, 1.0F);
+            float alpha = PetMath.clamp(1.0F - this.lockFlashSeconds / 1.5F, 0.0F, 1.0F);
             int color = 0xFFFFFF55 | ((int) (alpha * 255.0F) << 24);
             String msg = "Locked in as a baby!";
             int cx = this.previewX + this.previewW / 2;
@@ -980,7 +990,7 @@ public class MenagerieScreen extends Screen {
         }
 
         if (this.closeFade >= 0.0F) {
-            int alpha = (int) (Mth.clamp(this.closeFade, 0.0F, 1.0F) * 255.0F) << 24;
+            int alpha = (int) (PetMath.clamp(this.closeFade, 0.0F, 1.0F) * 255.0F) << 24;
             graphics.fill(0, 0, this.width, this.height, alpha);
         }
     }
@@ -1021,7 +1031,7 @@ public class MenagerieScreen extends Screen {
         this.saveConfig();
         AbstractPet.speedMultiplier = () -> CONFIG.petSpeed;
         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.parent);
+            ClientCompat.setScreen(this.minecraft, this.parent);
         }
     }
 

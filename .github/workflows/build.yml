@@ -1,14 +1,21 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
-
+# Builds and tests the mod for every supported Minecraft version (Stonecutter subprojects).
 name: build
 on: [pull_request, push]
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.1.2', '26.2', '26.3', '26.4.1']
+        experimental: [false]
+        include:
+          # still being ported: reported, but doesn't fail the build
+          - mc: '1.21.11'
+            experimental: true
+    name: build (${{ matrix.mc }})
+    continue-on-error: ${{ matrix.experimental }}
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
@@ -19,12 +26,17 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
+      - name: setup gradle (caches dependencies between runs)
+        uses: gradle/actions/setup-gradle@v4
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: resolve plugins (retries flaky plugin-portal lookups)
+        run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
       - name: build
-        run: ./gradlew build
+        run: ./gradlew ":${{ matrix.mc }}:build" --stacktrace
       - name: capture build artifacts
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Artifacts
-          path: build/libs/
+          name: pets-and-pals-${{ matrix.mc }}
+          path: versions/${{ matrix.mc }}/build/libs/

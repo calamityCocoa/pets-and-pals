@@ -1,0 +1,71 @@
+package io.github.aaronateataco.petsandpals.mob;
+
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+
+/**
+ * Ambient sounds whose API changes between Minecraft versions.
+ * Version branches are picked by Stonecutter (see MULTIVERSION.md).
+ */
+public final class SoundCompat {
+    private SoundCompat() {}
+
+    public static SoundEvent cat() {
+        //? if >=26.4 {
+        /*return SoundEvents.CAT_SOUNDS.get(net.minecraft.world.entity.animal.feline.CatSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().map(net.minecraft.core.Holder::value).orElse(null);
+        *///?} else if >=26.1 {
+        return SoundEvents.CAT_SOUNDS.get(net.minecraft.world.entity.animal.feline.CatSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value();
+        //?} else {
+        /*return SoundEvents.CAT_AMBIENT;
+        *///?}
+    }
+
+    public static SoundEvent chicken() {
+        //? if >=26.4 {
+        /*return SoundEvents.CHICKEN_SOUNDS.get(net.minecraft.world.entity.animal.chicken.ChickenSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().map(net.minecraft.core.Holder::value).orElse(null);
+        *///?} else if >=26.1 {
+        return SoundEvents.CHICKEN_SOUNDS.get(net.minecraft.world.entity.animal.chicken.ChickenSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value();
+        //?} else {
+        /*return SoundEvents.CHICKEN_AMBIENT;
+        *///?}
+    }
+
+    public static SoundEvent cow() {
+        //? if >=26.4 {
+        /*return SoundEvents.COW_SOUNDS.get(net.minecraft.world.entity.animal.cow.CowSoundVariants.SoundSet.CLASSIC).ambientSound().map(net.minecraft.core.Holder::value).orElse(null);
+        *///?} else if >=26.1 {
+        return SoundEvents.COW_SOUNDS.get(net.minecraft.world.entity.animal.cow.CowSoundVariants.SoundSet.CLASSIC).ambientSound().value();
+        //?} else {
+        /*return SoundEvents.COW_AMBIENT;
+        *///?}
+    }
+
+    public static SoundEvent pig() {
+        //? if >=26.4 {
+        /*return SoundEvents.PIG_SOUNDS.get(net.minecraft.world.entity.animal.pig.PigSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().map(net.minecraft.core.Holder::value).orElse(null);
+        *///?} else if >=26.1 {
+        return SoundEvents.PIG_SOUNDS.get(net.minecraft.world.entity.animal.pig.PigSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value();
+        //?} else {
+        /*return SoundEvents.PIG_AMBIENT;
+        *///?}
+    }
+
+    public static SoundEvent wolf() {
+        //? if >=26.4 {
+        /*return SoundEvents.WOLF_SOUNDS.get(net.minecraft.world.entity.animal.wolf.WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().map(net.minecraft.core.Holder::value).orElse(null);
+        *///?} else if >=26.1 {
+        return SoundEvents.WOLF_SOUNDS.get(net.minecraft.world.entity.animal.wolf.WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value();
+        //?} else {
+        /*return SoundEvents.WOLF_SOUNDS.get(net.minecraft.world.entity.animal.wolf.WolfSoundVariants.SoundSet.CLASSIC).ambientSound().value();
+        *///?}
+    }
+
+    /** The sulfur cube only exists from 26.2; older versions fall back to the slime. */
+    public static SoundEvent sulfurCube() {
+        //? if >=26.2 {
+        return SoundEvents.SULFUR_CUBE_BOUNCE;
+        //?} else {
+        /*return SoundEvents.SLIME_JUMP_SMALL;
+        *///?}
+    }
+}

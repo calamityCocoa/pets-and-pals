@@ -133,14 +133,12 @@ import net.minecraft.client.model.monster.skeleton.BoggedModel;
 import net.minecraft.client.model.monster.skeleton.SkeletonModel;
 import net.minecraft.client.model.monster.slime.MagmaCubeModel;
 import net.minecraft.client.model.monster.slime.SlimeModel;
-import net.minecraft.client.model.monster.slime.SulfurCubeModel;
 import net.minecraft.client.model.monster.spider.SpiderModel;
 import net.minecraft.client.model.monster.strider.AdultStriderModel;
 import net.minecraft.client.model.monster.vex.VexModel;
 import net.minecraft.client.model.monster.warden.WardenModel;
 import net.minecraft.client.model.monster.witch.WitchModel;
 import net.minecraft.client.renderer.entity.EntityRenderers;
-import net.minecraft.client.renderer.entity.SulfurCubeRenderer;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -173,93 +171,93 @@ public class PetsClientInitializer implements ClientModInitializer {
         this.createKeyBinding();
         this.createInteractionGuards();
 
-        EntityRenderers.register(PetsInitializer.PET_ORB,
+        ClientCompat.registerRenderer(PetsInitializer.PET_ORB,
                 io.github.aaronateataco.petsandpals.rendering.PetOrbRenderer::new);
-        EntityRenderers.register(PetsInitializer.PET_RAFT,
+        ClientCompat.registerRenderer(PetsInitializer.PET_RAFT,
                 context -> (net.minecraft.client.renderer.entity.EntityRenderer) new io.github.aaronateataco.petsandpals.rendering.PetRaftRenderer(context));
         // Vanilla falling-block renderer draws the spawn-animation ghost block for free.
-        EntityRenderers.register(PetsInitializer.PET_DWELLING,
+        ClientCompat.registerRenderer(PetsInitializer.PET_DWELLING,
                 context -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.FallingBlockRenderer(context));
         // the stand-in itself draws nothing: its "skin" (the real mob) is what you see
-        EntityRenderers.register(PetsInitializer.MIMIC_PET,
+        ClientCompat.registerRenderer(PetsInitializer.MIMIC_PET,
                 context -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.NoopRenderer<>(context));
-        EntityRenderers.register(PetsInitializer.SHEEP, ClientSheepRenderer::new);
-        EntityRenderers.register(PetsInitializer.CAT, ClientCatRenderer::new);
-        EntityRenderers.register(PetsInitializer.ALLAY, ClientAllayRenderer::new);
-        EntityRenderers.register(PetsInitializer.ARMADILLO, ClientArmadilloRenderer::new);
-        EntityRenderers.register(PetsInitializer.AXOLOTL, ClientAxolotlRenderer::new);
-        EntityRenderers.register(PetsInitializer.BAT, ClientBatRenderer::new);
-        EntityRenderers.register(PetsInitializer.CAMEL, ClientCamelRenderer::new);
-        EntityRenderers.register(PetsInitializer.CHICKEN, ClientChickenRenderer::new);
-        EntityRenderers.register(PetsInitializer.COD, ClientCodRenderer::new);
-        EntityRenderers.register(PetsInitializer.COPPER_GOLEM, ClientCopperGolemRenderer::new);
-        EntityRenderers.register(PetsInitializer.COW, ClientCowRenderer::new);
-        EntityRenderers.register(PetsInitializer.DONKEY, ClientDonkeyRenderer::new);
-        EntityRenderers.register(PetsInitializer.FROG, ClientFrogRenderer::new);
-        EntityRenderers.register(PetsInitializer.HORSE, ClientHorseRenderer::new);
-        EntityRenderers.register(PetsInitializer.MOOSHROOM, ClientMooshroomRenderer::new);
-        EntityRenderers.register(PetsInitializer.PARROT, ClientParrotRenderer::new);
-        EntityRenderers.register(PetsInitializer.PIG, ClientPigRenderer::new);
-        EntityRenderers.register(PetsInitializer.RABBIT, ClientRabbitRenderer::new);
-        EntityRenderers.register(PetsInitializer.SALMON, ClientSalmonRenderer::new);
-        EntityRenderers.register(PetsInitializer.SNIFFER, ClientSnifferRenderer::new);
-        EntityRenderers.register(PetsInitializer.SNOW_GOLEM, ClientSnowGolemRenderer::new);
-        EntityRenderers.register(PetsInitializer.SQUID, ClientSquidRenderer::new);
-        EntityRenderers.register(PetsInitializer.STRIDER, ClientStriderRenderer::new);
-        EntityRenderers.register(PetsInitializer.TADPOLE, ClientTadpoleRenderer::new);
-        EntityRenderers.register(PetsInitializer.TROPICAL_FISH, ClientTropicalFishRenderer::new);
-        EntityRenderers.register(PetsInitializer.TURTLE, ClientTurtleRenderer::new);
-        EntityRenderers.register(PetsInitializer.VILLAGER, ClientVillagerRenderer::new);
-        EntityRenderers.register(PetsInitializer.WANDERING_TRADER, ClientWanderingTraderRenderer::new);
-        EntityRenderers.register(PetsInitializer.BEE, ClientBeeRenderer::new);
-        EntityRenderers.register(PetsInitializer.CAVE_SPIDER, ClientCaveSpiderRenderer::new);
-        EntityRenderers.register(PetsInitializer.DOLPHIN, ClientDolphinRenderer::new);
-        EntityRenderers.register(PetsInitializer.ENDERMAN, ClientEndermanRenderer::new);
-        EntityRenderers.register(PetsInitializer.FOX, ClientFoxRenderer::new);
-        EntityRenderers.register(PetsInitializer.GOAT, ClientGoatRenderer::new);
-        EntityRenderers.register(PetsInitializer.IRON_GOLEM, ClientIronGolemRenderer::new);
-        EntityRenderers.register(PetsInitializer.LLAMA, ClientLlamaRenderer::new);
-        EntityRenderers.register(PetsInitializer.NAUTILUS, ClientNautilusRenderer::new);
-        EntityRenderers.register(PetsInitializer.PANDA, ClientPandaRenderer::new);
-        EntityRenderers.register(PetsInitializer.PIGLIN, ClientPiglinRenderer::new);
-        EntityRenderers.register(PetsInitializer.POLAR_BEAR, ClientPolarBearRenderer::new);
-        EntityRenderers.register(PetsInitializer.PUFFERFISH, ClientPufferFishRenderer::new);
-        EntityRenderers.register(PetsInitializer.SPIDER, ClientSpiderRenderer::new);
-        EntityRenderers.register(PetsInitializer.WOLF, ClientWolfRenderer::new);
-        EntityRenderers.register(PetsInitializer.ELDER_GUARDIAN_COOKIE, ClientElderGuardianRenderer::new);
-        EntityRenderers.register(PetsInitializer.HAPPY_GHAST, ClientHappyGhastRenderer::new);
-        EntityRenderers.register(PetsInitializer.BLAZE, ClientBlazeRenderer::new);
-        EntityRenderers.register(PetsInitializer.BOGGED, ClientBoggedRenderer::new);
-        EntityRenderers.register(PetsInitializer.BREEZE, ClientBreezeRenderer::new);
-        EntityRenderers.register(PetsInitializer.CREAKING, ClientCreakingRenderer::new);
-        EntityRenderers.register(PetsInitializer.CREEPER, ClientCreeperRenderer::new);
-        EntityRenderers.register(PetsInitializer.DROWNED, ClientDrownedRenderer::new);
-        EntityRenderers.register(PetsInitializer.ENDERMITE, ClientEndermiteRenderer::new);
-        EntityRenderers.register(PetsInitializer.EVOKER, ClientEvokerRenderer::new);
-        EntityRenderers.register(PetsInitializer.GHAST, ClientGhastRenderer::new);
-        EntityRenderers.register(PetsInitializer.GUARDIAN, ClientGuardianRenderer::new);
-        EntityRenderers.register(PetsInitializer.HOGLIN, ClientHoglinRenderer::new);
-        EntityRenderers.register(PetsInitializer.HUSK, ClientHuskRenderer::new);
-        EntityRenderers.register(PetsInitializer.MAGMA_CUBE, ClientMagmaCubeRenderer::new);
-        EntityRenderers.register(PetsInitializer.PARCHED, ClientParchedRenderer::new);
-        EntityRenderers.register(PetsInitializer.PHANTOM, ClientPhantomRenderer::new);
-        EntityRenderers.register(PetsInitializer.PILLAGER, ClientPillagerRenderer::new);
-        EntityRenderers.register(PetsInitializer.RAVAGER, ClientRavagerRenderer::new);
-        EntityRenderers.register(PetsInitializer.SHULKER, ClientShulkerRenderer::new);
-        EntityRenderers.register(PetsInitializer.SILVERFISH, ClientSilverfishRenderer::new);
-        EntityRenderers.register(PetsInitializer.SKELETON, ClientSkeletonRenderer::new);
-        EntityRenderers.register(PetsInitializer.SLIME, ClientSlimeRenderer::new);
-        EntityRenderers.register(PetsInitializer.STRAY, ClientStrayRenderer::new);
-        EntityRenderers.register(PetsInitializer.VEX, ClientVexRenderer::new);
-        EntityRenderers.register(PetsInitializer.VINDICATOR, ClientVindicatorRenderer::new);
-        EntityRenderers.register(PetsInitializer.WARDEN, ClientWardenRenderer::new);
-        EntityRenderers.register(PetsInitializer.WITCH, ClientWitchRenderer::new);
-        EntityRenderers.register(PetsInitializer.WITHER_SKELETON, ClientWitherSkeletonRenderer::new);
-        EntityRenderers.register(PetsInitializer.ZOMBIE, ClientZombieRenderer::new);
-        EntityRenderers.register(PetsInitializer.ZOMBIE_VILLAGER, ClientZombieVillagerRenderer::new);
-        EntityRenderers.register(PetsInitializer.ENDER_DRAGON, ClientEnderDragonRenderer::new);
-        EntityRenderers.register(PetsInitializer.WITHER, ClientWitherRenderer::new);
-        EntityRenderers.register(PetsInitializer.SULPHUR_CUBE, ClientSulfurCubeRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SHEEP, ClientSheepRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.CAT, ClientCatRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.ALLAY, ClientAllayRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.ARMADILLO, ClientArmadilloRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.AXOLOTL, ClientAxolotlRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.BAT, ClientBatRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.CAMEL, ClientCamelRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.CHICKEN, ClientChickenRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.COD, ClientCodRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.COPPER_GOLEM, ClientCopperGolemRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.COW, ClientCowRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.DONKEY, ClientDonkeyRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.FROG, ClientFrogRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.HORSE, ClientHorseRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.MOOSHROOM, ClientMooshroomRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.PARROT, ClientParrotRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.PIG, ClientPigRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.RABBIT, ClientRabbitRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SALMON, ClientSalmonRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SNIFFER, ClientSnifferRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SNOW_GOLEM, ClientSnowGolemRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SQUID, ClientSquidRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.STRIDER, ClientStriderRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.TADPOLE, ClientTadpoleRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.TROPICAL_FISH, ClientTropicalFishRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.TURTLE, ClientTurtleRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.VILLAGER, ClientVillagerRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.WANDERING_TRADER, ClientWanderingTraderRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.BEE, ClientBeeRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.CAVE_SPIDER, ClientCaveSpiderRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.DOLPHIN, ClientDolphinRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.ENDERMAN, ClientEndermanRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.FOX, ClientFoxRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.GOAT, ClientGoatRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.IRON_GOLEM, ClientIronGolemRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.LLAMA, ClientLlamaRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.NAUTILUS, ClientNautilusRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.PANDA, ClientPandaRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.PIGLIN, ClientPiglinRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.POLAR_BEAR, ClientPolarBearRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.PUFFERFISH, ClientPufferFishRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SPIDER, ClientSpiderRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.WOLF, ClientWolfRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.ELDER_GUARDIAN_COOKIE, ClientElderGuardianRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.HAPPY_GHAST, ClientHappyGhastRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.BLAZE, ClientBlazeRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.BOGGED, ClientBoggedRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.BREEZE, ClientBreezeRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.CREAKING, ClientCreakingRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.CREEPER, ClientCreeperRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.DROWNED, ClientDrownedRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.ENDERMITE, ClientEndermiteRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.EVOKER, ClientEvokerRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.GHAST, ClientGhastRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.GUARDIAN, ClientGuardianRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.HOGLIN, ClientHoglinRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.HUSK, ClientHuskRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.MAGMA_CUBE, ClientMagmaCubeRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.PARCHED, ClientParchedRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.PHANTOM, ClientPhantomRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.PILLAGER, ClientPillagerRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.RAVAGER, ClientRavagerRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SHULKER, ClientShulkerRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SILVERFISH, ClientSilverfishRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SKELETON, ClientSkeletonRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SLIME, ClientSlimeRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.STRAY, ClientStrayRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.VEX, ClientVexRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.VINDICATOR, ClientVindicatorRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.WARDEN, ClientWardenRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.WITCH, ClientWitchRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.WITHER_SKELETON, ClientWitherSkeletonRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.ZOMBIE, ClientZombieRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.ZOMBIE_VILLAGER, ClientZombieVillagerRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.ENDER_DRAGON, ClientEnderDragonRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.WITHER, ClientWitherRenderer::new);
+        ClientCompat.registerRenderer(PetsInitializer.SULPHUR_CUBE, ClientSulfurCubeRenderer::new);
 
         ModelLayerRegistry.registerModelLayer(ClientSheepRenderer.SHEEP_LOCATION, ClientSheepModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(ClientSheepWoolLayer.SHEEP_WOOL_LOCATION, ClientSheepModel::createBodyLayer);
@@ -337,7 +335,11 @@ public class PetsClientInitializer implements ClientModInitializer {
         ModelLayerRegistry.registerModelLayer(ClientZombieVillagerRenderer.ZOMBIE_VILLAGER_LOCATION, ClientZombieVillagerModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(ClientEnderDragonRenderer.ENDER_DRAGON_LOCATION, EnderDragonModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(ClientWitherRenderer.WITHER_LOCATION, ClientWitherRenderer::createBaseWitherLayer);
-        ModelLayerRegistry.registerModelLayer(ClientSulfurCubeRenderer.SULFUR_CUBE_LOCATION, SulfurCubeModel::createOuterBodyLayer);
+        //? if >=26.2 {
+        ModelLayerRegistry.registerModelLayer(ClientSulfurCubeRenderer.SULFUR_CUBE_LOCATION, net.minecraft.client.model.monster.slime.SulfurCubeModel::createOuterBodyLayer);
+        //?} else {
+        /*ModelLayerRegistry.registerModelLayer(ClientSulfurCubeRenderer.SULFUR_CUBE_LOCATION, SlimeModel::createOuterBodyLayer);
+        *///?}
 
         ClientLifecycleEvents.CLIENT_STARTED.register((mc) -> {
             LOGGER.info("Pets&Pals addons loaded:{}", ADDONS);
@@ -365,7 +367,7 @@ public class PetsClientInitializer implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> {
             if (keyMapping.consumeClick()) {
-                client.gui.setScreen(PetsConfigScreen.getInstance().getModConfigScreenFactory().create(client.gui.screen()));
+                ClientCompat.setScreen(client, PetsConfigScreen.getInstance().getModConfigScreenFactory().create(ClientCompat.screen(client)));
             }
             while (toggleKey.consumeClick()) {
                 if (client.player == null) continue;
@@ -399,7 +401,7 @@ public class PetsClientInitializer implements ClientModInitializer {
             // Fabric asks once per click (from Minecraft.startUseItem). FAIL cancels the click
             // without a packet; SUCCESS or CONSUME would send one, so we act here and return FAIL.
             if (entity instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet pet) {
-                if (pet.mobInteract(player, hand).consumesAction()) player.swing(hand);
+                if (pet.mobInteract(player, hand).consumesAction()) ClientCompat.swing(player, hand);
             }
             return net.minecraft.world.InteractionResult.FAIL;
         });

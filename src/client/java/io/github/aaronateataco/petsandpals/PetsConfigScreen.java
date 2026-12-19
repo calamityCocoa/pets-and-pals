@@ -72,7 +72,7 @@ public class PetsConfigScreen implements ModMenuApi {
                     .save(() -> {
                         AutoConfig.getConfigHolder(PetsConfig.class).save();
                         // reopen with the same parent, so Done still goes back to the Menagerie
-                        Minecraft.getInstance().gui.setScreen(this.getAdvancedConfigScreenFactory().create(parentScreen));
+                        ClientCompat.setScreen(Minecraft.getInstance(), this.getAdvancedConfigScreenFactory().create(parentScreen));
                         Central.refreshChatSuggestor(Minecraft.getInstance());
                     })
                     .category(ConfigCategory.createBuilder()
@@ -932,14 +932,14 @@ public class PetsConfigScreen implements ModMenuApi {
                                     .name(Component.literal("Addons installed: "))
                                     .description(OptionDescription.of(Component.literal("Installed addons: \n" + getInstalledAddons())))
                                     .text(Component.literal(String.valueOf(PetsClientInitializer.ADDONS.size())))
-                                    .action((_, _) -> {
+                                    .action((screen, option) -> {
 
                                     })
                                     .build())
                             .option(ButtonOption.createBuilder()
                                     .name(Component.literal("Browse Addons"))
                                     .description(OptionDescription.of(Component.literal("Click to view our website, which houses a list of addons to browse.")))
-                                    .action((_, _) -> Util.getPlatform().openUri("https://github.com/aaronateataco/pets-and-pals"))
+                                    .action((screen, option) -> ClientCompat.openUri("https://github.com/aaronateataco/pets-and-pals"))
                                     .text(Component.literal("github.com/aaronateataco/pets-and-pals"))
                                     .build())
                             .build())

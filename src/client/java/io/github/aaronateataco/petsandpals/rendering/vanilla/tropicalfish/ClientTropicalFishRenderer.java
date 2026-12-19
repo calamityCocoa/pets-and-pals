@@ -75,8 +75,8 @@ public class ClientTropicalFishRenderer extends PetRenderer<@NotNull ClientTropi
         super.extractRenderState(fish, state, partialTick);
         TropicalFish.Variant variant = currentVariant();
         state.pattern = variant.pattern();
-        state.baseColor = variant.baseColor().getTextureDiffuseColor();
-        state.patternColor = variant.patternColor().getTextureDiffuseColor();
+        state.baseColor = io.github.aaronateataco.petsandpals.ClientCompat.dyeTint(variant.baseColor());
+        state.patternColor = io.github.aaronateataco.petsandpals.ClientCompat.dyeTint(variant.patternColor());
     }
 
     @Override

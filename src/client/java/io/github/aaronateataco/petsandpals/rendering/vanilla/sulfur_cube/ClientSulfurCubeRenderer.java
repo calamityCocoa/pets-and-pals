@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.rendering.vanilla.sulfur_cube;
 
+//? if >=26.2 {
 import io.github.aaronateataco.petsandpals.Utils;
 import io.github.aaronateataco.petsandpals.mob.vanilla.passive.ClientSulfurCube;
 import io.github.aaronateataco.petsandpals.rendering.PetRenderer;
@@ -55,3 +56,35 @@ public class ClientSulfurCubeRenderer extends PetRenderer<ClientSulfurCube, Sulf
         this.blockModelResolver.update(state.containedBlock, Utils.getBlockFromString(CONFIG.sulfurCubeSkin).defaultBlockState(), BlockDisplayContext.create());
     }
 }
+//?} else {
+/*import io.github.aaronateataco.petsandpals.Utils;
+import io.github.aaronateataco.petsandpals.mob.vanilla.passive.ClientSulfurCube;
+import io.github.aaronateataco.petsandpals.rendering.PetRenderer;
+import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.monster.slime.SlimeModel;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.layers.SlimeOuterLayer;
+import net.minecraft.client.renderer.entity.state.SlimeRenderState;
+import net.minecraft.resources.Identifier;
+
+// The sulfur cube arrived in 26.2. Older versions show the pet as a small slime instead.
+public class ClientSulfurCubeRenderer extends PetRenderer<ClientSulfurCube, SlimeRenderState, SlimeModel> {
+    public static final ModelLayerLocation SULFUR_CUBE_LOCATION = Utils.createModelLayer("sulfur_cube");
+
+    public ClientSulfurCubeRenderer(EntityRendererProvider.Context context) {
+        super(context, new SlimeModel(context.bakeLayer(SULFUR_CUBE_LOCATION)), 0.5f);
+        this.addLayer(new SlimeOuterLayer(this, EntityModelSet.vanilla()));
+    }
+
+    @Override
+    public Identifier getTextureLocation(SlimeRenderState state) {
+        return Identifier.withDefaultNamespace("textures/entity/slime/slime.png");
+    }
+
+    @Override
+    public SlimeRenderState createRenderState() {
+        return new SlimeRenderState();
+    }
+}
+*///?}
