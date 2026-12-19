@@ -68,6 +68,31 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.waitFor(client -> pet() != null, 100);
             check(context.computeOnClient(client -> Boolean.TRUE.equals(Central.CONFIG.petOn)), "toggle key should turn the pet back on");
 
+            // every public pet shows up on the Menagerie's preview stage
+            for (String species : List.of("fox", "cat", "bee", "copper_golem")) {
+                context.runOnClient(client -> {
+                    Central.CONFIG.activePet = species;
+                    Central.summonPet();
+                });
+                context.waitFor(client -> pet() != null, 100);
+                context.waitTicks(10);
+                context.runOnClient(client -> {
+                    Entity pet = pet();
+                    System.out.println("[pets-and-pals-gametest] " + species + ": " + pet.getClass().getName()
+                            + " invisible=" + pet.isInvisible() + " removed=" + pet.isRemoved()
+                            + " inLevel=" + (pet.level() == client.level) + " pos=" + pet.position()
+                            + " renderer=" + client.getEntityRenderDispatcher().getRenderer(pet).getClass().getName());
+                });
+                context.setScreen(() -> new MenagerieScreen(null));
+                context.waitTicks(10);
+                context.takeScreenshot("pets-and-pals-preview-" + species);
+                context.setScreen(() -> null);
+            }
+            context.runOnClient(client -> {
+                Central.CONFIG.activePet = "fox";
+                Central.summonPet();
+            });
+
             // the Menagerie fits on screen at every GUI scale a player is likely to use
             checkMenagerie(context, 854, 480, 2, "pets-and-pals-menagerie-854x480-scale2");
             checkMenagerie(context, 1920, 1080, 3, "pets-and-pals-menagerie-1080p-scale3");

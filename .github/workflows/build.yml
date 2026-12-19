@@ -57,6 +57,7 @@ jobs:
       - name: print screenshots
         if: ${{ !cancelled() }}
         run: |
+          shopt -s nullglob
           for f in build/run/clientGameTest/screenshots/*.png; do
             echo "=== SCREENSHOT $(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
           done
