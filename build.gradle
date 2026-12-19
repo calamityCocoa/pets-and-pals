@@ -93,7 +93,8 @@ if (stonecutter.eval(mc, "<1.19.3")) {
     olderRenames[/(?:\bnet\.minecraft\.client\.gui\.components\.)?\bTooltip\.create\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.tooltip('
     olderRenames[/import net\.minecraft\.client\.gui\.components\.Tooltip;/] = ''
     olderRenames[/\b(\w+)\.setTooltip\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.setTooltip($1, '
-    olderRenames[/\.isHovered\(\)/] = '.isHoveredOrFocused()'
+    // isHovered() meant "hovered or focused" before 1.18 and was renamed in between
+    if (!stonecutter.eval(mc, "<1.18")) olderRenames[/\.isHovered\(\)/] = '.isHoveredOrFocused()'
     olderRenames[/\bthis\.nameBox\.getX\(\)/] = 'this.nameBox.x'
     olderRenames[/\bcom\.mojang\.math\.Axis\b/] = 'com.mojang.math.Vector3f'
     olderRenames[/\borg\.joml\.Quaternionf\b/] = 'com.mojang.math.Quaternion'
