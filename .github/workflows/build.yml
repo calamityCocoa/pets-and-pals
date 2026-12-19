@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.17.1', '1.18.2', '1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
+        mc: ['1.16.5', '1.17.1', '1.18.2', '1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
     name: build (${{ matrix.mc }})
     continue-on-error: false
     steps:
@@ -29,6 +29,17 @@ jobs:
         run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
       - name: build
         run: ./gradlew ":${{ matrix.mc }}:build" --stacktrace
+      - name: check the 1.16.5 jar is Java 8 bytecode
+        if: matrix.mc == '1.16.5'
+        run: |
+          python3 - <<'PY'
+          import glob, struct, zipfile
+          jar = [j for j in glob.glob('versions/1.16.5/build/libs/*.jar') if not j.endswith(('-sources.jar', '-javadoc.jar'))][0]
+          with zipfile.ZipFile(jar) as z:
+              majors = {struct.unpack('>H', z.read(n)[6:8])[0] for n in z.namelist() if n.endswith('.class')}
+          print(jar, 'class file versions:', sorted(majors))
+          assert majors == {52}, 'expected only Java 8 (52) class files'
+          PY
       - name: capture build artifacts
         if: success()
         uses: actions/upload-artifact@v4
@@ -47,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.17.1', '1.18.2', '1.19.4', '1.20.6']
+        mc: ['1.16.5', '1.17.1', '1.18.2', '1.19.4', '1.20.6']
     steps:
       - name: checkout repository
         uses: actions/checkout@v4

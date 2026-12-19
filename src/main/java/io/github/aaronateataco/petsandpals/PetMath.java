@@ -18,4 +18,17 @@ public final class PetMath {
     public static int clamp(int value, int min, int max) {
         return value < min ? min : Math.min(value, max);
     }
+
+    /** Vec3.lerp / horizontalDistance arrived in 1.17; these work everywhere. */
+    public static net.minecraft.world.phys.Vec3 lerp(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to, double t) {
+        return new net.minecraft.world.phys.Vec3(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.z + (to.z - from.z) * t);
+    }
+
+    public static double horizontalDistanceSqr(net.minecraft.world.phys.Vec3 v) {
+        return v.x * v.x + v.z * v.z;
+    }
+
+    public static double horizontalDistance(net.minecraft.world.phys.Vec3 v) {
+        return Math.sqrt(horizontalDistanceSqr(v));
+    }
 }

@@ -35,7 +35,8 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
             Map.entry("bogged", "skeleton"), Map.entry("allay", "vex"),
             Map.entry("frog", "rabbit"), Map.entry("tadpole", "cod"),
             Map.entry("warden", "iron_golem"), Map.entry("camel", "llama"),
-            Map.entry("sniffer", "panda"));
+            Map.entry("sniffer", "panda"), Map.entry("axolotl", "tropical_fish"),
+            Map.entry("goat", "sheep"), Map.entry("glow_squid", "squid"));
 
     /** Pet ids whose vanilla name has an underscore (or a typo) the id leaves out. */
     private static final Map<String, String> SPELLINGS = Map.ofEntries(

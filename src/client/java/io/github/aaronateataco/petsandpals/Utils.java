@@ -2,7 +2,9 @@ package io.github.aaronateataco.petsandpals;
 
 import io.github.aaronateataco.petsandpals.mob.AbstractPet;
 import net.minecraft.client.Minecraft;
+//? if >=1.17 {
 import net.minecraft.client.model.geom.ModelLayerLocation;
+//?}
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -221,9 +223,11 @@ public class Utils {
         CONFIG.activePet = s;
     }
 
+    //? if >=1.17 {
     public static ModelLayerLocation createModelLayer(String string) {
         return new ModelLayerLocation(withModNamespace(string), "main");
     }
+    //?}
 
     public static Block getBlockFromString(String string) {
         try {

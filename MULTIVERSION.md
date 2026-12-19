@@ -9,6 +9,7 @@ every supported Minecraft version.
 | 26.3 | builds |
 | 26.2 | builds (the version the source is written against) |
 | 26.1.2 (26.1.x) | builds; the sulfur cube pet shows as a small slime |
+| 1.16.5 | builds and starts on CI; Java 8 class files via Jabel (`java_version=8`, JDK 17 compiler), Java 9+ collection calls renamed to Java8Compat; compat/legacy116 shims EntityRendererProvider/NoopRenderer; log4j instead of slf4j |
 | 1.17.1 | builds and starts on CI; one merged jar (Loom can't split client sources before 1.18: Stonecutter's generated client sources compile into main); old mod ids `fabric` and `cloth-config2` |
 | 1.18.2 | builds and starts on CI; adapters for Button.builder/Tooltip (gui/legacy118) and client commands v1 (compat/legacy118); Cloth screen instead of YACL |
 | 1.19.4 | builds and starts on CI; same legacy pet drawing as 1.20.6; menus draw through gui/legacy/LegacyGraphics (no GuiGraphics before 1.20) |
