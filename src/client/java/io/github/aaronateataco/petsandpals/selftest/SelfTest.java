@@ -81,6 +81,11 @@ public final class SelfTest {
         selfTest.plan();
         ClientTickEvents.END_CLIENT_TICK.register(client -> selfTest.tick(client));
         System.out.println(TAG + "registered");
+        // block state ids must match a vanilla server's: modded states have to come after all vanilla ones
+        int states = net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.size();
+        int raft = net.minecraft.world.level.block.Block.getId(
+                io.github.aaronateataco.petsandpals.PetsInitializer.PET_RAFT_BLOCK.defaultBlockState());
+        System.out.println(TAG + "block states: " + states + " total, pet_raft default at " + raft);
     }
 
     // ------------------------------------------------------------------ the test plan

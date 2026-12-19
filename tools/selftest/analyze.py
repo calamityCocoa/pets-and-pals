@@ -32,7 +32,7 @@ def flag(name, reason, level):
 # ---------------------------------------------------------------- log
 log_path = os.path.join(OUT, "client.log")
 log = open(log_path, errors="replace").read().splitlines() if os.path.exists(log_path) else []
-done, last_step = None, None
+done, last_step, state_info = None, None, None
 for line in log:
     i = line.find(TAG)
     if i < 0:
@@ -44,6 +44,8 @@ for line in log:
         fails.append(msg[5:])
     elif msg.startswith("STEP "):
         last_step = msg[5:]
+    elif msg.startswith("block states:"):
+        state_info = msg
     elif msg.startswith("DONE "):
         done = msg
 if not log:
@@ -168,7 +170,7 @@ for group, names in groups.items():
 status = "FAILED" if fails else "passed"
 lines = [f"## Self-test {MC}: {status}", "",
          f"{len(passes)} checks passed, {len(fails)} failed, {len(warns)} warnings, {len(shots)} screenshots."
-         + (f" In-game: `{done}`" if done else ""), ""]
+         + (f" In-game: `{done}`" if done else "") + (f" ({state_info})" if state_info else ""), ""]
 if fails:
     lines += ["### Failures", ""] + [f"- {f}" for f in fails] + [""]
 if warns:
