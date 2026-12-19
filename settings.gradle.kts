@@ -21,7 +21,7 @@ stonecutter {
         versions("1.16.5", "1.17.1", "1.18.2", "1.19.4", "1.20.6", "1.21.11", "26.1.2", "26.2", "26.3", "26.4.1")
         // NeoForge builds of the same source: <mc>-neoforge projects with their own build script
         // (`//? if neoforge` / `//? if fabric` in the code, see MULTIVERSION.md)
-        for (mc in listOf("26.2")) version("$mc-neoforge", mc).buildscript = "build.neoforge.gradle"
+        for (mc in listOf("26.1.2", "26.2", "26.3", "26.4.1")) version("$mc-neoforge", mc).buildscript = "build.neoforge.gradle"
         vcsVersion = "26.2"
     }
 }
