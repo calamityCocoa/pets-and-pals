@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.0
+- Pets&Pals now also runs on Minecraft 1.21.11
+- On 1.21.11 the sulfur cube pet appears as a small slime, and the Menagerie's golden dandelion lock shows a plain dandelion (both arrived in 26.x)
+
 ## 0.43.0
 Pets&Pals now runs on every current Minecraft release, not just 26.2.
 - One download per version: 26.1.2, 26.2, 26.3 and 26.4.1 (26.4 and 26.4.1). 1.21.11 is in progress
