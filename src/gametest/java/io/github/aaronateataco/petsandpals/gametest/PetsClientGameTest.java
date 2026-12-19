@@ -136,7 +136,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         }
         context.waitTicks(60);
         context.runOnClient(client -> {
-            client.options.hideGui = true;
+            hideHud(client, true);
             client.player.setYRot(0.0F);
             client.player.setXRot(16.0F);
             client.player.setYHeadRot(0.0F);
@@ -167,7 +167,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
             check(problems.isEmpty(), "Menagerie " + tab + " tab has layout problems:\n  " + String.join("\n  ", problems));
         }
         context.setScreen(() -> null);
-        context.runOnClient(client -> client.options.hideGui = false);
+        context.runOnClient(client -> hideHud(client, false));
     }
 
     private static void checkMenagerie(ClientGameTestContext context, int width, int height, int scale, String shot) {
@@ -223,6 +223,23 @@ public class PetsClientGameTest implements FabricClientGameTest {
             }
         }
         return problems;
+    }
+
+    /** F1 mode: the hideGui flag lives on Options in older versions and moved later, so find it. */
+    private static void hideHud(Minecraft client, boolean hide) {
+        for (Object holder : new Object[] {client.options, client.gui, client}) {
+            for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Field field = c.getDeclaredField("hideGui");
+                    field.setAccessible(true);
+                    field.setBoolean(holder, hide);
+                    return;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // not on this class
+                }
+            }
+        }
+        System.out.println("[pets-and-pals-gametest] couldn't find hideGui; README shots keep the HUD");
     }
 
     private static String describe(AbstractWidget w) {

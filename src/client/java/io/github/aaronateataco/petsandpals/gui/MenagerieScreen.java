@@ -876,13 +876,11 @@ public class MenagerieScreen extends Screen {
 
     // ------------------------------------------------------------------ drawing
 
-    //? if >=1.21.6 {
-    // 1.21.6+ draws the screen background before render(), so render() draws the window itself
-    //?} else if >=1.20.2 {
+    // 1.21.6+ draws the screen background before render(), so render() draws the window itself;
+    // between 1.20.2 and 1.21.6 render() starts with the background, so it goes in there
+    //? if >=1.20.2 && <1.21.6 {
     /*@Override
     public void renderBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        // here render() starts with the background, so the window goes right on top of it,
-        // underneath the buttons
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         this.drawWindow(graphics, mouseX, mouseY);
     }
