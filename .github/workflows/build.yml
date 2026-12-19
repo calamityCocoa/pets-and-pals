@@ -59,7 +59,7 @@ jobs:
       - name: setup gradle (caches dependencies between runs)
         uses: gradle/actions/setup-gradle@v4
       - name: install a software renderer and virtual display
-        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libgl1-mesa-dri mesa-vulkan-drivers xvfb
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libgl1-mesa-dri mesa-vulkan-drivers xvfb
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: resolve plugins (retries flaky plugin-portal lookups)
@@ -94,7 +94,7 @@ jobs:
       - name: setup gradle (caches dependencies between runs)
         uses: gradle/actions/setup-gradle@v4
       - name: install a software renderer and virtual display
-        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: resolve plugins (retries flaky plugin-portal lookups)
