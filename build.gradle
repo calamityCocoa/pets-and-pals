@@ -47,6 +47,9 @@ if (stonecutter.eval(mc, "<1.21.2")) {
     // EntityType.Builder.build took the id string before 1.21.2.
     olderRenames[/\.build\((\w+_KEY)\)/] = '.build($1.location().toString())'
     olderRenames[/\bEntitySpawnReason\b/] = 'MobSpawnType'
+    olderRenames[/\.create\(this\.level\(\), (?:EntitySpawnReason|MobSpawnType)\.LOAD\)/] = '.create(this.level())'
+    olderRenames[/\.noCollision\(\)/] = '.noCollission()'
+    olderRenames[/\bcanBeCollidedWith\(@[\w.]*NotNull net\.minecraft\.world\.entity\.Entity entity\)/] = 'canBeCollidedWith()'
     olderRenames[/\bAnimal\.createAnimalAttributes\(\)/] = 'Animal.createMobAttributes()'
     olderRenames[/\bvehicle\.boat\.AbstractBoat\b/] = 'vehicle.Boat'
     olderRenames[/\bAbstractBoat\b/] = 'Boat'
