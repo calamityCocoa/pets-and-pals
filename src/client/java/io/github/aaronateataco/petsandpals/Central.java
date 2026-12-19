@@ -35,8 +35,6 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.renderer.Panorama;
-import net.minecraft.client.renderer.state.gui.PanoramaRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -1945,7 +1943,7 @@ public class Central implements ClientModInitializer {
      */
     void createPetHelpCommand() {
         ClientCommandRegistrationCallback.EVENT.register(((dispatcher, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "help", ClientCommands.literal("pethelp").executes(context -> {
-            context.getSource().getPlayer().sendSystemMessage(Component.literal("""
+            ClientCompat.tell(context.getSource().getPlayer(), Component.literal("""
                     §b[Pets&Pals] §aPossible commands:\
                     
                     §a/pethelp: §rdisplays a list of commands\

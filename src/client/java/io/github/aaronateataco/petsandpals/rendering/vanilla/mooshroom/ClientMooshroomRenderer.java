@@ -24,7 +24,11 @@ public class ClientMooshroomRenderer extends PetRenderer<@NotNull ClientMooshroo
 
     public ClientMooshroomRenderer(EntityRendererProvider.Context context) {
         super(context, new ClientCowModel(context.bakeLayer(ModelLayers.COW)), 0.7F);
+        //? if >=26.1 {
         this.addLayer(new MushroomCowMushroomLayer(this));
+        //?} else {
+        /*this.addLayer(new MushroomCowMushroomLayer(this, context.getBlockRenderDispatcher()));
+        *///?}
     }
 
     @Override

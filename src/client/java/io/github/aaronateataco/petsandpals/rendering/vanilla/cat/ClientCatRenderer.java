@@ -26,7 +26,6 @@ public class ClientCatRenderer extends PetRenderer<@NotNull ClientCat, @NotNull 
     }
 
     public static LayerDefinition createCatBodyLayer() {
-        ClientCatModel.createBodyMesh(CubeDeformation.NONE);
         return LayerDefinition.create(new MeshDefinition(), 64, 32);
     }
 

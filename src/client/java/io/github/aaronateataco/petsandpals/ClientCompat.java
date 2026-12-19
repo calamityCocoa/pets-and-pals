@@ -154,9 +154,29 @@ public final class ClientCompat {
         //? if >=26.4 {
         /*net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
                 graphics, x0, y0, x1, y1, (float) scale, yOffset, entity);
-        *///?} else {
+        *///?} else if >=26.1 {
         net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(
                 graphics, x0, y0, x1, y1, scale, yOffset, mouseX, mouseY, entity);
-        //?}
+        //?} else {
+        /*net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(
+                graphics, x0, y0, x1, y1, scale, yOffset, mouseX, mouseY, entity);
+        *///?}
+    }
+
+    /** The golden dandelion item arrived in 26.1; older versions show a plain dandelion. */
+    public static final net.minecraft.world.item.Item GOLDEN_DANDELION =
+            //? if >=26.1 {
+            net.minecraft.world.item.Items.GOLDEN_DANDELION;
+            //?} else {
+            /*net.minecraft.world.item.Items.DANDELION;
+            *///?}
+
+    /** Shows a chat line to the player. Before 26.1 LocalPlayer had no sendSystemMessage. */
+    public static void tell(net.minecraft.world.entity.player.Player player, net.minecraft.network.chat.Component message) {
+        //? if >=26.1 {
+        player.sendSystemMessage(message);
+        //?} else {
+        /*player.displayClientMessage(message, false);
+        *///?}
     }
 }

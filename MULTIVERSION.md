@@ -9,7 +9,7 @@ every supported Minecraft version.
 | 26.3 | builds |
 | 26.2 | builds (the version the source is written against) |
 | 26.1.2 (26.1.x) | builds; the sulfur cube pet shows as a small slime |
-| 1.21.11 | being ported (CI reports it but it doesn't fail the build) |
+| 1.21.11 | builds; sulfur cube shows as a small slime, golden dandelion as a dandelion |
 
 ## Layout
 - `settings.gradle.kts` lists the versions; `stonecutter.gradle.kts` holds the active one.
@@ -30,6 +30,11 @@ Mark it with Stonecutter comments. The active version (26.2) is the one left unc
 poseStack.mulPose(rotation);
 //?}
 ```
+
+Classes and methods that 26.1 renamed (GuiGraphicsExtractor, the Adult*Model split, Fabric's
+ModelLayerRegistry/ClientCommands/KeyMappingHelper, ...) are rewritten to their old names for
+versions before 26.1 by Stonecutter regex replacements at the top of `build.gradle`; add new
+renames there.
 
 Prefer putting differences in the shim classes rather than at every call site:
 `ClientCompat` (screens, rendering, commands, GUI), `SoundCompat` (mob sounds) and `PetMath`.

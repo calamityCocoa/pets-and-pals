@@ -12,6 +12,31 @@ apply plugin: obfuscated ? 'fabric-loom' : 'net.fabricmc.fabric-loom'
 def modImpl = obfuscated ? 'modImplementation' : 'implementation'
 def javaVersion = (project.java_version as String).toInteger()
 
+// Names that 26.1 changed. The source uses the new names; older versions get them
+// rewritten back by Stonecutter (only there, so 26.x sources are never touched).
+if (stonecutter.eval(mc, "<26.1")) {
+    def renames = [
+        /\bGuiGraphicsExtractor\b/                    : 'GuiGraphics',
+        /\bgraphics\.text\(/                          : 'graphics.drawString(',
+        /\bgraphics\.item\(/                          : 'graphics.renderItem(',
+        /\bgraphics\.outline\(/                       : 'graphics.renderOutline(',
+        /\bgraphics\.entity\(/                        : 'graphics.submitEntityRenderState(',
+        /\bModelLayerRegistry\b/                      : 'EntityModelLayerRegistry',
+        /\bClientCommands\b/                          : 'ClientCommandManager',
+        /\bkeymapping\.v1\b/                          : 'keybinding.v1',
+        /\bKeyMappingHelper\b/                        : 'KeyBindingHelper',
+        /\bregisterKeyMapping\b/                      : 'registerKeyBinding',
+        /\brenderer\.state\.level\./                  : 'renderer.state.',
+        /\bAdult(Wolf|Cat|Fox|Rabbit|Chicken|Piglin|Turtle|Strider|Camel|Bee|Axolotl|Armadillo)Model\b/: '$1Model',
+    ]
+    renames.each { newPattern, oldText ->
+        stonecutter.replacements.regex(false) {
+            // forward (unused here) old -> new, reverse new -> old
+            replace(newPattern, oldText, newPattern, oldText)
+        }
+    }
+}
+
 version = project.mod_version
 group = project.maven_group
 

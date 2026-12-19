@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.0
+- Pets&Pals now also runs on Minecraft 1.21.11
+- On 1.21.11 the sulfur cube pet appears as a small slime, and the Menagerie's golden dandelion lock shows a plain dandelion (both arrived in 26.x)
+
 ## 0.43.1
 - Fixed: on small windows (such as 854x480 at GUI scale 2) the Menagerie's second row of pets sat on top of the page arrows and the "+ Any mob..." button. The pet stage now shrinks to make room
 - Fixed: right after pressing Summon in the Menagerie, the preview stage was empty until you closed the menu (the pet was still hidden in its spawn animation, and the menu pauses the game)

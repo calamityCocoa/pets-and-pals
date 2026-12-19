@@ -130,10 +130,13 @@ public class MobPickerScreen extends Screen {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         float partialTick = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-    *///?} else {
+    *///?} else if >=26.1 {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-    //?}
+    //?} else {
+    /*public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+    *///?}
         graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 10, 0xFFFFFFFF);
         String hint = this.filtered.size() + " mobs  ·  it walks beside you, drawn with its own mod's model";
         graphics.text(this.font, Component.literal(hint), 62, this.height - 22, 0xFFAAAAAA);

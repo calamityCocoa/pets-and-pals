@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.compat;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.PetsInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -62,7 +63,7 @@ public final class ModCompat {
             ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
                 if (warnedAboutPetsMod || client.player == null) return;
                 warnedAboutPetsMod = true;
-                client.player.sendSystemMessage(Component.literal(
+                ClientCompat.tell(client.player, Component.literal(
                         "§b[Pets&Pals] §ePets Mod is installed too, so you may see two pets. "
                                 + "Pets&Pals' commands are under §l/pals§r§e (try /pals help), "
                                 + "or turn one pet off with /pals pet off."));

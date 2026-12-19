@@ -137,9 +137,9 @@ public class PetsConfigScreen implements ModMenuApi {
                                                         } catch (IllegalArgumentException e) {
                                                             assert Minecraft.getInstance().player != null;
                                                             if (!hasPrintedMessage) {
-                                                                Minecraft.getInstance().player.sendSystemMessage(Component.literal("§b[Pets&Pals] §cWe ran into an error and couldn't generate your config screen. Please report this stacktrace on my GitHub§r: " + e.getMessage() + ". §cThis is usually caused by tampering with the config JSON or a logic error in the code. §aIn the" +
+                                                                ClientCompat.tell(Minecraft.getInstance().player, Component.literal("§b[Pets&Pals] §cWe ran into an error and couldn't generate your config screen. Please report this stacktrace on my GitHub§r: " + e.getMessage() + ". §cThis is usually caused by tampering with the config JSON or a logic error in the code. §aIn the" +
                                                                         " meantime, try using the /pet commands."));
-                                                                Minecraft.getInstance().player.sendSystemMessage(Component.literal("§aRecommended course of action: run /petspecies and choose a valid option from the suggestions."));
+                                                                ClientCompat.tell(Minecraft.getInstance().player, Component.literal("§aRecommended course of action: run /petspecies and choose a valid option from the suggestions."));
                                                                 hasPrintedMessage = true;
                                                             }
                                                             e.printStackTrace();
@@ -388,9 +388,9 @@ public class PetsConfigScreen implements ModMenuApi {
                                                 } catch (IllegalArgumentException e) {
                                                     assert Minecraft.getInstance().player != null;
                                                     if (!hasPrintedMessage) {
-                                                        Minecraft.getInstance().player.sendSystemMessage(Component.literal("§b[Pets&Pals] §cWe ran into an error and couldn't generate your config screen. Please report this stacktrace on my GitHub§r: " + e.getMessage() + ". §cThis is usually caused by tampering with the config JSON or a logic error in the code. §aIn the" +
+                                                        ClientCompat.tell(Minecraft.getInstance().player, Component.literal("§b[Pets&Pals] §cWe ran into an error and couldn't generate your config screen. Please report this stacktrace on my GitHub§r: " + e.getMessage() + ". §cThis is usually caused by tampering with the config JSON or a logic error in the code. §aIn the" +
                                                                 " meantime, try using the /pet commands."));
-                                                        Minecraft.getInstance().player.sendSystemMessage(Component.literal("§aRecommended course of action: run /petskin and choose a valid option from the suggestions."));
+                                                        ClientCompat.tell(Minecraft.getInstance().player, Component.literal("§aRecommended course of action: run /petskin and choose a valid option from the suggestions."));
                                                         hasPrintedMessage = true;
                                                     }
                                                     e.printStackTrace();

@@ -23,7 +23,6 @@ public class ClientRabbitRenderer extends PetRenderer<@NotNull ClientRabbit, @No
     }
 
     public static LayerDefinition createBaseRabbitLayer() {
-        ClientRabbitModel.createBodyLayer();
         return LayerDefinition.create(new MeshDefinition(), 64, 32);
     }
 
@@ -59,6 +58,8 @@ public class ClientRabbitRenderer extends PetRenderer<@NotNull ClientRabbit, @No
     @Override
     public void extractRenderState(ClientRabbit rabbit, RabbitRenderState state, float f) {
         super.extractRenderState(rabbit, state, f);
+        //? if >=26.1 {
         state.hopAnimationState.start(0);
+        //?}
     }
 }

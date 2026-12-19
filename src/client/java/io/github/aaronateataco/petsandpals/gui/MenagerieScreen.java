@@ -832,10 +832,13 @@ public class MenagerieScreen extends Screen {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         float partialTick = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-    *///?} else {
+    *///?} else if >=26.1 {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-    //?}
+    //?} else {
+    /*public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+    *///?}
         graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 10, 0xFFFFFFFF);
         if (this.naming) {
             this.renderNamingPage(graphics, mouseX, mouseY);
@@ -977,7 +980,7 @@ public class MenagerieScreen extends Screen {
             graphics.item(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NAME_TAG),
                     this.tagDrawX(), this.tagDrawY());
             if (CONFIG.isBaby && !CONFIG.babyLocked) {
-                graphics.item(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_DANDELION),
+                graphics.item(new net.minecraft.world.item.ItemStack(io.github.aaronateataco.petsandpals.ClientCompat.GOLDEN_DANDELION),
                         this.dandelionDrawX(), this.dandelionDrawY());
             }
         }
