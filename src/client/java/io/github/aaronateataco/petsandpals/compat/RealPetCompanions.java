@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.compat;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import io.github.aaronateataco.petsandpals.Central;
 import io.github.aaronateataco.petsandpals.PetsConfig;
@@ -9,7 +10,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -154,7 +154,7 @@ public final class RealPetCompanions {
     public static void registerCommand() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> PalsCommands.register(dispatcher, "companions",
                 ClientCommands.literal("petcompanions").then(ClientCommands.argument("mode", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[]{"greet", "stepaside"}, builder))
+                        .suggests((context, builder) -> ClientCompat.suggest(new String[]{"greet", "stepaside"}, builder))
                         .executes(context -> {
                             String mode = StringArgumentType.getString(context, "mode");
                             if (!mode.equals("greet") && !mode.equals("stepaside")) {

@@ -358,7 +358,7 @@ public class MenagerieScreen extends Screen {
         this.nameBox = new EditBox(this.font, this.tagRestX + 26, tabY, Math.min(160, leftWidth - 100), 18,
                 Component.literal("Name"));
         this.nameBox.setMaxLength(32);
-        this.nameBox.visible = false;
+        ClientCompat.setVisible(this.nameBox, false);
         this.addRenderableWidget(this.nameBox);
         // parked below the dandelion row so it never sits under the dandelion icon -
         // the old fixed offset (tabY + 28) landed right in the middle of where the
@@ -367,7 +367,7 @@ public class MenagerieScreen extends Screen {
         // doesn't jump around if the age toggle changes without reopening this page.
         this.namingCancelButton = Button.builder(Component.literal("Cancel"), b -> this.exitNaming())
                 .bounds(this.tagRestX, tabY + 80, 106, 20).build();
-        this.namingCancelButton.visible = false;
+        ClientCompat.setVisible(this.namingCancelButton, false);
         this.addRenderableWidget(this.namingCancelButton);
 
         this.applyFilter();
@@ -400,13 +400,13 @@ public class MenagerieScreen extends Screen {
 
     private void applyNamingVisibility() {
         for (net.minecraft.client.gui.components.AbstractWidget w : this.catalogWidgets) {
-            w.visible = !this.naming;
+            ClientCompat.setVisible(w, !this.naming);
         }
         for (Button w : this.gridWidgets) {
-            w.visible = !this.naming;
+            ClientCompat.setVisible(w, !this.naming);
         }
-        this.nameBox.visible = this.naming;
-        this.namingCancelButton.visible = this.naming;
+        ClientCompat.setVisible(this.nameBox, this.naming);
+        ClientCompat.setVisible(this.namingCancelButton, this.naming);
     }
 
     // --- drag-the-nametag-onto-the-pet interaction ---

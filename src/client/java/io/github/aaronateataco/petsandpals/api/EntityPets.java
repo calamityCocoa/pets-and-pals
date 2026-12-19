@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.api;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.compat.PalsCommands;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import io.github.aaronateataco.petsandpals.Central;
@@ -10,7 +11,6 @@ import me.shedaniel.autoconfig.AutoConfig;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -100,7 +100,7 @@ public final class EntityPets {
     public static void registerCommand() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> PalsCommands.register(dispatcher, "entity",
                 ClientCommands.literal("petentity").then(ClientCommands.argument("mob", StringArgumentType.greedyString())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(candidateIds(), builder))
+                        .suggests((context, builder) -> ClientCompat.suggest(candidateIds(), builder))
                         .executes(context -> {
                             String id = io.github.aaronateataco.petsandpals.PetIds.normalizeEntityId(
                                     StringArgumentType.getString(context, "mob"));

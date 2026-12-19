@@ -100,4 +100,50 @@ public final class ClientCompat {
             case BLACK -> 0xFF1D1D21;
         };
     }
+
+    /**
+     * Brigadier suggestions for a fixed list, matching vanilla's rules (prefix of the
+     * whole word or of any part after '_', '.', '/' or ' '). Kept here because
+     * SharedSuggestionProvider moved in 26.4.
+     */
+    public static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(
+            Iterable<String> candidates, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        String input = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
+        for (String candidate : candidates) {
+            if (matchesSubStr(input, candidate.toLowerCase(java.util.Locale.ROOT))) builder.suggest(candidate);
+        }
+        return builder.buildFuture();
+    }
+
+    public static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(
+            String[] candidates, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        return suggest(java.util.Arrays.asList(candidates), builder);
+    }
+
+    public static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(
+            java.util.stream.Stream<String> candidates, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        return suggest(candidates::iterator, builder);
+    }
+
+    static boolean matchesSubStr(String input, String candidate) {
+        for (int i = 0; !candidate.startsWith(input, i); i++) {
+            int next = -1;
+            for (char c : new char[]{'_', '.', '/', ' '}) {
+                int at = candidate.indexOf(c, i);
+                if (at >= 0 && (next < 0 || at < next)) next = at;
+            }
+            if (next < 0) return false;
+            i = next;
+        }
+        return true;
+    }
+
+    /** AbstractWidget.visible became private (isVisible/setVisible) in 26.4. */
+    public static void setVisible(net.minecraft.client.gui.components.AbstractWidget widget, boolean visible) {
+        //? if >=26.4 {
+        /*widget.setVisible(visible);
+        *///?} else {
+        widget.visible = visible;
+        //?}
+    }
 }

@@ -35,11 +35,8 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.client.renderer.Panorama;
 import net.minecraft.client.renderer.state.gui.PanoramaRenderState;
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -76,8 +73,8 @@ public class Central implements ClientModInitializer {
     public static final List<String> WOLF_SKINS = List.of("pale", "ashen", "black", "chestnut", "rusty", "snowy", "spotted", "striped", "woods");
     public static final List<String> PETS_LIST = new ArrayList<>();
     public static final SuggestionProvider<FabricClientCommandSource> PETS = (context, builder) ->
-            SharedSuggestionProvider.suggest(PETS_LIST, builder);
-    private static final SuggestionProvider<SharedSuggestionProvider> ON_OFF = (context, builder) -> SharedSuggestionProvider.suggest(new String[]{"off", "on"}, builder);
+            ClientCompat.suggest(PETS_LIST, builder);
+    private static final SuggestionProvider<FabricClientCommandSource> ON_OFF = (context, builder) -> ClientCompat.suggest(new String[]{"off", "on"}, builder);
     private static final List<String> DUCK_SKINS = List.of("mallard", "pekin", "rubber", "bronze");
     private static final List<String> CAT_SKINS = List.of("black", "tuxedo", "british shorthair", "calico", "jellie", "ocelot", "persian", "ragdoll", "red", "siamese", "tabby", "white");
     private static final List<String> AXOLOTL_SKINS = List.of("pink", "brown", "gold", "cyan", "blue");
@@ -799,8 +796,9 @@ public class Central implements ClientModInitializer {
     public void createPetSkinCommand() {
         if (Minecraft.getInstance().getConnection() != null) {
             ClientPacketListener connection = Minecraft.getInstance().getConnection();
-            RootCommandNode<ClientSuggestionProvider> commandRoot = connection.getCommands().getRoot();
-            commandRoot.getExamples().clear();
+            //? if <26.4 {
+            connection.getCommands().getRoot().getExamples().clear();
+            //?}
         }
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher2, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher2, "skin", ClientCommands.literal("petskin").then(ClientCommands.argument("skin", StringArgumentType.greedyString())
@@ -2108,7 +2106,7 @@ public class Central implements ClientModInitializer {
      * Creates the command that allows the user to toggle their pet on and off.
      */
     void createToggleCommand() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "pet", ClientCommands.literal("pet").then(ClientCommands.argument("preference", StringArgumentType.string()).suggests(SuggestionProviders.cast(ON_OFF)).executes((context) -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> io.github.aaronateataco.petsandpals.compat.PalsCommands.register(dispatcher, "pet", ClientCommands.literal("pet").then(ClientCommands.argument("preference", StringArgumentType.string()).suggests(ON_OFF).executes((context) -> {
             String preference = StringArgumentType.getString(context, "preference");
             if (Objects.equals(preference, "off")) {
                 CONFIG.petOn = false;

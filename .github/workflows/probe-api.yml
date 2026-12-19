@@ -16,18 +16,16 @@ jobs:
           get() { url=$(echo "$M" | jq -r --arg v "$1" '.versions[]|select(.id==$v)|.url'); curl -s -o "$1.jar" "$(curl -s "$url" | jq -r '.downloads.client.url')"; unzip -Z1 "$1.jar" | grep '\.class$' | sed 's/\.class$//' > "$1.txt"; }
           scan() { grep -E '^(net/minecraft|com/mojang)/' $1.txt | grep -v '\$.*\$' | split -l 800 - part_$1_; for f in part_$1_*; do javap -cp $1.jar -public $(tr '/' '.' < $f) 2>/dev/null; done > $1.out; }
           s() { echo "-- [$1] $2"; awk -v p="$2" '/^(public |final |abstract |sealed |non-sealed )*(class|interface|enum|record) /{c=$3; if(c=="class"||c=="interface"||c=="enum"||c=="record")c=$4} $0 ~ p {print c " :: " $0}' $1.out | cut -c1-330 | head -${3:-10}; }
-          for v in 26.3 26.4.1; do get $v; scan $v; done
+          for v in 26.4.1; do get $v; scan $v; done
           g() { echo "-- [$1] $2"; grep -E "^(public |final |abstract |sealed )*(class|interface|enum|record) |$2" $1.out | grep -B1 -E "$2" | grep -v '^--$' | cut -c1-300 | head -${3:-16}; }
-          for v in 26.3 26.4.1; do
-            g $v 'openUri|openLink|browse[(]|ConfirmLinkScreen[(]|confirmLink'
-            g $v ' swing[(]'
-            g $v 'SwingAnimation[(]|static .*SwingAnimation |SwingAnimation[$]'
-          done
-          g 26.4.1 'Diffuse|diffuse|getTextureColor|textureColor' 20
-          g 26.4.1 'createBodyLayer[(]net.minecraft.client.model.geom.builders.CubeDeformation' 20
-          g 26.4.1 'extractEntityInInventory|class net.minecraft.client.gui.screens.inventory.InventoryScreen' 10
+          v=26.4.1
+          awk '/class net.minecraft.client.gui.GuiGraphicsExtractor /,/^}/' $v.out | grep -iE 'mouse|cursor' | cut -c1-250
+          awk '/class net.minecraft.client.MouseHandler /,/^}/' $v.out | cut -c1-250
+          awk '/class net.minecraft.client.gui.screens.Screen /,/^}/' $v.out | grep -iE 'mouse|extract' | cut -c1-250
+          awk '/class net.minecraft.client.model.monster.zombie.(DrownedModel|ZombieModel)/,/^}/' $v.out | cut -c1-250
+          awk '/class net.minecraft.client.gui.screens.social.EntityPortraitWidget /,/^}/' $v.out | cut -c1-250
           echo "== fabric api 26.4.1"
           curl -s -o fapi.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.0+26.4.1/fabric-api-0.170.0+26.4.1.jar
           mkdir fa; cd fa; unzip -q ../fapi.jar 'META-INF/jars/*'
           mkdir x; for j in META-INF/jars/fabric-command-api-v2*.jar; do unzip -q -o $j -d x; done
-          javap -cp x -public net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource net.fabricmc.fabric.api.client.command.v2.ClientCommands | cut -c1-250
+          true

@@ -20,8 +20,12 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
+      - name: setup gradle (caches dependencies between runs)
+        uses: gradle/actions/setup-gradle@v4
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: resolve plugins (retries flaky plugin-portal lookups)
+        run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
       - name: build
         run: ./gradlew ":${{ matrix.mc }}:build" --stacktrace
       - name: capture build artifacts
