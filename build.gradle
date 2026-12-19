@@ -147,6 +147,11 @@ afterEvaluate {
         sourceSets.main.resources.srcDirs(sourceSets.client.resources.srcDirs)
         sourceSets.client.java.srcDirs = []
         sourceSets.client.resources.srcDirs = []
+        // main now reads the client sources Stonecutter generates, so generate them first
+        def genClient = tasks.findByName('stonecutterGenerateClient')
+        if (genClient != null) {
+            tasks.matching { it.name in ['compileJava', 'processResources', 'sourcesJar', 'javadoc'] }.configureEach { dependsOn genClient }
+        }
     }
     sourceSets.named(mergedSources ? "main" : "client") {
         java {
@@ -313,7 +318,6 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.release = javaVersion
-    it.options.compilerArgs += ["-Xmaxerrs", "2000"]
     it.options.compilerArgs += ["-Xmaxerrs", "1000"]
 }
 
