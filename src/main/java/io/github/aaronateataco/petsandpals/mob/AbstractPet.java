@@ -603,9 +603,13 @@ public abstract class AbstractPet extends TamableAnimal {
     @Override
     public void knockback(double strength, double x, double z, net.minecraft.world.damagesource.DamageSource source, float power, boolean flag) {
     }
-    //?} else {
+    //?} else if >=1.17 {
     /*@Override
     public void knockback(double strength, double x, double z) {
+    }
+    *///?} else {
+    /*@Override
+    public void knockback(float strength, double x, double z) {
     }
     *///?}
 
