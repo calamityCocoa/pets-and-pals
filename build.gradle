@@ -315,6 +315,10 @@ processResources {
         if (!project.hasProperty('yacl_version')) {
             filter { it.contains('"yet_another_config_lib_v3"') ? null : it }
         }
+        // before 1.18 Fabric API's mod id was "fabric" and Cloth Config 5's "cloth-config2"
+        if (stonecutter.eval(mc, "<1.18")) {
+            filter { it.replace('"fabric-api":', '"fabric":').replace('"cloth-config":', '"cloth-config2":') }
+        }
     }
     if (obfuscated) {
         // same per-line rewrite as the copy Loom reads (a null drops the line)
