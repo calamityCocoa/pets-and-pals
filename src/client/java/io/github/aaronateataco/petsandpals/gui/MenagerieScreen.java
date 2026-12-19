@@ -886,9 +886,18 @@ public class MenagerieScreen extends Screen {
             float tallest = Math.max(player.getBbHeight(), pet.getBbHeight());
             int scale = Math.max(10, (int) ((this.previewH - 16) / tallest));
             int petPane = boxLeft + (int) (this.previewW * 0.62);
-            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
-                    boxLeft, boxTop, petPane, boxBottom,
-                    scale, 0.0625F, mouseX, mouseY, this.stageEntity(pet));
+            // the live pet hides while its spawn animation plays (and in orb form); with the
+            // game paused behind this screen, Summon would otherwise leave the stage empty
+            LivingEntity stage = this.stageEntity(pet);
+            boolean hidden = stage.isInvisible();
+            if (hidden) stage.setInvisible(false);
+            try {
+                InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
+                        boxLeft, boxTop, petPane, boxBottom,
+                        scale, 0.0625F, mouseX, mouseY, stage);
+            } finally {
+                if (hidden) stage.setInvisible(true);
+            }
             InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
                     petPane + 4, boxTop, boxRight, boxBottom,
                     scale, 0.0625F, mouseX, mouseY, player);

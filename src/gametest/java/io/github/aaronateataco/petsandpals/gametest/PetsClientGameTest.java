@@ -75,7 +75,8 @@ public class PetsClientGameTest implements FabricClientGameTest {
                     Central.summonPet();
                 });
                 context.waitFor(client -> pet() != null, 100);
-                context.waitTicks(10);
+                // straight after Summon: the pet is still hidden in its spawn animation, and the
+                // Menagerie (which pauses the game) must show it anyway
                 context.runOnClient(client -> {
                     Entity pet = pet();
                     System.out.println("[pets-and-pals-gametest] " + species + ": " + pet.getClass().getName()

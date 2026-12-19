@@ -3,7 +3,7 @@ import com.vanniktech.maven.publish.SonatypeHost
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
-    id "com.modrinth.minotaur" version "2.+"
+    id "com.modrinth.minotaur" version "2.8.7" // pinned: "2.+" made CI look the plugin up every run, and that lookup fails now and then
     id "com.vanniktech.maven.publish" version "0.28.0"
     id 'signing'
 }
