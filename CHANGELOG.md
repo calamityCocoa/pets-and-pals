@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.48.2
+- The Menagerie no longer crashes on an addon pet with an empty name
+
 ## 0.48.1
 - The Menagerie's "any mob" slot is now a green slot with a bold plus and an "Any mob..." label beside it
 - The Menagerie's tabs, filters, arrows and grid click on 26.4 too
