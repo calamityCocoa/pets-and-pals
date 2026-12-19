@@ -28,7 +28,10 @@ public class PetsClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
-            singleplayer.getClientLevel().waitForChunksRender();
+            // wait for the world and player, plus a moment for chunks to draw (the chunk-render
+            // wait helper was renamed between Fabric API versions, so plain ticks keep this portable)
+            context.waitFor(client -> client.level != null && client.player != null, 600);
+            context.waitTicks(60);
 
             // a fox, switched on: one of the four pets public builds offer
             context.runOnClient(client -> {
