@@ -15,8 +15,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+//? if >=1.21.11 {
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+//?}
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -191,6 +193,7 @@ public class PetOrb extends Entity {
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
     }
 
+    //? if >=1.21.11 {
     @Override
     protected void readAdditionalSaveData(@NotNull ValueInput input) {
     }
@@ -203,4 +206,18 @@ public class PetOrb extends Entity {
     public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource source, float amount) {
         return false;
     }
+    //?} else {
+    /*@Override
+    protected void readAdditionalSaveData(net.minecraft.nbt.@NotNull CompoundTag tag) {
+    }
+
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.nbt.@NotNull CompoundTag tag) {
+    }
+
+    @Override
+    public boolean hurt(@NotNull DamageSource source, float amount) {
+        return false;
+    }
+    *///?}
 }

@@ -37,6 +37,53 @@ if (stonecutter.eval(mc, "<26.1")) {
     }
 }
 
+// Older names, newest first. Each block only runs on the versions that need it.
+def olderRenames = [:]
+if (stonecutter.eval(mc, "<1.21.11")) {
+    // 1.21.11 renamed ResourceLocation to Identifier.
+    olderRenames[/\bIdentifier\b/] = 'ResourceLocation'
+    olderRenames[/\bnet\.minecraft\.util\.Util\b/] = 'net.minecraft.Util'
+    olderRenames[/\.getPlainTextName\(\)/] = '.getName().getString()'
+}
+if (stonecutter.eval(mc, "<1.21.2")) {
+    // EntityType.Builder.build took the id string before 1.21.2.
+    olderRenames[/\.build\((\w+_KEY)\)/] = '.build($1.location().toString())'
+    olderRenames[/\bEntitySpawnReason\b/] = 'MobSpawnType'
+    olderRenames[/\.create\(([\w.()]+), (?:net\.minecraft\.world\.entity\.)?(?:EntitySpawnReason|MobSpawnType)\.LOAD\)/] = '.create($1)'
+    olderRenames[/\.noCollision\(\)/] = '.noCollission()'
+    olderRenames[/\bcanBeCollidedWith\(@[\w.]*NotNull net\.minecraft\.world\.entity\.Entity entity\)/] = 'canBeCollidedWith()'
+    olderRenames[/\bAnimal\.createAnimalAttributes\(\)/] = 'Animal.createMobAttributes()'
+    olderRenames[/\bvehicle\.boat\.AbstractBoat\b/] = 'vehicle.Boat'
+    olderRenames[/\bAbstractBoat\b/] = 'Boat'
+}
+if (stonecutter.eval(mc, "<1.21.5")) {
+    olderRenames[/\bsnapTo\(/] = 'moveTo('
+}
+if (stonecutter.eval(mc, "<1.21")) {
+    // ResourceLocation had public constructors instead of factory methods before 1.21.
+    olderRenames[/(?:\bnet\.minecraft\.resources\.)?\b(?:Identifier|ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\(/] = 'new net.minecraft.resources.ResourceLocation('
+}
+olderRenames.each { newPattern, oldText ->
+    stonecutter.replacements.regex(false) { replace(newPattern, oldText, newPattern, oldText) }
+}
+
+// Before render states (1.21.2) the hand-written pet renderers can't compile; those versions
+// draw each pet as its real vanilla mob instead (rendering/legacy). Newer ones skip legacy.
+def renderingDir = 'io/github/aaronateataco/petsandpals/rendering/'
+afterEvaluate {
+    sourceSets.named("client") {
+        java {
+            if (stonecutter.eval(mc, "<1.21.2")) {
+                exclude renderingDir + 'vanilla/**', renderingDir + 'custom/**',
+                        renderingDir + 'PetRenderer.java', renderingDir + 'PetOrbRenderer.java',
+                        renderingDir + 'PetRaftRenderer.java', renderingDir + 'PetRenderers.java'
+            } else {
+                exclude renderingDir + 'legacy/**'
+            }
+        }
+    }
+}
+
 version = project.mod_version
 group = project.maven_group
 
@@ -59,10 +106,18 @@ repositories {
 // On obfuscated versions the same names are Mojang's "named" namespace.
 def accessWidenerSource = rootProject.file("src/main/resources/pets-and-pals.accesswidener")
 def accessWidenerFile = accessWidenerSource
+// Per-line rewrite for this version: older names, and entries for classes it doesn't have
+// (null drops the line).
+def adaptAccessWidenerLine = { String line ->
+    if (obfuscated) line = line.replace("accessWidener v2 official", "accessWidener v2 named")
+    if (stonecutter.eval(mc, "<1.21.2") && (line.contains("/renderer/entity/state/") || line.contains("/client/model/"))) return null
+    if (stonecutter.eval(mc, "<1.21.11")) line = line.replace("net/minecraft/resources/Identifier", "net/minecraft/resources/ResourceLocation")
+    return line
+}
 if (obfuscated) {
     accessWidenerFile = file("build/generated/pets-and-pals.accesswidener")
     accessWidenerFile.parentFile.mkdirs()
-    accessWidenerFile.text = accessWidenerSource.text.replaceFirst(/accessWidener v2 official/, "accessWidener v2 named")
+    accessWidenerFile.text = accessWidenerSource.readLines().collect(adaptAccessWidenerLine).findAll { it != null }.join("\n") + "\n"
 }
 
 loom {
@@ -83,7 +138,7 @@ loom {
 // PetsClientGameTest). CI runs them headless with `xvfb-run ./gradlew :26.2:runClientGameTest`.
 // Only on 26.2, the version the source is written against.
 // Must come after loom {}, or splitEnvironmentSourceSets() fails with "value is final".
-def gameTests = true // client game tests run on every version
+def gameTests = stonecutter.eval(mc, ">=1.21.11") // Fabric client game tests exist from 1.21.4
 if (gameTests) {
     fabricApi {
         configureTests {
@@ -101,7 +156,11 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) mappings loom.officialMojangMappings()
     "$modImpl" "net.fabricmc:fabric-loader:${project.loader_version}"
-    "$modImpl" "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}"
+    // Minecraft only ships JSpecify from 1.21.x; older versions need it for @Nullable.
+    compileOnly "org.jspecify:jspecify:1.0.0"
+    // not transitive: its POM drags in dozens of Minecraft libraries the game already has,
+    // and every extra lookup risks Maven Central rate limits (HTTP 429) on CI
+    "$modImpl"("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}") { transitive = false }
     "$modImpl" "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     "$modImpl" "com.terraformersmc:modmenu:${project.modmenu_version}"
     "$modImpl" "dev.isxander:yet-another-config-lib:${project.yacl_version}"
@@ -117,6 +176,11 @@ sourceSets.matching { it.name == 'gametest' }.configureEach {
     runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output
 }
 // GitHub's runners trip the client game test network synchronizer; Fabric's docs suggest this flag
+// `-PsmokeTest`: the client logs PETS_SMOKE_OK at the title screen and quits (CI start-up check).
+if (project.hasProperty("smokeTest")) {
+    loom.runs.matching { it.name == 'client' }.configureEach { vmArg "-Dpetsandpals.smokeTest=true" }
+}
+
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
     vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
 }
@@ -148,8 +212,9 @@ processResources {
                "java_version": inputs.properties.java_version
     }
     if (obfuscated) {
+        // same per-line rewrite as the copy Loom reads (a null drops the line)
         filesMatching("pets-and-pals.accesswidener") {
-            filter { it.replace("accessWidener v2 official", "accessWidener v2 named") }
+            filter { adaptAccessWidenerLine(it) }
         }
     }
 }

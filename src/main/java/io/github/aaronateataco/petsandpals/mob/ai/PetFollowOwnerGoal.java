@@ -29,7 +29,12 @@ public class PetFollowOwnerGoal extends Goal {
 
     private static final double MAX_CATCH_UP_BOOST = 1.75;
     // transient speed modifier used while pacing a sprinting owner
+    //? if >=1.21.11 {
     private static final Identifier ALONGSIDE_SPEED_ID = Identifier.fromNamespaceAndPath("pets-and-pals", "run_alongside_boost");
+    //?} else {
+    /*// attribute modifiers were keyed by UUID before 1.21
+    private static final java.util.UUID ALONGSIDE_SPEED_ID = java.util.UUID.nameUUIDFromBytes("pets-and-pals:run_alongside_boost".getBytes());
+    *///?}
     private static final double MAX_ALONGSIDE_BOOST = 3.0;
 
     private final AbstractPet pet;
@@ -497,8 +502,13 @@ public class PetFollowOwnerGoal extends Goal {
         double lag = Math.sqrt(dx * dx + dz * dz);
         double target = PetMath.clamp(0.35 + lag * 0.32, 0.35, MAX_ALONGSIDE_BOOST - 1.0);
         this.smoothedBoost = Mth.lerp(0.2, this.smoothedBoost, target);
+        //? if >=1.21.11 {
         AttributeModifier modifier = new AttributeModifier(
                 ALONGSIDE_SPEED_ID, this.smoothedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        //?} else {
+        /*AttributeModifier modifier = new AttributeModifier(
+                ALONGSIDE_SPEED_ID, "run_alongside_boost", this.smoothedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        *///?}
         this.applyAlongsideBoost(Attributes.MOVEMENT_SPEED, modifier);
         this.applyAlongsideBoost(Attributes.FLYING_SPEED, modifier);
     }
@@ -513,7 +523,11 @@ public class PetFollowOwnerGoal extends Goal {
     private void clearAlongsideBoost() {
         for (Holder<Attribute> attribute : java.util.List.of(Attributes.MOVEMENT_SPEED, Attributes.FLYING_SPEED)) {
             AttributeInstance instance = this.pet.getAttribute(attribute);
+            //? if >=1.21.11 {
             if (instance != null && instance.hasModifier(ALONGSIDE_SPEED_ID)) {
+            //?} else {
+            /*if (instance != null && instance.getModifier(ALONGSIDE_SPEED_ID) != null) {
+            *///?}
                 instance.removeModifier(ALONGSIDE_SPEED_ID);
             }
         }

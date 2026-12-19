@@ -8,8 +8,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
+        mc: ['1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
     name: build (${{ matrix.mc }})
+    continue-on-error: ${{ matrix.mc == '1.20.6' }} # being ported
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
@@ -37,6 +38,36 @@ jobs:
 
   # Opens a real Minecraft 26.2 client (headless) and runs the in-game tests in src/gametest.
   # Screenshots of each step are kept as the "game-test-screenshots" artifact and printed to the log.
+  # Versions too old for Fabric's client game tests: start the real client headless and
+  # check it reaches the title screen with the mod loaded.
+  startup_test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['1.20.6']
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: setup jdk
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: setup gradle (caches dependencies between runs)
+        uses: gradle/actions/setup-gradle@v4
+      - name: install a software renderer and virtual display
+        run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libgl1-mesa-dri mesa-vulkan-drivers xvfb
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: resolve plugins (retries flaky plugin-portal lookups)
+        run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
+      - name: start the game
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 ./gradlew ":${{ matrix.mc }}:runClient" -PsmokeTest --stacktrace | tee run.log
+          grep -q "PETS_SMOKE_OK" run.log
+
   client_game_test:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

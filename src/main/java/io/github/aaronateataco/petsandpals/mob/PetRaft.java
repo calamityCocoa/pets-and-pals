@@ -16,13 +16,19 @@ import org.jetbrains.annotations.NotNull;
  * Purely visual (renders the pet_raft block, no collision); the pet stands on deck and
  * hops off when the owner leaves the boat.
  */
+//? if >=1.21.11 {
 public class PetRaft extends FallingBlockEntity implements net.minecraft.world.entity.Leashable {
+//?} else {
+/*public class PetRaft extends FallingBlockEntity {
+*///?}
 
     private AbstractPet pet;
     private boolean ferry = false;
     private Vec3 velocity = Vec3.ZERO;
     private float scale = 1.0F;
+    //? if >=1.21.11 {
     private net.minecraft.world.entity.Leashable.LeashData leashData;
+    //?}
     private int idleTimer = 40;
     private int idleAction = 0; // 0 stand, 1 sit, 2 look left, 3 look right
 
@@ -50,10 +56,12 @@ public class PetRaft extends FallingBlockEntity implements net.minecraft.world.e
     // FallingBlockEntity's normal ~1-block hitbox, nowhere near the raft's actual thin
     // deck. That's the rope floating up over the raft instead of meeting it at hull
     // level. Anchor it right at the deck surface instead.
+    //? if >=1.21.11 {
     @Override
     public @NotNull Vec3 getLeashOffset() {
         return new Vec3(0.0, 0.1, 0.0);
     }
+    //?}
 
     public static PetRaft create(Level level, AbstractPet pet, AbstractBoat boat) {
         PetRaft raft = new PetRaft(PetsInitializer.PET_RAFT, level);
@@ -64,7 +72,9 @@ public class PetRaft extends FallingBlockEntity implements net.minecraft.world.e
         raft.scale = scaleFor(pet);
         Vec3 side = sideAnchor(boat);
         raft.setPos(side.x, side.y, side.z);
+        //? if >=1.21.11 {
         raft.setLeashedTo(boat, false);
+        //?}
         return raft;
     }
 
@@ -77,6 +87,7 @@ public class PetRaft extends FallingBlockEntity implements net.minecraft.world.e
         return this.scale;
     }
 
+    //? if >=1.21.11 {
     @Override
     public net.minecraft.world.entity.Leashable.LeashData getLeashData() {
         return this.leashData;
@@ -86,6 +97,7 @@ public class PetRaft extends FallingBlockEntity implements net.minecraft.world.e
     public void setLeashData(net.minecraft.world.entity.Leashable.@NotNull LeashData leashData) {
         this.leashData = leashData;
     }
+    //?}
 
     // boat + raft are each roughly 1-1.4 blocks long; 2.8 center-to-center left a wide
     // gap of open water between their edges that read as "not connected" to the boat

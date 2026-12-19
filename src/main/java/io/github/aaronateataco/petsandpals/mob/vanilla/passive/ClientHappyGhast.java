@@ -25,6 +25,6 @@ public class ClientHappyGhast extends FlyingPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.HAPPY_GHAST_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.happyGhast();
     }
 }

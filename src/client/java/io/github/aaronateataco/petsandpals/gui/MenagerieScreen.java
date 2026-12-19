@@ -455,52 +455,82 @@ public class MenagerieScreen extends Screen {
         this.lockFlashSeconds = 0.0F;
     }
 
-    @Override
-    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        if (this.naming && event.button() == 0 && this.overTagIcon(event.x(), event.y())) {
+    /** Starts dragging the name tag or golden dandelion. True if the click was used. */
+    private boolean onPress(double x, double y, int button) {
+        if (this.naming && button == 0 && this.overTagIcon(x, y)) {
             this.draggingTag = true;
-            this.dragMouseX = event.x();
-            this.dragMouseY = event.y();
+            this.dragMouseX = x;
+            this.dragMouseY = y;
             return true;
         }
-        if (this.naming && CONFIG.isBaby && !CONFIG.babyLocked && event.button() == 0
-                && this.overDandelionIcon(event.x(), event.y())) {
+        if (this.naming && CONFIG.isBaby && !CONFIG.babyLocked && button == 0
+                && this.overDandelionIcon(x, y)) {
             this.draggingDandelion = true;
-            this.dragMouseX = event.x();
-            this.dragMouseY = event.y();
+            this.dragMouseX = x;
+            this.dragMouseY = y;
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return false;
     }
 
-    @Override
-    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
+    private boolean onDrag(double x, double y) {
         if (this.draggingTag || this.draggingDandelion) {
-            this.dragMouseX = event.x();
-            this.dragMouseY = event.y();
+            this.dragMouseX = x;
+            this.dragMouseY = y;
             return true;
         }
-        return super.mouseDragged(event, dragX, dragY);
+        return false;
     }
 
-    @Override
-    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+    private boolean onRelease(double x, double y) {
         if (this.draggingTag) {
             this.draggingTag = false;
-            if (this.overPetStage(event.x(), event.y())) {
+            if (this.overPetStage(x, y)) {
                 this.applyNameTag();
             }
             return true;
         }
         if (this.draggingDandelion) {
             this.draggingDandelion = false;
-            if (this.overPetStage(event.x(), event.y())) {
+            if (this.overPetStage(x, y)) {
                 this.applyGoldenDandelion();
             }
             return true;
         }
-        return super.mouseReleased(event);
+        return false;
     }
+
+    //? if >=1.21.9 {
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        return this.onPress(event.x(), event.y(), event.button()) || super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
+        return this.onDrag(event.x(), event.y()) || super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        return this.onRelease(event.x(), event.y()) || super.mouseReleased(event);
+    }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double x, double y, int button) {
+        return this.onPress(x, y, button) || super.mouseClicked(x, y, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dragX, double dragY) {
+        return this.onDrag(x, y) || super.mouseDragged(x, y, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        return this.onRelease(x, y) || super.mouseReleased(x, y, button);
+    }
+    *///?}
 
     /** Writes the typed name and kicks off the settling dangle animation. */
     private void applyNameTag() {
@@ -590,8 +620,7 @@ public class MenagerieScreen extends Screen {
         LivingEntity look = this.mimicLooks.get(type);
         if (look == null && !this.mimicLooks.containsKey(type)) {
             try {
-                net.minecraft.world.entity.Entity created = type.create(this.minecraft.level,
-                        net.minecraft.world.entity.EntitySpawnReason.LOAD);
+                net.minecraft.world.entity.Entity created = type.create(this.minecraft.level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
                 look = created instanceof LivingEntity living ? living : null;
             } catch (RuntimeException | LinkageError e) {
                 look = null;
@@ -871,6 +900,7 @@ public class MenagerieScreen extends Screen {
         if (raftHover) {
             var raft = this.raftPreview();
             if (raft != null && this.minecraft != null) {
+                //? if >=1.21.2 {
                 @SuppressWarnings({"rawtypes", "unchecked"})
                 net.minecraft.client.renderer.entity.EntityRenderer renderer =
                         this.minecraft.getEntityRenderDispatcher().getRenderer(raft);
@@ -887,6 +917,7 @@ public class MenagerieScreen extends Screen {
                 graphics.entity(state, this.previewH * 0.62F,
                         new org.joml.Vector3f(0.0F, 0.35F, 0.0F), pose, tilt,
                         boxLeft, boxTop, boxRight, boxBottom);
+                //?}
                 graphics.text(this.font, this.raftWoodLabel(), boxLeft + 4, boxBottom - 10, 0xFFAAAAAA);
                 this.renderOverlays(graphics, partialTick);
                 return;
@@ -1001,11 +1032,20 @@ public class MenagerieScreen extends Screen {
             float swing = (float) Math.sin(t * 14.0) * 6.0F * decay;
             int cx = this.previewX + (int) (this.previewW * 0.31);
             int ty = this.previewY + this.previewH - 4;
+            //? if >=1.21.6 {
             graphics.pose().pushMatrix();
             graphics.pose().rotateAbout((float) Math.toRadians(swing), cx, ty);
+            //?} else {
+            /*graphics.pose().pushPose();
+            graphics.pose().rotateAround(com.mojang.math.Axis.ZP.rotationDegrees(swing), cx, ty, 0.0F);
+            *///?}
             String tag = this.dangleName;
             graphics.text(this.font, Component.literal(tag), cx - this.font.width(tag) / 2, ty, 0xFFFFFF55);
+            //? if >=1.21.6 {
             graphics.pose().popMatrix();
+            //?} else {
+            /*graphics.pose().popPose();
+            *///?}
         }
 
         if (this.closeFade >= 0.0F) {

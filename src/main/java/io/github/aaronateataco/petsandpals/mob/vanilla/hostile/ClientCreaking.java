@@ -25,6 +25,6 @@ public class ClientCreaking extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.CREAKING_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.creaking();
     }
 }

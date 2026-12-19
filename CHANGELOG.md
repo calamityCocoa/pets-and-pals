@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.45.0
+- Pets&Pals now also runs on Minecraft 1.20.6
+- On 1.20.6 each pet is drawn as its real vanilla mob, so pet skins, the sitting pose of some pets and the raft preview in the Menagerie are simpler there. Pets for mobs that came after 1.20.6 use the closest older mob (happy ghast as a ghast, copper golem as an iron golem, creaking as a stray, nautilus as a squid, parched as a husk)
+- The pet raft isn't tied to the boat with a lead on 1.20.6 (leads on boats arrived in 1.21)
+
 ## 0.44.0
 - Pets&Pals now also runs on Minecraft 1.21.11
 - On 1.21.11 the sulfur cube pet appears as a small slime, and the Menagerie's golden dandelion lock shows a plain dandelion (both arrived in 26.x)

@@ -53,9 +53,11 @@ public final class ClientCompat {
                 net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
                 net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type),
                 provider);
-        *///?} else {
+        *///?} else if >=1.21.2 {
         net.minecraft.client.renderer.entity.EntityRenderers.register(type, provider);
-        //?}
+        //?} else {
+        /*net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(type, provider);
+        *///?}
     }
 
     /** Opens a web link. Util.OS.openUri went away in 26.3. */

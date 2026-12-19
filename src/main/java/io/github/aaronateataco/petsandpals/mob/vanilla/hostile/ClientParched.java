@@ -26,6 +26,6 @@ public class ClientParched extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.PARCHED_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.parched();
     }
 }
