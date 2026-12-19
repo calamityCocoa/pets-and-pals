@@ -158,7 +158,9 @@ dependencies {
     "$modImpl" "net.fabricmc:fabric-loader:${project.loader_version}"
     // Minecraft only ships JSpecify from 1.21.x; older versions need it for @Nullable.
     compileOnly "org.jspecify:jspecify:1.0.0"
-    "$modImpl" "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}"
+    // not transitive: its POM drags in dozens of Minecraft libraries the game already has,
+    // and every extra lookup risks Maven Central rate limits (HTTP 429) on CI
+    "$modImpl"("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}") { transitive = false }
     "$modImpl" "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     "$modImpl" "com.terraformersmc:modmenu:${project.modmenu_version}"
     "$modImpl" "dev.isxander:yet-another-config-lib:${project.yacl_version}"

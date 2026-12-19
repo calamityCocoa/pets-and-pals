@@ -58,14 +58,17 @@ public class PetsClientInitializer implements ClientModInitializer {
 
     /**
      * CI start-up check for versions too old for Fabric's client game tests: once the title
-     * screen has been up for a few seconds, log a marker and quit.
+     * menu has been up for a few seconds, log a marker and quit.
      */
     private void registerSmokeTest() {
         int[] titleTicks = {0};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (!(ClientCompat.screen(client) instanceof net.minecraft.client.gui.screens.TitleScreen)) return;
+            // the first launch shows an accessibility screen before the title screen, so any
+            // menu counts once resource loading (the overlay) has finished
+            if (client.getOverlay() != null || ClientCompat.screen(client) == null) return;
             if (++titleTicks[0] == 100) {
-                LOGGER.info("PETS_SMOKE_OK: client reached the title screen with {} pet renderers ready",
+                LOGGER.info("PETS_SMOKE_OK: client is up on {} with {} Pets&Pals entity types",
+                        ClientCompat.screen(client).getClass().getSimpleName(),
                         net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.keySet().stream()
                                 .filter(id -> id.getNamespace().equals(PetsInitializer.MOD_ID)).count());
                 client.stop();
