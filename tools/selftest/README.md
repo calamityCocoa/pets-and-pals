@@ -8,7 +8,7 @@ pixel arithmetic on the screenshots.
    frozen time, no mobs) and the dev client with `-PselfTest`, which joins it.
 2. `SelfTest.java` (in `src/client/.../selftest`) then, for **every species**: switches with
    `/pals species`, checks the pet appears, stays, is in the world and has a renderer, takes a
-   picture of it, names it with `/pals name` and checks the name shows, opens the Menagerie
+   picture of it in first person and in both F5 views (behind and front), names it with `/pals name` and checks the name shows, opens the Menagerie
    (layout check + picture), and tries **every skin** `/pals skin` offers (picture each).
    After that: `/pals pet on|off`, `/pals tp`, `/pals help`, short names, an unknown species,
    Call Pet, the toggle, pets walking back by themselves, every Menagerie tab, the mob picker

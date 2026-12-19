@@ -104,6 +104,11 @@ public final class SelfTest {
             faceCamera(c);
         }, 40);
         shot("world-empty");
+        run(c -> camera(c, "THIRD_PERSON_BACK"), 10);
+        shot("back-empty");
+        run(c -> camera(c, "THIRD_PERSON_FRONT"), 10);
+        shot("front-empty");
+        run(c -> camera(c, "FIRST_PERSON"), 5);
 
         // every species: switch with the command, it appears, stays, follows, is drawn, the
         // Menagerie preview shows it, and naming works
@@ -147,6 +152,14 @@ public final class SelfTest {
         });
         placePet();
         shot("world-" + file);
+        // F5: third person from behind and from the front; the pet stands beside the player
+        run(c -> camera(c, "THIRD_PERSON_BACK"), 2);
+        tasks.addAll(placePetTasks(1.3, 1.5));
+        shot("back-" + file);
+        run(c -> camera(c, "THIRD_PERSON_FRONT"), 2);
+        tasks.addAll(placePetTasks(1.3, 1.5));
+        shot("front-" + file);
+        run(c -> camera(c, "FIRST_PERSON"), 2);
 
         // naming: the name shows on the pet straight away
         final String name = "Pal" + Math.abs(id.hashCode() % 1000);
@@ -312,13 +325,17 @@ public final class SelfTest {
 
     /** The pet a few blocks in front of the camera, facing it, for a steady picture. */
     private List<Task> placePetTasks() {
+        return placePetTasks(0.0, 4.0);
+    }
+
+    private List<Task> placePetTasks(final double dx, final double dz) {
         List<Task> out = new ArrayList<Task>();
         for (int i = 0; i < 3; i++) {
             out.add(new Task("place pet", c -> {
                 faceCamera(c);
                 Entity pet = pet();
                 if (pet == null) return;
-                pet.setPos(c.player.getX(), c.player.getY(), c.player.getZ() + 4.0);
+                pet.setPos(c.player.getX() + dx, c.player.getY(), c.player.getZ() + dz);
                 pet.setDeltaMovement(0, 0, 0);
                 pet.setYRot(180.0F);
                 pet.setYHeadRot(180.0F);
@@ -539,6 +556,18 @@ public final class SelfTest {
             }
         }
         return null;
+    }
+
+    /** F5 views: FIRST_PERSON, THIRD_PERSON_BACK or THIRD_PERSON_FRONT (looked up: the API moved). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void camera(Minecraft client, String view) throws Exception {
+        for (Method m : client.options.getClass().getMethods()) {
+            if (m.getName().equals("setCameraType") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isEnum()) {
+                m.invoke(client.options, Enum.valueOf((Class) m.getParameterTypes()[0], view));
+                return;
+            }
+        }
+        throw new IllegalStateException("couldn't find Options.setCameraType");
     }
 
     /** F1 mode, so the HUD and hand don't change the pictures. The flag moved between versions. */

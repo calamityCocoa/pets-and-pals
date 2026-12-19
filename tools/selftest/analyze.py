@@ -110,7 +110,8 @@ def changed_fraction(a, b, box=(0.0, 0.0, 1.0, 1.0), threshold=40):
 
 
 PET_BOX = (0.2, 0.3, 0.8, 1.0)  # where the pet stands: centre, below the horizon
-empty = load("world-empty") if "world-empty" in shots else None
+# one empty picture per camera: world- (first person), back- and front- (F5 views)
+empties = {k: load(f"{k}-empty") for k in ("world", "back", "front") if f"{k}-empty" in shots}
 prev_skin, prev_menagerie = {}, None
 for name in order:
     img = load(name)
@@ -123,10 +124,13 @@ for name in order:
         flag(name, f"missing texture (magenta on {magenta:.1%} of the picture)", "FAIL")
     if lum < 8:
         flag(name, "black frame", "FAIL")
-    if name.startswith("world-") and name != "world-empty" and empty is not None:
-        frac = changed_fraction(img, empty, PET_BOX)
+    view = name.split("-")[0]
+    if view in empties and not name.endswith("-empty"):
+        box = PET_BOX if view == "world" else (0.05, 0.15, 0.95, 1.0)
+        frac = changed_fraction(img, empties[view], box)
         if frac < 0.0008:
-            flag(name, f"pet not visible in the world ({frac:.3%} of the spot changed)", "FAIL")
+            where = {"world": "first person", "back": "F5 from behind", "front": "F5 from the front"}[view]
+            flag(name, f"pet not visible ({where}; {frac:.3%} of the picture changed)", "FAIL")
     if name.startswith("skin-"):
         species = name.split("-")[1]
         if species in prev_skin and changed_fraction(img, prev_skin[species], PET_BOX, 25) < 0.0005:
