@@ -392,7 +392,11 @@ public final class SelfTest {
                 if (--task.ticks <= 0) {
                     tasks.pollFirst();
                     fail("timed out waiting for " + task.label);
-                    if (test.equals("join")) {
+                    if ("join".equals(test)) {
+                        Screen screen = ClientCompat.screen(client);
+                        fail("stuck on " + (screen == null ? "no screen" : screen.getClass().getName()
+                                + " \"" + screen.getTitle().getString() + "\""));
+                        ClientCompat.screenshot(client);
                         // without a world nothing else can run
                         tasks.clear();
                     }

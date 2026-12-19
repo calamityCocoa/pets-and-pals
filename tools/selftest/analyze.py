@@ -183,6 +183,12 @@ for line in log:
             errors.append(text)
 if errors and (fails or warns):
     lines += [f"### Game errors in the log ({len(errors)}, first 40)", "", "```"] + errors[:40] + ["```", ""]
+# the server's side of the connection, when joining went wrong
+srv = os.path.join(OUT, "server.log")
+if any(f.startswith("join") for f in fails) and os.path.exists(srv):
+    keep = [l.strip()[:200] for l in open(srv, errors="replace")
+            if re.search(r"Done \(|logged in|lost connection|Disconnect|kick|ERROR|Exception|Starting minecraft", l)]
+    lines += ["### Server log (connection lines)", "", "```"] + (keep[-25:] or ["(nothing: did the server start?)"]) + ["```", ""]
 report = "\n".join(lines)
 open(os.path.join(OUT, "report.md"), "w").write(report)
 with open(os.path.join(OUT, "flagged.txt"), "w") as fh:
