@@ -894,12 +894,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                                     case "shulker" -> enumClass = ShulkerSkins.class;
                                                     case "wither" -> enumClass = WitherSkins.class;
                                                     case null, default -> {
-                                                        return EnumControllerBuilder.create((Option) opt).enumClass(PetList.class).formatValue(new ValueFormatter() {
-                                                            @Override
-                                                            public Component format(Object value) {
-                                                                return Component.literal(CONFIG.activePet.replace("_", " "));
-                                                            }
-                                                        });
+                                                        return EnumControllerBuilder.create((Option) opt).enumClass(PetList.class).formatValue(value -> Component.literal(CONFIG.activePet.replace("_", " ")));
                                                     }
                                                 }
                                                 return EnumControllerBuilder.create((Option) opt).enumClass(enumClass);

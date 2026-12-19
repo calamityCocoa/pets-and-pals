@@ -864,9 +864,13 @@ public class MenagerieScreen extends Screen {
     *///?} else if >=26.1 {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-    //?} else {
+    //?} else if >=1.20 {
     /*public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+    *///?} else {
+    /*public void render(com.mojang.blaze3d.vertex.@NotNull PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+        super.render(poseStack, mouseX, mouseY, partialTick);
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(poseStack);
     *///?}
         graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 10, 0xFFFFFFFF);
         if (this.naming) {
@@ -1037,7 +1041,9 @@ public class MenagerieScreen extends Screen {
             graphics.pose().rotateAbout((float) Math.toRadians(swing), cx, ty);
             //?} else {
             /*graphics.pose().pushPose();
-            graphics.pose().rotateAround(com.mojang.math.Axis.ZP.rotationDegrees(swing), cx, ty, 0.0F);
+            graphics.pose().translate(cx, ty, 0.0F);
+            graphics.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(swing));
+            graphics.pose().translate(-cx, -ty, 0.0F);
             *///?}
             String tag = this.dangleName;
             graphics.text(this.font, Component.literal(tag), cx - this.font.width(tag) / 2, ty, 0xFFFFFF55);

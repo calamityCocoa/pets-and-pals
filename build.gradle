@@ -16,7 +16,10 @@ def javaVersion = (project.java_version as String).toInteger()
 // rewritten back by Stonecutter (only there, so 26.x sources are never touched).
 if (stonecutter.eval(mc, "<26.1")) {
     def renames = [
-        /\bGuiGraphicsExtractor\b/                    : 'GuiGraphics',
+        // before 1.20 there was no GuiGraphics: menus draw through gui/legacy/LegacyGraphics
+        /(?:\bnet\.minecraft\.client\.gui\.)?\bGuiGraphicsExtractor\b/ : (stonecutter.eval(mc, "<1.20")
+                ? 'io.github.aaronateataco.petsandpals.gui.legacy.LegacyGraphics'
+                : 'net.minecraft.client.gui.GuiGraphics'),
         /\bgraphics\.text\(/                          : 'graphics.drawString(',
         /\bgraphics\.item\(/                          : 'graphics.renderItem(',
         /\bgraphics\.outline\(/                       : 'graphics.renderOutline(',
@@ -75,6 +78,8 @@ if (stonecutter.eval(mc, "<1.20")) {
     // 1.20: Entity.level() and onGround() accessors, block Material removed
     olderRenames[/\.level\(\)/] = '.getLevel()'
     olderRenames[/\bonGround\(\)/] = 'isOnGround()'
+    // YACL 3.0 (the last for 1.19.4) has no dropdown controller
+    olderRenames[/\bEnumDropdownControllerBuilder::create\b/] = 'EnumControllerBuilder::create'
     olderRenames[/\.playLocalSound\((this(?:\.pet)?),\s*([^,]+),\s*(SoundSource\.\w+),\s*([^,]+),\s*([^);]+)\)/] = '.playLocalSound($1.getX(), $1.getY(), $1.getZ(), $2, $3, $4, $5, false)'
     olderRenames[/\bBlockBehaviour\.Properties\.of\(\)/] = 'BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.WOOD)'
 }
@@ -99,6 +104,7 @@ afterEvaluate {
             } else {
                 exclude renderingDir + 'legacy/**'
             }
+            if (!stonecutter.eval(mc, "<1.20")) exclude 'io/github/aaronateataco/petsandpals/gui/legacy/**'
         }
     }
 }
