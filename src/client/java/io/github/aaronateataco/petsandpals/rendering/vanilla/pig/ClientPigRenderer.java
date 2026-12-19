@@ -24,7 +24,6 @@ public class ClientPigRenderer extends PetRenderer<@NotNull ClientPig, @NotNull 
     }
 
     public static LayerDefinition createBasePigModel() {
-        ClientPigModel.createBodyLayer(CubeDeformation.NONE);
         return LayerDefinition.create(new MeshDefinition(), 64, 64);
     }
 

@@ -23,7 +23,6 @@ public class ClientRabbitRenderer extends PetRenderer<@NotNull ClientRabbit, @No
     }
 
     public static LayerDefinition createBaseRabbitLayer() {
-        ClientRabbitModel.createBodyLayer();
         return LayerDefinition.create(new MeshDefinition(), 64, 32);
     }
 

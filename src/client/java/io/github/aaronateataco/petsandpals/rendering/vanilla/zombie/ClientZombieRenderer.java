@@ -24,7 +24,6 @@ public class ClientZombieRenderer extends PetRenderer<@NotNull ClientZombie, @No
     }
 
     public static LayerDefinition createBaseZombieLayer() {
-        ClientZombieModel.createMesh(CubeDeformation.NONE, 0);
         return LayerDefinition.create(new MeshDefinition(), 64, 64);
     }
 

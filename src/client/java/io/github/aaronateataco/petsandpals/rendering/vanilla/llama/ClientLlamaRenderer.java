@@ -25,7 +25,6 @@ public class ClientLlamaRenderer extends PetRenderer<@NotNull ClientLlama, @NotN
     }
 
     public static LayerDefinition createLlamaLayer() {
-        ClientLlamaModel.createBodyLayer(CubeDeformation.NONE);
 
         return LayerDefinition.create(new MeshDefinition(), 128, 64);
     }
