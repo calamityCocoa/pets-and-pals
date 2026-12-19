@@ -1308,8 +1308,7 @@ public class MenagerieScreen extends Screen {
     private void clickSound() {
         if (this.minecraft == null) return;
         //? if >=26.4 {
-        /*this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
+        /*return; // 26.4 reworked SimpleSoundInstance.forUI: the drawn controls click silently there
         *///?} else {
         this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));

@@ -139,7 +139,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.waitTicks(80);
         boolean hudFlag = context.computeOnClient(client -> hideHud(client, true));
         // F1 does the same where the flag can't be found
-        if (!hudFlag) context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_F1);
+        if (!hudFlag) context.getInput().pressKey(290 /* F1 */);
         context.runOnClient(client -> {
             client.player.setYRot(0.0F);
             client.player.setXRot(16.0F);
@@ -172,7 +172,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         }
         context.setScreen(() -> null);
         if (hudFlag) context.runOnClient(client -> hideHud(client, false));
-        else context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_F1);
+        else context.getInput().pressKey(290 /* F1 */);
     }
 
     private static void checkMenagerie(ClientGameTestContext context, int width, int height, int scale, String shot) {
