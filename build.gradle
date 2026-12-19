@@ -26,18 +26,6 @@ repositories {
     // for more information about repositories.
 }
 
-// in-game tests: a real Minecraft client opens a world and runs src/gametest (see
-// PetsClientGameTest). CI runs them headless with `xvfb-run ./gradlew runClientGameTest`.
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "pets-and-pals-gametest"
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
-    }
-}
-
 loom {
     splitEnvironmentSourceSets()
 
@@ -50,6 +38,19 @@ loom {
         }
     }
 
+}
+
+// in-game tests: a real Minecraft client opens a world and runs src/gametest (see
+// PetsClientGameTest). CI runs them headless with `xvfb-run ./gradlew runClientGameTest`.
+// after loom {}: configureTests locks the source set setup
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "pets-and-pals-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
 }
 
 dependencies {
