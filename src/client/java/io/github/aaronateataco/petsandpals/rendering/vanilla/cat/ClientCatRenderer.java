@@ -36,23 +36,33 @@ public class ClientCatRenderer extends PetRenderer<@NotNull ClientCat, @NotNull 
         }
     }
 
+    /** Vanilla cat textures gained a cat_ prefix in 26.1 (ocelot never had one). */
+    private static Identifier catTexture(String name) {
+        //? if >=26.1 {
+        String file = name.equals("ocelot") ? name : "cat_" + name;
+        //?} else {
+        /*String file = name;
+        *///?}
+        return Identifier.withDefaultNamespace("textures/entity/cat/" + file + ".png");
+    }
+
     @Override
     public @NotNull Identifier getTextureLocation(CatRenderState livingEntityRenderState) {
         return switch (CONFIG.catSkin) {
-            case "black" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_all_black.png");
-            case "tuxedo" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_black.png");
+            case "black" -> catTexture("all_black");
+            case "tuxedo" -> catTexture("black");
             case "british_shorthair" ->
-                    Identifier.withDefaultNamespace("textures/entity/cat/cat_british_shorthair.png");
-            case "calico" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_calico.png");
-            case "jellie" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_jellie.png");
-            case "ocelot" -> Identifier.withDefaultNamespace("textures/entity/cat/ocelot.png");
-            case "persian" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_persian.png");
-            case "ragdoll" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_ragdoll.png");
-            case "red" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_red.png");
-            case "siamese" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_siamese.png");
-            case "tabby" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_tabby.png");
-            case "white" -> Identifier.withDefaultNamespace("textures/entity/cat/cat_white.png");
-            case null, default -> Identifier.withDefaultNamespace("textures/entity/cat/cat_black.png");
+                    catTexture("british_shorthair");
+            case "calico" -> catTexture("calico");
+            case "jellie" -> catTexture("jellie");
+            case "ocelot" -> catTexture("ocelot");
+            case "persian" -> catTexture("persian");
+            case "ragdoll" -> catTexture("ragdoll");
+            case "red" -> catTexture("red");
+            case "siamese" -> catTexture("siamese");
+            case "tabby" -> catTexture("tabby");
+            case "white" -> catTexture("white");
+            case null, default -> catTexture("black");
         };
     }
 

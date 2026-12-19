@@ -146,22 +146,26 @@ public class PetsClientGameTest implements FabricClientGameTest {
         boolean hudFlag = context.computeOnClient(client -> hideHud(client, true));
         // F1 does the same where the flag can't be found
         if (!hudFlag) context.getInput().pressKey(290 /* F1 */);
-        context.runOnClient(client -> {
-            client.player.setYRot(0.0F);
-            client.player.setXRot(16.0F);
-            client.player.setYHeadRot(0.0F);
-            Entity pet = pet();
-            if (pet != null) {
-                pet.setPos(client.player.getX() + 0.4, client.player.getY(), client.player.getZ() + 3.0);
-                pet.setYRot(200.0F);
-                if (pet instanceof LivingEntity living) {
-                    living.setYHeadRot(200.0F);
-                    living.yBodyRot = 200.0F;
-                }
-            }
-        });
-        context.waitTicks(3);
+        posePetForReadme(context);
         context.takeScreenshot("readme-pet-in-world");
+        // one shot per public pet, for the Modrinth gallery
+        for (String species : List.of("fox", "cat", "bee", "copper_golem")) {
+            context.runOnClient(client -> {
+                Central.CONFIG.activePet = species;
+                Central.summonPet();
+            });
+            context.waitFor(client -> pet() != null, 100);
+            // let the spawn animation finish and its block vanish
+            context.waitTicks(160);
+            posePetForReadme(context);
+            context.takeScreenshot("readme-pet-" + species);
+        }
+        context.runOnClient(client -> {
+            Central.CONFIG.activePet = "fox";
+            Central.summonPet();
+        });
+        context.waitFor(client -> pet() != null, 100);
+        context.waitTicks(80);
 
         context.getInput().setCursorPos(420, 330);
         for (String tab : List.of("pets", "style", "settings")) {
@@ -179,6 +183,25 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> null);
         if (hudFlag) context.runOnClient(client -> hideHud(client, false));
         else context.getInput().pressKey(290 /* F1 */);
+    }
+
+    /** Camera straight ahead, pet a few blocks in front, turned three-quarters towards it. */
+    private static void posePetForReadme(ClientGameTestContext context) {
+        context.runOnClient(client -> {
+            client.player.setYRot(0.0F);
+            client.player.setXRot(16.0F);
+            client.player.setYHeadRot(0.0F);
+            Entity pet = pet();
+            if (pet != null) {
+                pet.setPos(client.player.getX() + 0.4, client.player.getY(), client.player.getZ() + 3.0);
+                pet.setYRot(200.0F);
+                if (pet instanceof LivingEntity living) {
+                    living.setYHeadRot(200.0F);
+                    living.yBodyRot = 200.0F;
+                }
+            }
+        });
+        context.waitTicks(3);
     }
 
     private static void checkMenagerie(ClientGameTestContext context, int width, int height, int scale, String shot) {
@@ -240,17 +263,30 @@ public class PetsClientGameTest implements FabricClientGameTest {
     private static boolean hideHud(Minecraft client, boolean hide) {
         for (Object holder : new Object[] {client.options, client.gui, client}) {
             for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                try {
-                    java.lang.reflect.Field field = c.getDeclaredField("hideGui");
-                    field.setAccessible(true);
-                    field.setBoolean(holder, hide);
-                    return true;
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // not on this class
+                // named hideGui up to 1.21; look for any boolean hide*gui/hud flag after that
+                for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                    String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                    if (field.getType() != boolean.class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                    if (!(name.equals("hidegui") || (name.contains("hid") && (name.contains("gui") || name.contains("hud"))))) continue;
+                    try {
+                        field.setAccessible(true);
+                        field.setBoolean(holder, hide);
+                        System.out.println("[pets-and-pals-gametest] hud flag: " + c.getName() + "." + field.getName());
+                        return true;
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                        // not settable
+                    }
                 }
             }
         }
         System.out.println("[pets-and-pals-gametest] couldn't find hideGui; pressing F1 instead");
+        for (Object holder : new Object[] {client.options, client.gui, client}) {
+            StringBuilder flags = new StringBuilder();
+            for (java.lang.reflect.Field field : holder.getClass().getDeclaredFields()) {
+                if (field.getType() == boolean.class) flags.append(' ').append(field.getName());
+            }
+            System.out.println("[pets-and-pals-gametest] boolean fields on " + holder.getClass().getName() + ":" + flags);
+        }
         return false;
     }
 
