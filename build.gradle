@@ -67,6 +67,9 @@ if (stonecutter.eval(mc, "<1.20.5")) {
     olderRenames[/\s*\.eyeHeight\([\d.]+[fF]?\)/] = ''
     olderRenames[/import net\.minecraft\.world\.item\.MaceItem;/] = ''
     olderRenames[/\|\| item instanceof MaceItem/] = ''
+    // Java 17 (pre-1.20.5) has no "case null"; these switches already handle null as default
+    olderRenames[/case null, default/] = 'default'
+    olderRenames[/case null:(\s*)default:/] = 'default:'
 }
 if (stonecutter.eval(mc, "<1.20")) {
     // 1.20: Entity.level() and onGround() accessors, block Material removed
