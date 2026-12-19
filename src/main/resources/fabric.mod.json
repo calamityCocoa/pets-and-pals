@@ -6,14 +6,14 @@
   "accessWidener": "pets-and-pals.accesswidener",
   "description": "Client-side pets with real presence. Any vanilla mob, any server.",
   "authors": [
-    "aaronateataco",
+    "calamityCocoa",
     "The Pets Team (original Pets Mod)",
     "downloadableduck (original Pets Mod)"
   ],
   "contact": {
     "homepage": "https://modrinth.com/mod/pets-and-pals",
-    "sources": "https://github.com/aaronateataco/pets-and-pals",
-    "issues": "https://github.com/aaronateataco/pets-and-pals/issues"
+    "sources": "https://github.com/calamityCocoa/pets-and-pals",
+    "issues": "https://github.com/calamityCocoa/pets-and-pals/issues"
   },
   "license": "All-Rights-Reserved",
   "icon": "assets/pets-and-pals/icon.png",
