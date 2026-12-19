@@ -96,7 +96,7 @@ public final class SelfTest {
             if (c.level != null && c.player != null) return true;
             // before 1.19 the client connects from the title screen once loading is done: --server
             // joins mid-reload there (no shaders or block models yet) or is ignored outright (1.16)
-            if (c.getOverlay() == null && ClientCompat.screen(c) instanceof net.minecraft.client.gui.screens.TitleScreen
+            if (!loading(c) && ClientCompat.screen(c) instanceof net.minecraft.client.gui.screens.TitleScreen
                     && ++titleTicks == 100) {
                 connectFallback(c);
             }
@@ -474,6 +474,15 @@ public final class SelfTest {
     private static void command(Minecraft client, String command) {
         // the same route as typing it in chat: Fabric's client commands catch it before the server
         client.player.connection.sendCommand(command);
+    }
+
+    /** Still loading resources (only needed before 1.19; the overlay API moved later). */
+    private static boolean loading(Minecraft client) {
+        //? if <1.19 {
+        /*return client.getOverlay() != null;
+        *///?} else {
+        return false;
+        //?}
     }
 
     private static void connectFallback(Minecraft client) {
