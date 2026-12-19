@@ -56,6 +56,15 @@ These come straight from the mod's automated in-game tests, which start a real M
 | ![The Menagerie's Style tab](docs/screenshots/menagerie-style.png) | ![The Menagerie's Settings tab](docs/screenshots/menagerie-settings.png) |
 | **Style**: name tag, skin, age and your pet's raft, previewed live on the stage | **Settings**: speed, volume, how it treats your real pets, and any mob as a pet |
 
+The four built-in pets:
+
+| | |
+|---|---|
+| ![A fox pet in a meadow](docs/screenshots/pet-fox.png) | ![A cat pet in a meadow](docs/screenshots/pet-cat.png) |
+| **Fox** | **Cat** |
+| ![A bee pet in a meadow](docs/screenshots/pet-bee.png) | ![A copper golem pet in a meadow](docs/screenshots/pet-copper-golem.png) |
+| **Bee** | **Copper golem** |
+
 ## Features
 - Almost EVERY vanilla Minecraft mob
 - Three CUSTOM mobs tailored specifically for this mod, complete with custom ambient sounds
