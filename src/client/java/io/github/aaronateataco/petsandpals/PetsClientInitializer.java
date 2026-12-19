@@ -133,14 +133,12 @@ import net.minecraft.client.model.monster.skeleton.BoggedModel;
 import net.minecraft.client.model.monster.skeleton.SkeletonModel;
 import net.minecraft.client.model.monster.slime.MagmaCubeModel;
 import net.minecraft.client.model.monster.slime.SlimeModel;
-import net.minecraft.client.model.monster.slime.SulfurCubeModel;
 import net.minecraft.client.model.monster.spider.SpiderModel;
 import net.minecraft.client.model.monster.strider.AdultStriderModel;
 import net.minecraft.client.model.monster.vex.VexModel;
 import net.minecraft.client.model.monster.warden.WardenModel;
 import net.minecraft.client.model.monster.witch.WitchModel;
 import net.minecraft.client.renderer.entity.EntityRenderers;
-import net.minecraft.client.renderer.entity.SulfurCubeRenderer;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -337,7 +335,11 @@ public class PetsClientInitializer implements ClientModInitializer {
         ModelLayerRegistry.registerModelLayer(ClientZombieVillagerRenderer.ZOMBIE_VILLAGER_LOCATION, ClientZombieVillagerModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(ClientEnderDragonRenderer.ENDER_DRAGON_LOCATION, EnderDragonModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(ClientWitherRenderer.WITHER_LOCATION, ClientWitherRenderer::createBaseWitherLayer);
-        ModelLayerRegistry.registerModelLayer(ClientSulfurCubeRenderer.SULFUR_CUBE_LOCATION, SulfurCubeModel::createOuterBodyLayer);
+        //? if >=26.2 {
+        ModelLayerRegistry.registerModelLayer(ClientSulfurCubeRenderer.SULFUR_CUBE_LOCATION, net.minecraft.client.model.monster.slime.SulfurCubeModel::createOuterBodyLayer);
+        //?} else {
+        /*ModelLayerRegistry.registerModelLayer(ClientSulfurCubeRenderer.SULFUR_CUBE_LOCATION, SlimeModel::createOuterBodyLayer);
+        *///?}
 
         ClientLifecycleEvents.CLIENT_STARTED.register((mc) -> {
             LOGGER.info("Pets&Pals addons loaded:{}", ADDONS);
@@ -358,7 +360,7 @@ public class PetsClientInitializer implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> {
             if (keyMapping.consumeClick()) {
-                client.gui.setScreen(PetsConfigScreen.getInstance().getModConfigScreenFactory().create(client.gui.screen()));
+                ClientCompat.setScreen(client, PetsConfigScreen.getInstance().getModConfigScreenFactory().create(ClientCompat.screen(client)));
             }
         });
     }

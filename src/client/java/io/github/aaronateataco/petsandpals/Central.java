@@ -6,6 +6,7 @@
 
 package io.github.aaronateataco.petsandpals;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.api.PetSpecies;
 import io.github.aaronateataco.petsandpals.api.PetsAndPalsApi;
 
@@ -719,7 +720,7 @@ public class Central implements ClientModInitializer {
      */
     public static void refreshChatSuggestor(Minecraft client) {
         if (client.gui == null) return;
-        Screen screen = client.gui.screen();
+        Screen screen = ClientCompat.screen(client);
         if ((screen instanceof ChatScreen chatScreen)) {
             ((ChatAccessor) chatScreen).getChatInputSuggestor().updateCommandInfo();
         }
@@ -1913,7 +1914,7 @@ public class Central implements ClientModInitializer {
             // screenshots (used for gallery shots in automated test runs)
             if (this.i % 80 == 0 && client.level != null
                     && java.nio.file.Files.exists(client.gameDirectory.toPath().resolve(".pnp_autoshot"))) {
-                net.minecraft.client.Screenshot.grab(client, false);
+                ClientCompat.screenshot(client);
             }
 
         }));

@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.gui;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.api.EntityPets;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -134,7 +135,7 @@ public class MobPickerScreen extends Screen {
     public void onClose() {
         if (this.minecraft != null) {
             // a fresh Menagerie, so a newly picked mob is in its catalog
-            this.minecraft.gui.setScreen(new MenagerieScreen(this.menagerieParent));
+            ClientCompat.setScreen(this.minecraft, new MenagerieScreen(this.menagerieParent));
         }
     }
 }

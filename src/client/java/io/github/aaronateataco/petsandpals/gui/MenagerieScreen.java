@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.gui;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.Central;
 import io.github.aaronateataco.petsandpals.PetsConfig;
@@ -249,7 +250,7 @@ public class MenagerieScreen extends Screen {
         }).bounds(36, pageY, 20, 20).build());
         // the button version of /petentity: any mob from any mod
         this.track(Button.builder(Component.literal("+ Any mob..."), b -> {
-            if (this.minecraft != null) this.minecraft.gui.setScreen(new MobPickerScreen(this.parent));
+            if (this.minecraft != null) ClientCompat.setScreen(this.minecraft, new MobPickerScreen(this.parent));
         }).bounds(12 + leftWidth - 84, pageY, 84, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal("Pick any mob in the game, from any mod, to be your pet"))).build());
 
@@ -313,7 +314,7 @@ public class MenagerieScreen extends Screen {
         this.track(Button.builder(Component.literal("Advanced settings..."), b -> {
             if (this.minecraft == null) return;
             try {
-                this.minecraft.gui.setScreen(PetsConfigScreen.getInstance().getAdvancedConfigScreenFactory().create(this));
+                ClientCompat.setScreen(this.minecraft, PetsConfigScreen.getInstance().getAdvancedConfigScreenFactory().create(this));
             } catch (Exception e) {
                 // building the YACL screen can throw if the active pet's skin enum is
                 // mismatched (see PetsConfigScreen's enumClass) - log instead of silently
@@ -998,7 +999,7 @@ public class MenagerieScreen extends Screen {
         this.saveConfig();
         AbstractPet.speedMultiplier = () -> CONFIG.petSpeed;
         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.parent);
+            ClientCompat.setScreen(this.minecraft, this.parent);
         }
     }
 

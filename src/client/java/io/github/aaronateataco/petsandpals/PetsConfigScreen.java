@@ -71,7 +71,7 @@ public class PetsConfigScreen implements ModMenuApi {
                     .title(Component.literal("Config"))
                     .save(() -> {
                         AutoConfig.getConfigHolder(PetsConfig.class).save();
-                        Minecraft.getInstance().gui.setScreen(this.getAdvancedConfigScreenFactory().create(null));
+                        ClientCompat.setScreen(Minecraft.getInstance(), this.getAdvancedConfigScreenFactory().create(null));
                         Central.refreshChatSuggestor(Minecraft.getInstance());
                     })
                     .category(ConfigCategory.createBuilder()
@@ -922,7 +922,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                     .name(Component.literal("Addons installed: "))
                                     .description(OptionDescription.of(Component.literal("Installed addons: \n" + getInstalledAddons())))
                                     .text(Component.literal(String.valueOf(PetsClientInitializer.ADDONS.size())))
-                                    .action((_, _) -> {
+                                    .action((screen, option) -> {
 
                                     })
                                     .build())
