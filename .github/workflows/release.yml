@@ -19,7 +19,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: release
+  # One queue per branch: a shared queue keeps only one pending run, so a push to beta
+  # would cancel a waiting alpha release.
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
