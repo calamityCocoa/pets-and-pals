@@ -146,4 +146,17 @@ public final class ClientCompat {
         widget.visible = visible;
         //?}
     }
+
+    /** Draws an entity in a GUI box, turning to follow the mouse. Moved to EntityPortraitWidget in 26.4. */
+    public static void entityInInventory(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1,
+                                         int scale, float yOffset, float mouseX, float mouseY,
+                                         net.minecraft.world.entity.LivingEntity entity) {
+        //? if >=26.4 {
+        /*net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
+                graphics, x0, y0, x1, y1, (float) scale, yOffset, entity);
+        *///?} else {
+        net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(
+                graphics, x0, y0, x1, y1, scale, yOffset, mouseX, mouseY, entity);
+        //?}
+    }
 }

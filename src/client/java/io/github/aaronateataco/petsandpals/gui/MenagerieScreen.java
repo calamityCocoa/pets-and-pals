@@ -819,8 +819,16 @@ public class MenagerieScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+    *///?} else {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    //?}
         graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 10, 0xFFFFFFFF);
         if (this.naming) {
             this.renderNamingPage(graphics, mouseX, mouseY);
@@ -886,10 +894,10 @@ public class MenagerieScreen extends Screen {
             float tallest = Math.max(player.getBbHeight(), pet.getBbHeight());
             int scale = Math.max(10, (int) ((this.previewH - 16) / tallest));
             int petPane = boxLeft + (int) (this.previewW * 0.62);
-            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
+            ClientCompat.entityInInventory(graphics,
                     boxLeft, boxTop, petPane, boxBottom,
                     scale, 0.0625F, mouseX, mouseY, this.stageEntity(pet));
-            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
+            ClientCompat.entityInInventory(graphics,
                     petPane + 4, boxTop, boxRight, boxBottom,
                     scale, 0.0625F, mouseX, mouseY, player);
             graphics.text(this.font, Component.literal(String.format(Locale.ROOT, "%.1fm", pet.getBbHeight())),
