@@ -169,6 +169,15 @@ if fails:
     lines += ["### Failures", ""] + [f"- {f}" for f in fails] + [""]
 if warns:
     lines += ["### Warnings (worth a look)", ""] + [f"- {w}" for w in warns] + [""]
+# the game's own ERROR lines (resource loading, shaders, models...), which often explain a crash
+errors = []
+for line in log:
+    if re.search(r"/(ERROR|FATAL)\]", line) and TAG not in line:
+        text = re.sub(r"^\[[^\]]*\] ?", "", line.strip())[:220]
+        if text not in errors:
+            errors.append(text)
+if errors and (fails or warns):
+    lines += [f"### Game errors in the log ({len(errors)}, first 25)", "", "```"] + errors[:25] + ["```", ""]
 report = "\n".join(lines)
 open(os.path.join(OUT, "report.md"), "w").write(report)
 with open(os.path.join(OUT, "flagged.txt"), "w") as fh:
