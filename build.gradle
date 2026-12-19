@@ -151,6 +151,9 @@ afterEvaluate {
         def genClient = tasks.findByName('stonecutterGenerateClient')
         if (genClient != null) {
             tasks.matching { it.name in ['compileJava', 'processResources', 'sourcesJar', 'javadoc'] }.configureEach { dependsOn genClient }
+            // Stonecutter points compileJava at its own generated folder, not at srcDirs
+            tasks.named('compileJava', JavaCompile) { source(layout.buildDirectory.dir('generated/stonecutter/client/java')) }
+            tasks.named('processResources', ProcessResources) { from(rootProject.file('src/client/resources')) }
         }
     }
     sourceSets.named(mergedSources ? "main" : "client") {
