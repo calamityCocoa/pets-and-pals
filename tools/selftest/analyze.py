@@ -59,6 +59,10 @@ elif done is None:
             m = re.search(r"Description: (.*)\n\n(.*)\n((?:\s+at .*\n){0,6})", text)
             if m:
                 crash = f" - crash: {m.group(1)}: {m.group(2).strip()}\n" + m.group(3)
+                # which block / entity it was busy with
+                details = re.findall(r"^\t((?:Block|Block location|Block being tesselated|Entity Type|Entity ID|Entity's Exact location)\s*:.*)$", text, re.M)
+                if details:
+                    crash += "    details: " + " | ".join(d.strip() for d in details[:6]) + "\n"
     tail = [l for l in log if l.strip()][-8:]
     fails.append(f"client stopped before the test finished (last step: {last_step}){crash}"
                  + ("" if crash else "\n    log tail:\n      " + "\n      ".join(tail)))
