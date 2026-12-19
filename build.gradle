@@ -156,6 +156,16 @@ if (stonecutter.eval(mc, "<1.17")) {
     olderRenames[/\bSoundEvents\.AXOLOTL_IDLE_WATER\b/] = 'SoundEvents.TROPICAL_FISH_AMBIENT'
     olderRenames[/\bSoundEvents\.GOAT_AMBIENT\b/] = 'SoundEvents.SHEEP_AMBIENT'
 }
+if (javaVersion < 9) {
+    // Java 8 jar (1.16.5): Jabel compiles the newer syntax, these cover the Java 9+ library calls
+    olderRenames[/\bList\.of\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.listOf('
+    olderRenames[/\bList\.copyOf\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.listCopyOf('
+    olderRenames[/\bSet\.of\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.setOf('
+    olderRenames[/\bMap\.ofEntries\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.mapOfEntries('
+    olderRenames[/\bMap\.entry\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.mapEntry('
+    olderRenames[/\bObjects\.requireNonNullElse\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.orElse('
+    olderRenames[/\.toList\(\)/] = '.collect(java.util.stream.Collectors.toList())'
+}
 if (stonecutter.eval(mc, "<1.18.2")) {
     // Holder arrived in 1.18.2 (attributes were already plain Attribute before 1.20.5)
     olderRenames[/import net\.minecraft\.core\.Holder;/] = ''
@@ -378,6 +388,18 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     it.options.release = javaVersion
     it.options.compilerArgs += ["-Xmaxerrs", "1000"]
+    if (javaVersion < 9) {
+        // Jabel lets javac 17 accept var, switch expressions, text blocks and instanceof
+        // patterns while still writing Java 8 class files (Jabel needs JDK 16 or 17).
+        it.sourceCompatibility = "17"
+        it.javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+    }
+}
+if (javaVersion < 9) {
+    dependencies {
+        annotationProcessor "com.github.bsideup.jabel:jabel-javac-plugin:1.0.0"
+        testAnnotationProcessor "com.github.bsideup.jabel:jabel-javac-plugin:1.0.0"
+    }
 }
 
 java {
@@ -387,7 +409,7 @@ java {
     withSourcesJar()
     withJavadocJar()
 
-    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    sourceCompatibility = JavaVersion.toVersion(javaVersion < 9 ? 17 : javaVersion)
     targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
 
