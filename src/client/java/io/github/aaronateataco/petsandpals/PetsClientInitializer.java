@@ -396,8 +396,9 @@ public class PetsClientInitializer implements ClientModInitializer {
                         : net.minecraft.world.InteractionResult.PASS);
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (!level.isClientSide() || entity.getId() >= 0) return net.minecraft.world.InteractionResult.PASS;
-            // the client asks twice (with and without a hit position); act on one of them only
-            if (hit == null && entity instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet pet) {
+            // Fabric asks once per click (from Minecraft.startUseItem). FAIL cancels the click
+            // without a packet; SUCCESS or CONSUME would send one, so we act here and return FAIL.
+            if (entity instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet pet) {
                 if (pet.mobInteract(player, hand).consumesAction()) player.swing(hand);
             }
             return net.minecraft.world.InteractionResult.FAIL;
