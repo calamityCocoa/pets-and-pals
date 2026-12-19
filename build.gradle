@@ -158,12 +158,12 @@ if (stonecutter.eval(mc, "<1.17")) {
 }
 if (javaVersion < 9) {
     // Java 8 jar (1.16.5): Jabel compiles the newer syntax, these cover the Java 9+ library calls
-    olderRenames[/\bList\.of\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.listOf('
-    olderRenames[/\bList\.copyOf\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.listCopyOf('
-    olderRenames[/\bSet\.of\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.setOf('
-    olderRenames[/\bMap\.ofEntries\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.mapOfEntries('
-    olderRenames[/\bMap\.entry\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.mapEntry('
-    olderRenames[/\bObjects\.requireNonNullElse\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.orElse('
+    olderRenames[/(?:\bjava\.util\.)?\bList\.of\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.listOf('
+    olderRenames[/(?:\bjava\.util\.)?\bList\.copyOf\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.listCopyOf('
+    olderRenames[/(?:\bjava\.util\.)?\bSet\.of\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.setOf('
+    olderRenames[/(?:\bjava\.util\.)?\bMap\.ofEntries\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.mapOfEntries('
+    olderRenames[/(?:\bjava\.util\.)?\bMap\.entry\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.mapEntry('
+    olderRenames[/(?:\bjava\.util\.)?\bObjects\.requireNonNullElse\(/] = 'io.github.aaronateataco.petsandpals.Java8Compat.orElse('
     olderRenames[/\.toList\(\)/] = '.collect(java.util.stream.Collectors.toList())'
 }
 if (stonecutter.eval(mc, "<1.18.2")) {
