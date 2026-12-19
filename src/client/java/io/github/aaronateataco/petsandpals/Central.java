@@ -668,7 +668,7 @@ public class Central implements ClientModInitializer {
      */
     public static void updateSuggestions(Minecraft client) {
         PetSpecies addonSpecies = PetsAndPalsApi.getSpecies(CONFIG.activePet);
-        List<String> skinSuggestions = addonSpecies != null ? addonSpecies.skins() : switch (CONFIG.activePet) {
+        List<String> skinSuggestions = addonSpecies != null ? addonSpecies.skins() : switch (java.util.Objects.requireNonNullElse(CONFIG.activePet, "")) { // no "case null": Java 17 builds
             case "cat" -> CAT_SKINS;
             case "axolotl" -> AXOLOTL_SKINS;
             case "camel" -> CAMEL_SKINS;
@@ -697,7 +697,7 @@ public class Central implements ClientModInitializer {
             case "wither" -> WITHER_SKINS;
             case "sulfur_cube" -> Utils.getAllBlocks();
             case "tropical_fish" -> TROPICAL_FISH_SKINS;
-            case null, default -> EMPTY_LIST;
+            default -> EMPTY_LIST;
         };
 
         currentSuggestions.clear();

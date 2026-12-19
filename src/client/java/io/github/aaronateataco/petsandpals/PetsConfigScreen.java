@@ -319,7 +319,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                             .binding(BlankEnum.valueOf("no_skins_are_available"), () -> {
                                                 boolean hasPrintedMessage = false;
                                                 try {
-                                                    return switch (CONFIG.activePet) {
+                                                    return switch (java.util.Objects.requireNonNullElse(CONFIG.activePet, "")) { // no "case null": Java 17 builds
                                                         case "cat" ->
                                                                 CatSkins.valueOf(CONFIG.catSkin.replaceAll(" ", "_"));
                                                         case "sheep" ->
@@ -382,7 +382,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                                                 ZombieVillagerSkins.valueOf(CONFIG.zombieVillagerSkin.replaceAll(" ", "_"));
                                                         case "wither" ->
                                                                 WitherSkins.valueOf(CONFIG.witherSkin.replaceAll(" ", "_"));
-                                                        case null, default ->
+                                                        default ->
                                                                 petListOrFox(CONFIG.activePet);
                                                     };
                                                 } catch (IllegalArgumentException e) {
