@@ -42,8 +42,6 @@ public class MenagerieScreen extends Screen {
     private static final int PANEL_WIDTH = 132;
     private static final int PREVIEW_HEIGHT = 90;
 
-    /** species enum name -> live pet instance (Central pre-constructs one of each on summon). */
-    private static Map<String, AbstractPet> previewPets;
     private static final int CELL_WIDTH = 96;
     private static final int CELL_HEIGHT = 20;
     private static final int CELL_GAP = 3;
@@ -190,7 +188,9 @@ public class MenagerieScreen extends Screen {
 
         // the pet takes center stage: big preview up top, arrows to flip through
         this.previewW = Math.min(210, leftWidth - 64);
-        this.previewH = Math.max(96, Math.min(120, this.height / 4));
+        // tall stage when there's room; on short screens (854x480 at GUI scale 2 is only 240
+        // tall) shrink it so two rows of the catalog still fit above the page buttons
+        this.previewH = Math.max(40, Math.min(Math.max(96, Math.min(120, this.height / 4)), this.height - 172));
         this.previewX = 12 + (leftWidth - this.previewW) / 2;
         this.previewY = 22;
         int arrowY = this.previewY + this.previewH / 2 - 10;
@@ -515,30 +515,37 @@ public class MenagerieScreen extends Screen {
         this.exitNaming();
     }
 
-    /** Maps species ids to Central's pre-built pet instances for the preview. */
-    private static Map<String, AbstractPet> previewPets() {
-        if (previewPets == null || previewPets.isEmpty()) {
-            previewPets = new HashMap<>();
+    /** Species id -> Central's static field holding that species' pet, found once by reflection. */
+    private static Map<String, Field> previewFields;
+
+    /**
+     * The current pet instance Central holds for a species, for the preview. Central builds new
+     * instances on every summon, so this reads the fields each time: a cached instance would be
+     * the removed old pet after Summon or Call pet, and the stage would go blank.
+     */
+    private static AbstractPet previewPet(String species) {
+        if (previewFields == null) {
+            previewFields = new HashMap<>();
             for (Field field : Central.class.getFields()) {
                 if (AbstractPet.class.isAssignableFrom(field.getType())) {
                     String snake = field.getName().replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
-                    try {
-                        Object value = field.get(null);
-                        if (value != null) {
-                            previewPets.put(snake, (AbstractPet) value);
-                        }
-                    } catch (IllegalAccessException ignored) {
-                    }
+                    previewFields.put(snake, field);
                 }
             }
         }
-        return previewPets;
+        Field field = previewFields.get(species);
+        if (field == null) return null;
+        try {
+            return (AbstractPet) field.get(null);
+        } catch (IllegalAccessException e) {
+            return null;
+        }
     }
 
     private AbstractPet selectedPreview() {
         if (this.selected == null) return null;
         if (this.selected.isAddon()) return this.addonPreview(this.selected.addon());
-        return previewPets().get(this.selected.name().toLowerCase(Locale.ROOT));
+        return previewPet(this.selected.name().toLowerCase(Locale.ROOT));
     }
 
     /**
@@ -657,7 +664,7 @@ public class MenagerieScreen extends Screen {
     // mixin intercepts before it'd ever reach the server) instead of duplicating or
     // touching that logic. Reading the *current* skin uses reflection against the
     // matching CONFIG field, mirroring the same pattern already used by
-    // previewPets() above for a config-field lookup by convention rather than a
+    // previewPet() above for a config-field lookup by convention rather than a
     // hardcoded switch.
 
     private static String skinFieldName(String species) {
@@ -894,9 +901,18 @@ public class MenagerieScreen extends Screen {
             float tallest = Math.max(player.getBbHeight(), pet.getBbHeight());
             int scale = Math.max(10, (int) ((this.previewH - 16) / tallest));
             int petPane = boxLeft + (int) (this.previewW * 0.62);
-            ClientCompat.entityInInventory(graphics,
-                    boxLeft, boxTop, petPane, boxBottom,
-                    scale, 0.0625F, mouseX, mouseY, this.stageEntity(pet));
+            // the live pet hides while its spawn animation plays (and in orb form); with the
+            // game paused behind this screen, Summon would otherwise leave the stage empty
+            LivingEntity stage = this.stageEntity(pet);
+            boolean hidden = stage.isInvisible();
+            if (hidden) stage.setInvisible(false);
+            try {
+                ClientCompat.entityInInventory(graphics,
+                        boxLeft, boxTop, petPane, boxBottom,
+                        scale, 0.0625F, mouseX, mouseY, stage);
+            } finally {
+                if (hidden) stage.setInvisible(true);
+            }
             ClientCompat.entityInInventory(graphics,
                     petPane + 4, boxTop, boxRight, boxBottom,
                     scale, 0.0625F, mouseX, mouseY, player);
