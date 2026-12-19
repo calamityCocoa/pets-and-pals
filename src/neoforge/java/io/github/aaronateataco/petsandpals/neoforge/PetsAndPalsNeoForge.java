@@ -21,6 +21,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -51,6 +52,11 @@ public final class PetsAndPalsNeoForge {
         // The entity types and the raft block are registered straight into the vanilla
         // registries when PetsInitializer loads; NeoForge only unfreezes them during RegisterEvent.
         modBus.addListener(RegisterEvent.class, event -> initialize());
+        // Central needs the Minecraft instance, which doesn't exist yet during RegisterEvent
+        modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
+            new Central().onInitializeClient();
+            PetsInitializer.LOGGER.info("Pets&Pals is running on NeoForge");
+        }));
         modBus.addListener(EntityAttributeCreationEvent.class, event ->
                 FabricDefaultAttributeRegistry.PENDING.forEach((type, attributes) -> event.put(type, attributes.get())));
         modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
@@ -104,8 +110,7 @@ public final class PetsAndPalsNeoForge {
         if (initialized) return;
         initialized = true;
         new PetsInitializer().onInitialize();
+        // key mappings, renderers and model layers: before NeoForge's events for them
         new PetsClientInitializer().onInitializeClient();
-        new Central().onInitializeClient();
-        PetsInitializer.LOGGER.info("Pets&Pals is running on NeoForge");
     }
 }
