@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.rendering;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.aaronateataco.petsandpals.mob.PetRaft;
@@ -79,7 +80,7 @@ public class PetRaftRenderer extends FallingBlockRenderer {
                        @NotNull SubmitNodeCollector collector, @NotNull CameraRenderState camera) {
         if (state instanceof State raftState) {
             poseStack.pushPose();
-            poseStack.mulPose(Axis.YP.rotationDegrees(-raftState.yaw));
+            ClientCompat.rotate(poseStack, Axis.YP.rotationDegrees(-raftState.yaw));
             poseStack.scale(raftState.scale, 1.0F, raftState.scale);
             super.submit(state, poseStack, collector, camera);
             poseStack.popPose();
