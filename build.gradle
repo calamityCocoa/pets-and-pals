@@ -26,7 +26,7 @@ if (stonecutter.eval(mc, "<26.1")) {
         /\bkeymapping\.v1\b/                          : 'keybinding.v1',
         /\bKeyMappingHelper\b/                        : 'KeyBindingHelper',
         /\bregisterKeyMapping\b/                      : 'registerKeyBinding',
-        /\brenderer\.state\.level\.CameraRenderState\b/: 'renderer.state.CameraRenderState',
+        /\brenderer\.state\.level\./                  : 'renderer.state.',
         /\bAdult(Wolf|Cat|Fox|Rabbit|Chicken|Piglin|Turtle|Strider|Camel|Bee|Axolotl|Armadillo)Model\b/: '$1Model',
     ]
     renames.each { newPattern, oldText ->

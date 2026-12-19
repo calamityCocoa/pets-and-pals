@@ -58,6 +58,8 @@ public class ClientRabbitRenderer extends PetRenderer<@NotNull ClientRabbit, @No
     @Override
     public void extractRenderState(ClientRabbit rabbit, RabbitRenderState state, float f) {
         super.extractRenderState(rabbit, state, f);
+        //? if >=26.1 {
         state.hopAnimationState.start(0);
+        //?}
     }
 }
