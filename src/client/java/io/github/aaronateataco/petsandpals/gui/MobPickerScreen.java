@@ -133,9 +133,15 @@ public class MobPickerScreen extends Screen {
     *///?} else if >=26.1 {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-    //?} else {
+    //?} else if >=1.20 {
     /*public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+    *///?} else {
+    /*public void render(com.mojang.blaze3d.vertex.@NotNull PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+        // before 1.20 a screen draws its own background (dirt, or the dimmed world)
+        this.renderBackground(poseStack);
+        super.render(poseStack, mouseX, mouseY, partialTick);
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(poseStack);
     *///?}
         graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 10, 0xFFFFFFFF);
         String hint = this.filtered.size() + " mobs  ·  it walks beside you, drawn with its own mod's model";

@@ -114,4 +114,30 @@ public final class SoundCompat {
         /*return SoundEvents.WOOD_STEP;
         *///?}
     }
+    /** Mob added in 1.20.5/1.21; older versions borrow a similar sound. */
+    public static SoundEvent armadillo() {
+        //? if >=1.20.5 {
+        return SoundEvents.ARMADILLO_AMBIENT;
+        //?} else {
+        /*return SoundEvents.RABBIT_AMBIENT;
+        *///?}
+    }
+
+    /** Mob added in 1.20.5/1.21; older versions borrow a similar sound. */
+    public static SoundEvent breeze() {
+        //? if >=1.20.5 {
+        return SoundEvents.BREEZE_IDLE_AIR;
+        //?} else {
+        /*return SoundEvents.BLAZE_AMBIENT;
+        *///?}
+    }
+
+    /** Mob added in 1.20.5/1.21; older versions borrow a similar sound. */
+    public static SoundEvent bogged() {
+        //? if >=1.20.5 {
+        return SoundEvents.BOGGED_AMBIENT;
+        //?} else {
+        /*return SoundEvents.SKELETON_AMBIENT;
+        *///?}
+    }
 }

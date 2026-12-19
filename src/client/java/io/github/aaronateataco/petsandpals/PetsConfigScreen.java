@@ -319,7 +319,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                             .binding(BlankEnum.valueOf("no_skins_are_available"), () -> {
                                                 boolean hasPrintedMessage = false;
                                                 try {
-                                                    return switch (CONFIG.activePet) {
+                                                    return switch (java.util.Objects.requireNonNullElse(CONFIG.activePet, "")) { // no "case null": Java 17 builds
                                                         case "cat" ->
                                                                 CatSkins.valueOf(CONFIG.catSkin.replaceAll(" ", "_"));
                                                         case "sheep" ->
@@ -382,7 +382,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                                                 ZombieVillagerSkins.valueOf(CONFIG.zombieVillagerSkin.replaceAll(" ", "_"));
                                                         case "wither" ->
                                                                 WitherSkins.valueOf(CONFIG.witherSkin.replaceAll(" ", "_"));
-                                                        case null, default ->
+                                                        default ->
                                                                 petListOrFox(CONFIG.activePet);
                                                     };
                                                 } catch (IllegalArgumentException e) {
@@ -894,12 +894,7 @@ public class PetsConfigScreen implements ModMenuApi {
                                                     case "shulker" -> enumClass = ShulkerSkins.class;
                                                     case "wither" -> enumClass = WitherSkins.class;
                                                     case null, default -> {
-                                                        return EnumControllerBuilder.create((Option) opt).enumClass(PetList.class).formatValue(new ValueFormatter() {
-                                                            @Override
-                                                            public Component format(Object value) {
-                                                                return Component.literal(CONFIG.activePet.replace("_", " "));
-                                                            }
-                                                        });
+                                                        return EnumControllerBuilder.create((Option) opt).enumClass(PetList.class).formatValue(value -> Component.literal(CONFIG.activePet.replace("_", " ")));
                                                     }
                                                 }
                                                 return EnumControllerBuilder.create((Option) opt).enumClass(enumClass);
@@ -931,7 +926,9 @@ public class PetsConfigScreen implements ModMenuApi {
                             .option(ButtonOption.createBuilder()
                                     .name(Component.literal("Addons installed: "))
                                     .description(OptionDescription.of(Component.literal("Installed addons: \n" + getInstalledAddons())))
+                                    //? if >=1.20 {
                                     .text(Component.literal(String.valueOf(PetsClientInitializer.ADDONS.size())))
+                                    //?}
                                     .action((screen, option) -> {
 
                                     })
@@ -940,7 +937,9 @@ public class PetsConfigScreen implements ModMenuApi {
                                     .name(Component.literal("Browse Addons"))
                                     .description(OptionDescription.of(Component.literal("Click to view our website, which houses a list of addons to browse.")))
                                     .action((screen, option) -> ClientCompat.openUri("https://github.com/aaronateataco/pets-and-pals"))
+                                    //? if >=1.20 {
                                     .text(Component.literal("github.com/aaronateataco/pets-and-pals"))
+                                    //?}
                                     .build())
                             .build())
                     .build()

@@ -89,8 +89,10 @@ public class MimicPet extends GroundPet {
         // animation, body turning and head turning all run as if it were the real thing
         //? if >=1.21.11 {
         skin.moveOrInterpolateTo(this.position(), this.getYRot(), this.getXRot());
-        //?} else {
+        //?} else if >=1.20.3 {
         /*skin.lerpTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot(), 3);
+        *///?} else {
+        /*skin.lerpTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot(), 3, false);
         *///?}
         //? if >=26.4 {
         /*skin.setYHeadRot(this.getYHeadRot());
@@ -107,7 +109,8 @@ public class MimicPet extends GroundPet {
 
     private void spawnSkin() {
         try {
-            Entity created = this.mimicType.create(this.level(), EntitySpawnReason.LOAD);
+            Level level = this.level();
+            Entity created = this.mimicType.create(level, EntitySpawnReason.LOAD);
             if (!(created instanceof LivingEntity living) || created instanceof AbstractPet) {
                 if (created != null) created.discard();
                 this.skinFailed = true;

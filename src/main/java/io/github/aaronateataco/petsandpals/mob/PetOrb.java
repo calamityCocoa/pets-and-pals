@@ -189,9 +189,15 @@ public class PetOrb extends Entity {
         return level.noCollision(this.pet, box);
     }
 
+    //? if >=1.20.5 {
     @Override
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
     }
+    //?} else {
+    /*@Override
+    protected void defineSynchedData() {
+    }
+    *///?}
 
     //? if >=1.21.11 {
     @Override

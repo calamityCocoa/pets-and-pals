@@ -51,7 +51,11 @@ public class Utils {
             id = CLIENT_ENTITY_IDS.decrementAndGet();
         } while (world.getEntity(id) != null);
         entity.setId(id);
+        //? if >=1.20.2 {
         world.addEntity(entity);
+        //?} else {
+        /*world.putNonPlayerEntity(id, entity);
+        *///?}
     }
 
     /**

@@ -16,7 +16,7 @@ plugins {
 stonecutter {
     centralScript = "build.gradle"
     create(rootProject) {
-        versions("1.20.6", "1.21.11", "26.1.2", "26.2", "26.3", "26.4.1")
+        versions("1.19.4", "1.20.6", "1.21.11", "26.1.2", "26.2", "26.3", "26.4.1")
         vcsVersion = "26.2"
     }
 }

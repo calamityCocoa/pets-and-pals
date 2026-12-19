@@ -668,7 +668,7 @@ public class Central implements ClientModInitializer {
      */
     public static void updateSuggestions(Minecraft client) {
         PetSpecies addonSpecies = PetsAndPalsApi.getSpecies(CONFIG.activePet);
-        List<String> skinSuggestions = addonSpecies != null ? addonSpecies.skins() : switch (CONFIG.activePet) {
+        List<String> skinSuggestions = addonSpecies != null ? addonSpecies.skins() : switch (java.util.Objects.requireNonNullElse(CONFIG.activePet, "")) { // no "case null": Java 17 builds
             case "cat" -> CAT_SKINS;
             case "axolotl" -> AXOLOTL_SKINS;
             case "camel" -> CAMEL_SKINS;
@@ -697,7 +697,7 @@ public class Central implements ClientModInitializer {
             case "wither" -> WITHER_SKINS;
             case "sulfur_cube" -> Utils.getAllBlocks();
             case "tropical_fish" -> TROPICAL_FISH_SKINS;
-            case null, default -> EMPTY_LIST;
+            default -> EMPTY_LIST;
         };
 
         currentSuggestions.clear();
@@ -2117,8 +2117,15 @@ public class Central implements ClientModInitializer {
             } else if (context.getInput().startsWith("pet ") && Minecraft.getInstance().getConnection() != null) {
                 // not ours: a server pet plugin's "/pet <something>" - pass it on instead of eating it.
                 // Sent as a raw packet, since sendCommand() would loop straight back into this command.
+                //? if >=1.20.5 {
                 Minecraft.getInstance().getConnection().send(
                         new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(context.getInput()));
+                //?} else {
+                /*Minecraft.getInstance().getConnection().send(new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(
+                        context.getInput(), java.time.Instant.now(), 0L,
+                        net.minecraft.commands.arguments.ArgumentSignatures.EMPTY,
+                        new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet())));
+                *///?}
             } else {
                 context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §c§lUnknown value " + preference + "! Possible values: §r§aon, §6off"));
             }

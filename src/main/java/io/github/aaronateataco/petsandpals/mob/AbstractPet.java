@@ -130,7 +130,9 @@ public abstract class AbstractPet extends TamableAnimal {
         }
         this.copyAttribute(vanilla, Attributes.MOVEMENT_SPEED);
         this.copyAttribute(vanilla, Attributes.FLYING_SPEED);
+        //? if >=1.20.5 {
         this.copyAttribute(vanilla, Attributes.STEP_HEIGHT);
+        //?}
     }
 
     private void copyAttribute(AttributeSupplier vanilla, Holder<Attribute> attribute) {

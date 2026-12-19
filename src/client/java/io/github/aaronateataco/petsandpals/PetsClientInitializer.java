@@ -69,8 +69,14 @@ public class PetsClientInitializer implements ClientModInitializer {
             //? if <1.21.2 {
             /*if (client.getOverlay() != null) return;
             *///?}
-            if (++titleTicks[0] == 100) {
-                LOGGER.info("PETS_SMOKE_OK: client is up on {} with {} Pets&Pals entity types",
+            titleTicks[0]++;
+            // then open the Menagerie for a few seconds, so its drawing code runs too
+            if (titleTicks[0] == 100) {
+                ClientCompat.setScreen(client, new io.github.aaronateataco.petsandpals.gui.MenagerieScreen(null));
+            } else if (titleTicks[0] == 190) {
+                ClientCompat.screenshot(client);
+            } else if (titleTicks[0] == 200) {
+                LOGGER.info("PETS_SMOKE_OK: client is up and drew {} with {} Pets&Pals entity types",
                         ClientCompat.screen(client).getClass().getSimpleName(),
                         net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.keySet().stream()
                                 .filter(id -> id.getNamespace().equals(PetsInitializer.MOD_ID)).count());

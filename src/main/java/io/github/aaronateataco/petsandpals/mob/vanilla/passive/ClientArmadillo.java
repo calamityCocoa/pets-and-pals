@@ -26,6 +26,6 @@ public class ClientArmadillo extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ARMADILLO_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.armadillo();
     }
 }
