@@ -106,10 +106,18 @@ repositories {
 // On obfuscated versions the same names are Mojang's "named" namespace.
 def accessWidenerSource = rootProject.file("src/main/resources/pets-and-pals.accesswidener")
 def accessWidenerFile = accessWidenerSource
+// Per-line rewrite for this version: older names, and entries for classes it doesn't have
+// (null drops the line).
+def adaptAccessWidenerLine = { String line ->
+    if (obfuscated) line = line.replace("accessWidener v2 official", "accessWidener v2 named")
+    if (stonecutter.eval(mc, "<1.21.2") && (line.contains("/renderer/entity/state/") || line.contains("/client/model/"))) return null
+    if (stonecutter.eval(mc, "<1.21.11")) line = line.replace("net/minecraft/resources/Identifier", "net/minecraft/resources/ResourceLocation")
+    return line
+}
 if (obfuscated) {
     accessWidenerFile = file("build/generated/pets-and-pals.accesswidener")
     accessWidenerFile.parentFile.mkdirs()
-    accessWidenerFile.text = accessWidenerSource.text.replaceFirst(/accessWidener v2 official/, "accessWidener v2 named")
+    accessWidenerFile.text = accessWidenerSource.readLines().collect(adaptAccessWidenerLine).findAll { it != null }.join("\n") + "\n"
 }
 
 loom {
@@ -197,9 +205,9 @@ processResources {
                "java_version": inputs.properties.java_version
     }
     if (obfuscated) {
-        filesMatching("pets-and-pals.accesswidener") {
-            filter { it.replace("accessWidener v2 official", "accessWidener v2 named") }
-        }
+        // ship the generated copy, which already holds this version's lines
+        exclude "pets-and-pals.accesswidener"
+        from(accessWidenerFile)
     }
 }
 
