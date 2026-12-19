@@ -344,9 +344,10 @@ if (project.hasProperty("smokeTest")) {
 if (project.hasProperty("selfTest")) {
     loom.runs.matching { it.name == 'client' }.configureEach {
         vmArg "-Dpetsandpals.selfTest=true"
-        // Quick Play replaced --server/--port in 1.20
+        // Quick Play replaced --server/--port in 1.20. Before 1.19 SelfTest connects from the title
+        // screen instead: --server joins before resources finish loading there.
         if (stonecutter.eval(mc, ">=1.20")) programArgs "--quickPlayMultiplayer", "127.0.0.1:25565"
-        else programArgs "--server", "127.0.0.1", "--port", "25565"
+        else if (stonecutter.eval(mc, ">=1.19")) programArgs "--server", "127.0.0.1", "--port", "25565"
     }
 }
 

@@ -94,8 +94,10 @@ public final class SelfTest {
         section("join");
         waitUntil("join the test server", 20 * 60 * 4, c -> {
             if (c.level != null && c.player != null) return true;
-            // 1.16 ignores the --server launch argument in the dev client: connect from the title screen
-            if (ClientCompat.screen(c) instanceof net.minecraft.client.gui.screens.TitleScreen && ++titleTicks == 100) {
+            // before 1.19 the client connects from the title screen once loading is done: --server
+            // joins mid-reload there (no shaders or block models yet) or is ignored outright (1.16)
+            if (c.getOverlay() == null && ClientCompat.screen(c) instanceof net.minecraft.client.gui.screens.TitleScreen
+                    && ++titleTicks == 100) {
                 connectFallback(c);
             }
             return false;
@@ -479,6 +481,9 @@ public final class SelfTest {
         //? if <1.17 {
         /*ClientCompat.setScreen(client, new net.minecraft.client.gui.screens.ConnectScreen(
                 new net.minecraft.client.gui.screens.TitleScreen(), client, "127.0.0.1", 25565));
+        *///?} else if <1.19 {
+        /*net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new net.minecraft.client.gui.screens.TitleScreen(), client,
+                net.minecraft.client.multiplayer.resolver.ServerAddress.parseString("127.0.0.1:25565"), null);
         *///?}
     }
 
