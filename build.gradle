@@ -76,7 +76,7 @@ if (stonecutter.eval(mc, "<1.20.5")) {
 }
 if (stonecutter.eval(mc, "<1.20")) {
     // 1.20: Entity.level() and onGround() accessors, block Material removed
-    olderRenames[/\.level\(\)/] = '.getLevel()'
+    olderRenames[/\.level\(\)/] = stonecutter.eval(mc, "<1.18") ? '.level' : '.getLevel()' // a public field before 1.18
     olderRenames[/\bonGround\(\)/] = 'isOnGround()'
     // YACL 3.0 (the last for 1.19.4) has no dropdown controller
     olderRenames[/\bEnumDropdownControllerBuilder::create\b/] = 'EnumControllerBuilder::create'
@@ -117,6 +117,14 @@ if (stonecutter.eval(mc, "<1.19")) {
     olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.literal\(/] = 'new net.minecraft.network.chat.TextComponent('
     olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.translatable\(/] = 'new net.minecraft.network.chat.TranslatableComponent('
     olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.empty\(\)/] = 'net.minecraft.network.chat.TextComponent.EMPTY.copy()'
+}
+if (stonecutter.eval(mc, "<1.18.2")) {
+    // Holder arrived in 1.18.2 (attributes were already plain Attribute before 1.20.5)
+    olderRenames[/import net\.minecraft\.core\.Holder;/] = ''
+}
+if (stonecutter.eval(mc, "<1.18")) {
+    // goals ticked every tick before 1.18, so the delay is used as is
+    olderRenames[/\bthis\.adjustedTickDelay\(/] = '('
 }
 if (stonecutter.eval(mc, "<1.21")) {
     // ResourceLocation had public constructors instead of factory methods before 1.21.
@@ -305,6 +313,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.release = javaVersion
+    it.options.compilerArgs += ["-Xmaxerrs", "2000"]
     it.options.compilerArgs += ["-Xmaxerrs", "1000"]
 }
 
