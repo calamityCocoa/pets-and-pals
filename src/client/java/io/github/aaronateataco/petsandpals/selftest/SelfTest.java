@@ -215,7 +215,7 @@ public final class SelfTest {
         run(c -> command(c, "pals species fox"), 10);
         run(c -> command(c, "pals pet off"), 10);
         check(c -> Boolean.TRUE.equals(Central.CONFIG.petOn) ? "/pals pet off left the pet on" : null);
-        check(c -> pet() != null ? "the pet is still there after /pals pet off" : null);
+        waitUntil("the pet to go away after /pals pet off", 60, c -> pet() == null);
 
         section("command/pet-on");
         run(c -> command(c, "pals pet on"), 10);
@@ -262,6 +262,7 @@ public final class SelfTest {
             run(c -> {}, 40);
             run(c -> {
                 Entity pet = pet();
+                if (pet == null) throw new IllegalStateException("the pet vanished before the follow check");
                 pet.setPos(c.player.getX() + 12, c.player.getY(), c.player.getZ() + 12);
             }, 200);
             check(c -> petDistance(c) < 10 ? null
