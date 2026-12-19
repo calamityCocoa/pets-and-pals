@@ -3,6 +3,7 @@
 ## 0.41.0
 - Works alongside other pet mods and server pet plugins:
   - Every command now also lives under `/pals` (`/pals skin`, `/pals species`, `/pals name`, `/pals tp`, `/pals pet on`, `/pals help`, ...), a name no server or other mod uses
+  - `/pals on` and `/pals off` turn your pet on or off
   - `/pals shortnames off` drops the short names (`/pet`, `/petname`, ...) so a server's own pet commands (MyPet, SimplePets and the like) aren't hidden; takes effect next time you join
   - `/pet <anything but on/off>`, such as a server's `/pet call`, is now passed on to the server instead of being swallowed
   - With the original Pets Mod installed, Pets&Pals leaves the short names to it, uses `/pals`, and tells you once in chat that you may see two pets. Fabric also lists the two as conflicting

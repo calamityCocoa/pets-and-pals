@@ -2109,6 +2109,21 @@ public class Central implements ClientModInitializer {
 
             return 1;
         }))));
+        // shortest form: /pals on, /pals off
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+                ClientCommands.literal(io.github.aaronateataco.petsandpals.compat.PalsCommands.ROOT)
+                        .then(ClientCommands.literal("on").executes(context -> {
+                            CONFIG.petOn = true;
+                            AutoConfig.getConfigHolder(PetsConfig.class).save();
+                            context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §7Pet §aon."));
+                            return 1;
+                        }))
+                        .then(ClientCommands.literal("off").executes(context -> {
+                            CONFIG.petOn = false;
+                            AutoConfig.getConfigHolder(PetsConfig.class).save();
+                            context.getSource().sendFeedback(Component.literal("§b[Pets&Pals] §7Pet §coff."));
+                            return 1;
+                        }))));
     }
 
     /**
