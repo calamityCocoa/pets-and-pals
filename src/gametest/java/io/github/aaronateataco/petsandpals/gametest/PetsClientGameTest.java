@@ -155,8 +155,8 @@ public class PetsClientGameTest implements FabricClientGameTest {
                 Central.summonPet();
             });
             context.waitFor(client -> pet() != null, 100);
-            // let the spawn animation finish so the pet is fully out
-            context.waitTicks(80);
+            // let the spawn animation finish and its block vanish
+            context.waitTicks(160);
             posePetForReadme(context);
             context.takeScreenshot("readme-pet-" + species);
         }
@@ -263,17 +263,30 @@ public class PetsClientGameTest implements FabricClientGameTest {
     private static boolean hideHud(Minecraft client, boolean hide) {
         for (Object holder : new Object[] {client.options, client.gui, client}) {
             for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                try {
-                    java.lang.reflect.Field field = c.getDeclaredField("hideGui");
-                    field.setAccessible(true);
-                    field.setBoolean(holder, hide);
-                    return true;
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // not on this class
+                // named hideGui up to 1.21; look for any boolean hide*gui/hud flag after that
+                for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                    String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                    if (field.getType() != boolean.class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                    if (!(name.equals("hidegui") || (name.contains("hid") && (name.contains("gui") || name.contains("hud"))))) continue;
+                    try {
+                        field.setAccessible(true);
+                        field.setBoolean(holder, hide);
+                        System.out.println("[pets-and-pals-gametest] hud flag: " + c.getName() + "." + field.getName());
+                        return true;
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                        // not settable
+                    }
                 }
             }
         }
         System.out.println("[pets-and-pals-gametest] couldn't find hideGui; pressing F1 instead");
+        for (Object holder : new Object[] {client.options, client.gui, client}) {
+            StringBuilder flags = new StringBuilder();
+            for (java.lang.reflect.Field field : holder.getClass().getDeclaredFields()) {
+                if (field.getType() == boolean.class) flags.append(' ').append(field.getName());
+            }
+            System.out.println("[pets-and-pals-gametest] boolean fields on " + holder.getClass().getName() + ":" + flags);
+        }
         return false;
     }
 
