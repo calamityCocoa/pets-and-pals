@@ -51,7 +51,17 @@ public final class PetsAndPalsNeoForge {
     public PetsAndPalsNeoForge(IEventBus modBus, ModContainer container) {
         // The entity types and the raft block are registered straight into the vanilla
         // registries when PetsInitializer loads; NeoForge only unfreezes them during RegisterEvent.
-        modBus.addListener(RegisterEvent.class, event -> initialize());
+        modBus.addListener(RegisterEvent.class, event -> {
+            initialize();
+            //? if >=26.4 {
+            /*// renderers are registry entries from 26.4 on; this event is the only time that registry is open
+            if (event.getRegistryKey().equals(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER.key())) {
+                io.github.aaronateataco.petsandpals.neoforge.shim.EntityRendererRegistry.PENDING.forEach((type, provider) ->
+                        net.minecraft.core.Registry.register((net.minecraft.core.Registry) net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
+                                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type), provider));
+            }
+            *///?}
+        });
         // Central needs the Minecraft instance, which doesn't exist yet during RegisterEvent
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
             new Central().onInitializeClient();
