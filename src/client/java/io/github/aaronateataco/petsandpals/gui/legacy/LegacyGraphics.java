@@ -28,6 +28,11 @@ public final class LegacyGraphics {
         return font.drawShadow(this.pose, text, x, y, color);
     }
 
+    /** Text with or without a drop shadow, like GuiGraphics.drawString(..., dropShadow). */
+    public int drawString(Font font, Component text, int x, int y, int color, boolean shadow) {
+        return shadow ? font.drawShadow(this.pose, text, x, y, color) : font.draw(this.pose, text, x, y, color);
+    }
+
     public int drawString(Font font, String text, int x, int y, int color) {
         return font.drawShadow(this.pose, text, x, y, color);
     }
