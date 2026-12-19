@@ -80,6 +80,10 @@ jobs:
           - { mc: '26.2',    label: '26.2.x' }
           - { mc: '26.3',    label: '26.3.x' }
           - { mc: '26.4.1',  label: '26.4.x' }
+          - { mc: '26.1.2-neoforge', label: '26.1 - 26.1.2 (NeoForge)' }
+          - { mc: '26.2-neoforge',   label: '26.2.x (NeoForge)' }
+          - { mc: '26.3-neoforge',   label: '26.3.x (NeoForge)' }
+          - { mc: '26.4.1-neoforge', label: '26.4.x (NeoForge)' }
     env:
       VERSION: ${{ needs.check.outputs.version }}
       MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
@@ -118,7 +122,7 @@ jobs:
           version: ${{ env.VERSION }}+mc${{ matrix.mc }}
           name: Pets&Pals ${{ env.VERSION }} for Minecraft ${{ matrix.label }}
           version-type: ${{ needs.check.outputs.channel }}
-          loaders: fabric
+          loaders: ${{ endsWith(matrix.mc, '-neoforge') && 'neoforge' || 'fabric' }}
 
   release:
     needs: [check, build]
@@ -140,13 +144,14 @@ jobs:
               echo "**$CHANNEL build** from the \`$CHANNEL\` branch: newer than the latest release, and may have bugs."
               echo
             fi
-            echo "Pets&Pals $VERSION for Fabric. Download the jar for your Minecraft version:"
+            echo "Pets&Pals $VERSION for Fabric and NeoForge. Download the jar for your Minecraft version and loader:"
             echo
             echo "| Works with | File |"
             echo "|---|---|"
             for mc in 1.16.5 1.17.1 1.18.2 1.19.4 1.20.6 1.21.11 26.1.2 26.2 26.3 26.4.1; do cat "release/row-$mc.md"; done
+            for mc in 26.1.2 26.2 26.3 26.4.1; do cat "release/row-$mc-neoforge.md"; done
             echo
-            echo "Needs Fabric Loader and Fabric API for the same Minecraft version."
+            echo "Fabric jars need Fabric Loader, Fabric API, Cloth Config, YACL and Mod Menu. NeoForge jars (\`-neoforge.jar\`) need NeoForge, Cloth Config and YACL."
             echo
             echo "## Changes"
             awk -v ver="${VERSION%-$CHANNEL}" '/^## /{p = ($2 == ver)} p && !/^## /' CHANGELOG.md

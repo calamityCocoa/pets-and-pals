@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.51.0
+- Pets&Pals now also runs on NeoForge for Minecraft 26.1.2, 26.2, 26.3 and 26.4.1 (jars ending in `-neoforge.jar`). It needs Cloth Config and YACL; the Config button in NeoForge's mod list opens the Menagerie
+- The Menagerie no longer crashes when opened before a world has loaded on NeoForge (it skips the item icons there)
+- Addons made for the Fabric version don't load on NeoForge yet
+
 ## 0.50.0
 - Pets&Pals now also runs on Minecraft 1.16.5, with the Menagerie, and that jar works on Java 8 (the launcher's default for 1.16.5)
 - Releases now include a 1.16.5 jar, so they cover every major version from 1.16.5 to 26.4
