@@ -108,6 +108,8 @@ if (stonecutter.eval(mc, "<1.19")) {
     // Fabric client command API v2 (and its callback) arrived with 1.19
     olderRenames[/(?:\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.)?\bClientCommandRegistrationCallback\b/] = 'io.github.aaronateataco.petsandpals.compat.legacy118.LegacyCommandCallback'
     olderRenames[/\bclient\.command\.v2\b/] = 'client.command.v1'
+    // client commands ran through chat before 1.19 (Fabric's v1 API catches "/..." messages)
+    olderRenames[/\.connection\.sendCommand\(/] = '.chat("/" + '
 
     olderRenames[/held\.is\(ItemTags\.SWORDS\) \|\| held\.is\(ItemTags\.AXES\)/] = 'item instanceof net.minecraft.world.item.SwordItem || item instanceof net.minecraft.world.item.AxeItem'
     olderRenames[/\bBlocks\.MUD\b/] = 'Blocks.CLAY'
