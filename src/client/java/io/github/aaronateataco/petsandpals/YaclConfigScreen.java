@@ -127,7 +127,7 @@ public class YaclConfigScreen {
                                                     () -> {
                                                         boolean hasPrintedMessage = false;
                                                         try {
-                                                            return petListOrFox(CONFIG.activePet);
+                                                            return PetsConfigScreen.petListOrFox(CONFIG.activePet);
                                                         } catch (IllegalArgumentException e) {
                                                             assert Minecraft.getInstance().player != null;
                                                             if (!hasPrintedMessage) {
@@ -377,7 +377,7 @@ public class YaclConfigScreen {
                                                         case "wither" ->
                                                                 WitherSkins.valueOf(CONFIG.witherSkin.replaceAll(" ", "_"));
                                                         default ->
-                                                                petListOrFox(CONFIG.activePet);
+                                                                PetsConfigScreen.petListOrFox(CONFIG.activePet);
                                                     };
                                                 } catch (IllegalArgumentException e) {
                                                     assert Minecraft.getInstance().player != null;
@@ -945,19 +945,5 @@ public class YaclConfigScreen {
             return "none";
         }
         return String.join(", \n", PetsClientInitializer.ADDONS);
-    }
-
-    /**
-     * The species dropdown's value for the active pet. Addon and any-mob pets (ids like
-     * {@code minecraft:moobloom}) have no {@link PetList} constant, and throwing here made the
-     * whole Advanced settings screen fail to open while one was active.
-     */
-    static PetList petListOrFox(String activePet) {
-        if (activePet == null) return PetList.fox;
-        try {
-            return PetList.valueOf(activePet.replace(" ", "_"));
-        } catch (IllegalArgumentException e) {
-            return PetList.fox;
-        }
     }
 }

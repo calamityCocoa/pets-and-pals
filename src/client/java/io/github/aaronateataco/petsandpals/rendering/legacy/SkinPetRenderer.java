@@ -27,16 +27,15 @@ import java.util.WeakHashMap;
 public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
 
     /** Mobs a pet is named after that this Minecraft version doesn't have yet. */
-    private static final Map<String, String> STAND_INS = Map.of(
-            "happy_ghast", "ghast",
-            "copper_golem", "iron_golem",
-            "creaking", "stray",
-            "nautilus", "squid",
-            "parched", "husk",
-            "sulphur_cube", "slime",
-            "armadillo", "rabbit",
-            "breeze", "blaze",
-            "bogged", "skeleton");
+    private static final Map<String, String> STAND_INS = Map.ofEntries(
+            Map.entry("happy_ghast", "ghast"), Map.entry("copper_golem", "iron_golem"),
+            Map.entry("creaking", "stray"), Map.entry("nautilus", "squid"),
+            Map.entry("parched", "husk"), Map.entry("sulphur_cube", "slime"),
+            Map.entry("armadillo", "rabbit"), Map.entry("breeze", "blaze"),
+            Map.entry("bogged", "skeleton"), Map.entry("allay", "vex"),
+            Map.entry("frog", "rabbit"), Map.entry("tadpole", "cod"),
+            Map.entry("warden", "iron_golem"), Map.entry("camel", "llama"),
+            Map.entry("sniffer", "panda"));
 
     /** Pet ids whose vanilla name has an underscore (or a typo) the id leaves out. */
     private static final Map<String, String> SPELLINGS = Map.ofEntries(

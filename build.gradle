@@ -87,8 +87,18 @@ if (stonecutter.eval(mc, "<1.20")) {
 if (stonecutter.eval(mc, "<1.19.4")) {
     olderRenames[/\bdev\.isxander\.yacl3\.api\.NameableEnum\b/] = 'io.github.aaronateataco.petsandpals.compat.legacy.NameableEnum'
 }
+if (stonecutter.eval(mc, "<1.19.3")) {
+    // 1.19.3 split the registries out of Registry into BuiltInRegistries / Registries
+    olderRenames[/import net\.minecraft\.core\.registries\.(?:BuiltInRegistries|Registries);/] = ''
+    olderRenames[/(?:\bnet\.minecraft\.core\.registries\.)?\bBuiltInRegistries\.(\w+)/] = 'net.minecraft.core.Registry.$1'
+    olderRenames[/(?:\bnet\.minecraft\.core\.registries\.)?\bRegistries\.(\w+)/] = 'net.minecraft.core.Registry.$1_REGISTRY'
+    olderRenames[/(?:\bnet\.minecraft\.core\.)?\bBlockPos\.containing\(/] = 'new net.minecraft.core.BlockPos('
+}
 if (stonecutter.eval(mc, "<1.19")) {
     // 1.19 introduced Component.literal/translatable; before that they were classes
+    olderRenames[/held\.is\(ItemTags\.SWORDS\) \|\| held\.is\(ItemTags\.AXES\)/] = 'item instanceof net.minecraft.world.item.SwordItem || item instanceof net.minecraft.world.item.AxeItem'
+    olderRenames[/\bBlocks\.MUD\b/] = 'Blocks.CLAY'
+    olderRenames[/\.createAttributes\(\)\.build\(\)\)/] = '.createAttributes())'
     olderRenames[/\bComponent\.literal\(/] = 'new net.minecraft.network.chat.TextComponent('
     olderRenames[/\bComponent\.translatable\(/] = 'new net.minecraft.network.chat.TranslatableComponent('
     olderRenames[/\bComponent\.empty\(\)/] = 'net.minecraft.network.chat.TextComponent.EMPTY.copy()'

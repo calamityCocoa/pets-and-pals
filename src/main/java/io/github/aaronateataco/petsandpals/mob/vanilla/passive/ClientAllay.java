@@ -27,6 +27,6 @@ public class ClientAllay extends FlyingPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.allay();
     }
 }

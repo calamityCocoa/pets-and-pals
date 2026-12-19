@@ -28,6 +28,6 @@ public class ClientCamel extends GroundPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.CAMEL_AMBIENT;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.camel();
     }
 }

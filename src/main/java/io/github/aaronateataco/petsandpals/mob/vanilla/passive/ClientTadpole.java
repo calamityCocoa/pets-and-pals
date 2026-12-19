@@ -28,6 +28,6 @@ public class ClientTadpole extends FlyingPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.TADPOLE_FLOP;
+        return io.github.aaronateataco.petsandpals.mob.SoundCompat.tadpole();
     }
 }
