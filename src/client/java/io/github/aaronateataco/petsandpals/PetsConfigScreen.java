@@ -929,7 +929,7 @@ public class PetsConfigScreen implements ModMenuApi {
                             .option(ButtonOption.createBuilder()
                                     .name(Component.literal("Browse Addons"))
                                     .description(OptionDescription.of(Component.literal("Click to view our website, which houses a list of addons to browse.")))
-                                    .action((_, _) -> Util.getPlatform().openUri("https://github.com/aaronateataco/pets-and-pals"))
+                                    .action((screen, option) -> Util.getPlatform().openUri("https://github.com/aaronateataco/pets-and-pals"))
                                     .text(Component.literal("github.com/aaronateataco/pets-and-pals"))
                                     .build())
                             .build())

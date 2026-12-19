@@ -1,0 +1,45 @@
+# Temporary: prints Minecraft API signatures for porting (the dev container can't download Minecraft).
+name: probe-api
+on:
+  push:
+    branches: [claude/project-thread-0es1ch]
+    paths: [.github/workflows/probe-api.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-java@v4
+        with: { java-version: '25', distribution: 'microsoft' }
+      - run: |
+          set +e
+          M=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+          get() { url=$(echo "$M" | jq -r --arg v "$1" '.versions[]|select(.id==$v)|.url'); curl -s -o "$1.jar" "$(curl -s "$url" | jq -r '.downloads.client.url')"; unzip -Z1 "$1.jar" | grep '\.class$' | sed 's/\.class$//' > "$1.txt"; }
+          get 26.4.1; get 26.2
+          echo "== find classes"
+          for n in SharedSuggestionProvider ClientSuggestionProvider SuggestionProviders SwingAnimation GuiGraphicsExtractor EntityRenderers InventoryScreen OrderedSubmitNodeCollector SubmitNodeCollector; do echo "$n: 26.2=$(grep -E "/$n$" 26.2.txt | tr '\n' ' ') 26.4.1=$(grep -E "/$n$" 26.4.1.txt | tr '\n' ' ')"; done
+          jp() { c=$(grep -E "/$2$" $1.txt | head -1); echo "######## $1 $c"; javap -cp $1.jar -public "$c" | grep -E "$3"; }
+          for v in 26.2 26.4.1; do
+            jp $v EntityRenderers 'register|static'
+            jp $v PoseStack 'mulPose|rotate'
+            jp $v Axis '.'
+            jp $v OrderedSubmitNodeCollector 'submitModel'
+            jp $v Screen 'extractRenderState|render\(|extractBackground'
+            jp $v AbstractWidget 'isVisible|visible|setVisible'
+            jp $v InventoryScreen 'extractEntityInInventory|renderEntityInInventory'
+            jp $v LivingEntity 'swing\(|lerpHeadTo|HeadTo'
+            jp $v ClientPacketListener 'Commands|Dispatcher|commands'
+            jp $v 'Util\$OS' 'open'
+            jp $v Util 'getPlatform|openUri'
+            jp $v DyeColor 'Color'
+            jp $v SharedSuggestionProvider 'suggest\('
+            jp $v SuggestionProviders 'cast|public'
+            jp $v GuiGraphicsExtractor 'entity|Entity'
+            jp $v Mth 'clamp'
+          done
+          echo "== fabric api"
+          curl -s -o fapi.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.0+26.4.1/fabric-api-0.170.0+26.4.1.jar
+          unzip -Z1 fapi.jar | grep -i 'render' | head -20
+          for j in $(unzip -Z1 fapi.jar | grep -E 'rendering|command-api|client-command'); do unzip -o -q fapi.jar "$j" -d fa; done
+          for j in fa/META-INF/jars/*.jar; do unzip -Z1 "$j" | grep -E 'EntityRendererRegistry|ClientCommands|EntityRenderer' | sed "s|^|$(basename $j): |"; done
+          echo "== uses of removed things: diff-ish class list"
+          comm -23 <(sed 's#.*/##' 26.2.txt | sort -u) <(sed 's#.*/##' 26.4.1.txt | sort -u) | grep -vE '\$' | head -150 | tr '\n' ' '
