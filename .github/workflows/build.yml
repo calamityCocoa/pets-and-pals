@@ -34,3 +34,46 @@ jobs:
         with:
           name: pets-and-pals-${{ matrix.mc }}
           path: versions/${{ matrix.mc }}/build/libs/
+
+  # Opens a real Minecraft 26.2 client (headless) and runs the in-game tests in src/gametest.
+  # Screenshots of each step are kept as the "game-test-screenshots" artifact and printed to the log.
+  client_game_test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: setup jdk
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: setup gradle (caches dependencies between runs)
+        uses: gradle/actions/setup-gradle@v4
+      - name: install a software renderer and virtual display
+        run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: resolve plugins (retries flaky plugin-portal lookups)
+        run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
+      - name: run in-game tests
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :26.2:runClientGameTest --stacktrace
+      - name: keep screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-test-screenshots
+          path: versions/26.2/build/run/clientGameTest/screenshots
+      - name: print screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for f in versions/26.2/build/run/clientGameTest/screenshots/*.png; do
+            echo "=== SCREENSHOT $(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
+          done
+      - name: keep game log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-test-logs
+          path: versions/26.2/build/run/clientGameTest/logs

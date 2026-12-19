@@ -350,6 +350,10 @@ public class PetsClientInitializer implements ClientModInitializer {
      * Registers the key binding and an {@code END_CLIENT_TICK} event to check if the key
      * is pressed
      */
+    /** The "Turn Pet On/Off" and "Call Pet to You" keys; public so the in-game tests can press them. */
+    public static KeyMapping TOGGLE_PET_KEY;
+    public static KeyMapping CALL_PET_KEY;
+
     void createKeyBinding() {
         KeyMapping.Category category = new KeyMapping.Category(Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petsandpals.keymapping"));
         KeyMapping keyMapping = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -360,9 +364,9 @@ public class PetsClientInitializer implements ClientModInitializer {
                 com.mojang.blaze3d.platform.InputConstants.KEY_SEMICOLON, category));
 
         // unbound by default so they can't fight another mod's keys; set them in Controls
-        KeyMapping toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        KeyMapping toggleKey = TOGGLE_PET_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.pets-and-pals.toggle_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
-        KeyMapping callKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        KeyMapping callKey = CALL_PET_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.pets-and-pals.call_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> {
