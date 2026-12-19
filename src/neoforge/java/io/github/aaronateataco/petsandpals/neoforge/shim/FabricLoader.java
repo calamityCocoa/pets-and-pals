@@ -28,9 +28,9 @@ public final class FabricLoader {
     public Optional<ModContainer> getModContainer(String id) {
         ModList mods = ModList.get();
         if (mods == null) return Optional.empty();
-        return mods.getModContainerById(id)
-                .or(() -> mods.getModContainerById(id.replace('-', '_')))
-                .map(c -> new ModContainer(c.getModId(), c.getModInfo().getDisplayName()));
+        Optional<? extends net.neoforged.fml.ModContainer> found = mods.getModContainerById(id);
+        if (found.isEmpty()) found = mods.getModContainerById(id.replace('-', '_'));
+        return found.map(c -> new ModContainer(c.getModId(), c.getModInfo().getDisplayName()));
     }
 
     /** Addons register through Fabric entrypoints, which NeoForge doesn't have (yet). */
