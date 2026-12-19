@@ -26,6 +26,18 @@ repositories {
     // for more information about repositories.
 }
 
+// in-game tests: a real Minecraft client opens a world and runs src/gametest (see
+// PetsClientGameTest). CI runs them headless with `xvfb-run ./gradlew runClientGameTest`.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "pets-and-pals-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
 loom {
     splitEnvironmentSourceSets()
 
@@ -53,6 +65,16 @@ dependencies {
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+// the in-game tests drive the client-side code directly
+sourceSets.matching { it.name == 'gametest' }.configureEach {
+    compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output
+    runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output
+}
+// GitHub's runners trip the client game test network synchronizer; Fabric's docs suggest this flag
+loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+    vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
 }
 
 // unit tests cover the client-side API too (the addon registry lives there)

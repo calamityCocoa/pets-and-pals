@@ -28,3 +28,34 @@ jobs:
         with:
           name: Artifacts
           path: build/libs/
+  # Opens a real Minecraft client (headless) and runs the in-game tests in src/gametest.
+  # Screenshots of each step are kept as the "game-test-screenshots" artifact.
+  client_game_test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: setup jdk
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: install a software renderer and virtual display
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers xvfb
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: run in-game tests
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
+      - name: keep screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-test-screenshots
+          path: build/run/clientGameTest/screenshots
+      - name: keep game log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-test-logs
+          path: build/run/clientGameTest/logs

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "pets-and-pals-gametest",
+  "version": "1.0.0",
+  "name": "Pets&Pals in-game tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.aaronateataco.petsandpals.gametest.PetsClientGameTest"
+    ]
+  }
+}
