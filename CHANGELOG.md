@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.46.0
+- Pets&Pals now also runs on Minecraft 1.19.4, with the Menagerie and settings menus
+- On 1.19.4 pets are drawn as their vanilla mob like on 1.20.6. Armadillo, breeze and bogged pets (mobs from 1.20.5 and 1.21) show as a rabbit, a blaze and a skeleton there
+- The settings screen on 1.19.4 uses a plain cycling button instead of a dropdown for the pet list (the dropdown needs a newer YACL)
+
 ## 0.45.0
 - Pets&Pals now also runs on Minecraft 1.20.6
 - On 1.20.6 each pet is drawn as its real vanilla mob, so pet skins, the sitting pose of some pets and the raft preview in the Menagerie are simpler there. Pets for mobs that came after 1.20.6 use the closest older mob (happy ghast as a ghast, copper golem as an iron golem, creaking as a stray, nautilus as a squid, parched as a husk)
