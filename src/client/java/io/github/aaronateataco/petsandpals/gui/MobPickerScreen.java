@@ -138,6 +138,8 @@ public class MobPickerScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
     *///?} else {
     /*public void render(com.mojang.blaze3d.vertex.@NotNull PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+        // before 1.20 a screen draws its own background (dirt, or the dimmed world)
+        this.renderBackground(poseStack);
         super.render(poseStack, mouseX, mouseY, partialTick);
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(poseStack);
     *///?}
