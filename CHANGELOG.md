@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.48.0
+- The Menagerie is redesigned as one vanilla-style window that fits every GUI scale: a little diorama stage with your pet standing on grass, and three tabs (Pets, Style, Settings) instead of one long column of buttons
+- The pet list is now a collection grid of spawn eggs: pets you can have right now come first, the rest are dimmed as "coming soon", your current pet has a green dot, and hovering a slot names it
+- The "+" slot at the end of the grid (and "Any mob..." in Settings) opens the any-mob picker
+- Arrows on the stage flip through pets; the strip under your pet says how tall it is, or that it's already following you
+- Volume shows as a percentage
+- New README screenshots, taken by the in-game tests in a planted meadow with the HUD hidden
+
 ## 0.47.0
 - Pets&Pals now also runs on Minecraft 1.18.2, with the Menagerie
 - "Advanced settings" on 1.18.2 opens Cloth Config's settings screen (YACL doesn't exist for 1.18)

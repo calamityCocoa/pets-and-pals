@@ -45,12 +45,12 @@ Missing your version? Open an issue and say which one. Ports for 1.17.1 and 1.16
 
 These come straight from the mod's automated in-game tests, which start a real Minecraft client on every supported version.
 
+![Your pet at your side in a meadow](docs/screenshots/pet-in-world.png)
+
 | | |
 |---|---|
-| ![Picking a fox in the Menagerie](docs/screenshots/fox-preview.png) | ![Picking a copper golem in the Menagerie](docs/screenshots/copper-golem-preview.png) |
-| Preview a pet next to your own skin, with its real size | Every pet has its own skins, name and settings |
-| ![A pet following the player in a world](docs/screenshots/pet-in-world.png) | ![The Menagerie on Minecraft 1.19.4](docs/screenshots/menagerie-1.19.4.png) |
-| Your pet at your side in the world | The same Menagerie on Minecraft 1.19.4 |
+| ![The Menagerie's Style tab](docs/screenshots/menagerie-style.png) | ![The Menagerie's Settings tab](docs/screenshots/menagerie-settings.png) |
+| **Style**: name tag, skin, age and your pet's raft, previewed live on the stage | **Settings**: speed, volume, how it treats your real pets, and any mob as a pet |
 
 ## Features
 - Almost EVERY vanilla Minecraft mob
