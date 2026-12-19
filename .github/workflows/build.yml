@@ -68,6 +68,13 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 ./gradlew ":${{ matrix.mc }}:runClient" -PsmokeTest --stacktrace | tee run.log
           grep -q "PETS_SMOKE_OK" run.log
+      - name: print screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for f in versions/${{ matrix.mc }}/run/screenshots/*.png; do
+            echo "=== SCREENSHOT ${{ matrix.mc }}/$(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
+          done
 
   client_game_test:
     runs-on: ubuntu-24.04
