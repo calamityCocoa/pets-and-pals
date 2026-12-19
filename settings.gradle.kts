@@ -3,7 +3,8 @@ pluginManagement {
         maven("https://maven.fabricmc.net/") { name = "Fabric" }
         maven("https://maven.kikugie.dev/releases") { name = "KikuGie" }
         maven("https://maven.neoforged.net/releases/") { name = "NeoForged" }
-        mavenCentral()
+        // Google's official Maven Central mirror: Maven Central itself rate-limits (HTTP 429) GitHub's runners
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") { name = "MavenCentralMirror" }
         gradlePluginPortal()
     }
 }
