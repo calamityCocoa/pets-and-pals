@@ -140,4 +140,57 @@ public final class SoundCompat {
         /*return SoundEvents.SKELETON_AMBIENT;
         *///?}
     }
+    /** Mob added in 1.19; older versions borrow a similar sound. */
+    public static SoundEvent tadpole() {
+        //? if >=1.19 {
+        return SoundEvents.TADPOLE_FLOP;
+        //?} else {
+        /*return SoundEvents.COD_FLOP;
+        *///?}
+    }
+
+    /** Mob added in 1.19; older versions borrow a similar sound. */
+    public static SoundEvent frog() {
+        //? if >=1.19 {
+        return SoundEvents.FROG_AMBIENT;
+        //?} else {
+        /*return SoundEvents.SLIME_SQUISH_SMALL;
+        *///?}
+    }
+
+    /** Mob added in 1.19; older versions borrow a similar sound. */
+    public static SoundEvent allay() {
+        //? if >=1.19 {
+        return SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM;
+        //?} else {
+        /*return SoundEvents.VEX_AMBIENT;
+        *///?}
+    }
+
+    /** Mob added in 1.19; older versions borrow a similar sound. */
+    public static SoundEvent warden() {
+        //? if >=1.19 {
+        return SoundEvents.WARDEN_AMBIENT;
+        //?} else {
+        /*return SoundEvents.RAVAGER_AMBIENT;
+        *///?}
+    }
+
+    /** Mob added in 1.19.4; older versions borrow a similar sound. */
+    public static SoundEvent sniffer() {
+        //? if >=1.19.4 {
+        return SoundEvents.SNIFFER_IDLE;
+        //?} else {
+        /*return SoundEvents.HOGLIN_AMBIENT;
+        *///?}
+    }
+
+    /** Mob added in 1.19.4; older versions borrow a similar sound. */
+    public static SoundEvent camel() {
+        //? if >=1.19.4 {
+        return SoundEvents.CAMEL_AMBIENT;
+        //?} else {
+        /*return SoundEvents.LLAMA_AMBIENT;
+        *///?}
+    }
 }

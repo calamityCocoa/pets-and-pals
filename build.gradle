@@ -84,6 +84,40 @@ if (stonecutter.eval(mc, "<1.20")) {
     olderRenames[/\.playLocalSound\((this(?:\.pet)?),\s*([^,]+),\s*(SoundSource\.\w+),\s*([^,]+),\s*([^);]+)\)/] = '.playLocalSound($1.getX(), $1.getY(), $1.getZ(), $2, $3, $4, $5, false)'
     olderRenames[/\bBlockBehaviour\.Properties\.of\(\)/] = 'BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.WOOD)'
 }
+if (stonecutter.eval(mc, "<1.19.4")) {
+    olderRenames[/\bdev\.isxander\.yacl3\.api\.NameableEnum\b/] = 'io.github.aaronateataco.petsandpals.compat.legacy.NameableEnum'
+}
+if (stonecutter.eval(mc, "<1.19.3")) {
+    // 1.19.3 split the registries out of Registry into BuiltInRegistries / Registries
+    olderRenames[/(?:\bnet\.minecraft\.client\.gui\.components\.)?\bButton\.builder\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.builder('
+    olderRenames[/(?:\bnet\.minecraft\.client\.gui\.components\.)?\bTooltip\.create\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.tooltip('
+    olderRenames[/import net\.minecraft\.client\.gui\.components\.Tooltip;/] = ''
+    olderRenames[/\b(\w+)\.setTooltip\(/] = 'io.github.aaronateataco.petsandpals.gui.legacy118.LegacyButton.setTooltip($1, '
+    olderRenames[/\.isHovered\(\)/] = '.isHoveredOrFocused()'
+    olderRenames[/\bthis\.nameBox\.getX\(\)/] = 'this.nameBox.x'
+    olderRenames[/\bcom\.mojang\.math\.Axis\b/] = 'com.mojang.math.Vector3f'
+    olderRenames[/\borg\.joml\.Quaternionf\b/] = 'com.mojang.math.Quaternion'
+
+    olderRenames[/import net\.minecraft\.core\.registries\.(?:BuiltInRegistries|Registries);/] = ''
+    olderRenames[/(?:\bnet\.minecraft\.core\.registries\.)?\bBuiltInRegistries\.(\w+)/] = 'net.minecraft.core.Registry.$1'
+    olderRenames[/(?:\bnet\.minecraft\.core\.registries\.)?\bRegistries\.(\w+)/] = 'net.minecraft.core.Registry.$1_REGISTRY'
+    olderRenames[/(?:\bnet\.minecraft\.core\.)?\bBlockPos\.containing\(/] = 'new net.minecraft.core.BlockPos('
+}
+if (stonecutter.eval(mc, "<1.19")) {
+    // 1.19 introduced Component.literal/translatable; before that they were classes
+    // Fabric client command API v2 (and its callback) arrived with 1.19
+    olderRenames[/(?:\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.)?\bClientCommandRegistrationCallback\b/] = 'io.github.aaronateataco.petsandpals.compat.legacy118.LegacyCommandCallback'
+    olderRenames[/\bclient\.command\.v2\b/] = 'client.command.v1'
+    // client commands ran through chat before 1.19 (Fabric's v1 API catches "/..." messages)
+    olderRenames[/\.connection\.sendCommand\(/] = '.chat("/" + '
+
+    olderRenames[/held\.is\(ItemTags\.SWORDS\) \|\| held\.is\(ItemTags\.AXES\)/] = 'item instanceof net.minecraft.world.item.SwordItem || item instanceof net.minecraft.world.item.AxeItem'
+    olderRenames[/\bBlocks\.MUD\b/] = 'Blocks.CLAY'
+    olderRenames[/\.createAttributes\(\)\.build\(\)\)/] = '.createAttributes())'
+    olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.literal\(/] = 'new net.minecraft.network.chat.TextComponent('
+    olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.translatable\(/] = 'new net.minecraft.network.chat.TranslatableComponent('
+    olderRenames[/(?:\bnet\.minecraft\.network\.chat\.)?\bComponent\.empty\(\)/] = 'net.minecraft.network.chat.TextComponent.EMPTY.copy()'
+}
 if (stonecutter.eval(mc, "<1.21")) {
     // ResourceLocation had public constructors instead of factory methods before 1.21.
     olderRenames[/(?:\bnet\.minecraft\.resources\.)?\b(?:Identifier|ResourceLocation)\.(?:fromNamespaceAndPath|withDefaultNamespace|parse)\(/] = 'new net.minecraft.resources.ResourceLocation('
@@ -106,6 +140,11 @@ afterEvaluate {
                 exclude renderingDir + 'legacy/**'
             }
             if (!stonecutter.eval(mc, "<1.20")) exclude 'io/github/aaronateataco/petsandpals/gui/legacy/**'
+            if (!stonecutter.eval(mc, "<1.19.3")) exclude 'io/github/aaronateataco/petsandpals/gui/legacy118/**'
+            if (!stonecutter.eval(mc, "<1.19")) exclude 'io/github/aaronateataco/petsandpals/compat/legacy118/**'
+            // no YACL before 1.19.4: Advanced settings uses Cloth's generated screen there
+            if (stonecutter.eval(mc, "<1.19.4")) exclude 'io/github/aaronateataco/petsandpals/YaclConfigScreen.java'
+            else exclude 'io/github/aaronateataco/petsandpals/compat/legacy/**'
         }
     }
 }
@@ -139,6 +178,7 @@ def adaptAccessWidenerLine = { String line ->
     if (stonecutter.eval(mc, "<1.21.2") && (line.contains("/renderer/entity/state/") || line.contains("/client/model/"))) return null
     if (stonecutter.eval(mc, "<1.21.11")) line = line.replace("net/minecraft/resources/Identifier", "net/minecraft/resources/ResourceLocation")
     if (stonecutter.eval(mc, "<1.20") && line.contains("EASTER_EGG_LOGO")) return null
+    if (stonecutter.eval(mc, "<1.19.4") && line.contains("/LogoRenderer ")) return null
     return line
 }
 if (obfuscated) {
@@ -191,7 +231,9 @@ dependencies {
     "$modImpl" "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     "$modImpl" "com.terraformersmc:modmenu:${project.modmenu_version}"
     // YACL's maven coordinates changed after 3.0 (1.19.4 still uses the old ones)
-    "$modImpl" "${project.findProperty('yacl_group') ?: 'dev.isxander'}:${project.findProperty('yacl_artifact') ?: 'yet-another-config-lib'}:${project.yacl_version}"
+    if (project.hasProperty('yacl_version')) { // YACL starts at 1.19
+        "$modImpl" "${project.findProperty('yacl_group') ?: 'dev.isxander'}:${project.findProperty('yacl_artifact') ?: 'yet-another-config-lib'}:${project.yacl_version}"
+    }
 
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
@@ -238,6 +280,10 @@ processResources {
         expand "version": inputs.properties.version,
                "mc_dep": inputs.properties.mc_dep,
                "java_version": inputs.properties.java_version
+        // no YACL before 1.19.4, so don't require it there
+        if (!project.hasProperty('yacl_version')) {
+            filter { it.contains('"yet_another_config_lib_v3"') ? null : it }
+        }
     }
     if (obfuscated) {
         // same per-line rewrite as the copy Loom reads (a null drops the line)

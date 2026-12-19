@@ -9,6 +9,7 @@ every supported Minecraft version.
 | 26.3 | builds |
 | 26.2 | builds (the version the source is written against) |
 | 26.1.2 (26.1.x) | builds; the sulfur cube pet shows as a small slime |
+| 1.18.2 | builds and starts on CI; adapters for Button.builder/Tooltip (gui/legacy118) and client commands v1 (compat/legacy118); Cloth screen instead of YACL |
 | 1.19.4 | builds and starts on CI; same legacy pet drawing as 1.20.6; menus draw through gui/legacy/LegacyGraphics (no GuiGraphics before 1.20) |
 | 1.20.6 | builds and starts on CI; pets are drawn as their vanilla mob (rendering/legacy), newer mobs use an older stand-in |
 | 1.21.11 | builds; sulfur cube shows as a small slime, golden dandelion as a dandelion |

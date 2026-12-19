@@ -45,6 +45,10 @@ public final class LegacyGraphics {
     }
 
     public void renderItem(ItemStack stack, int x, int y) {
+        //? if >=1.19.4 {
         Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(this.pose, stack, x, y);
+        //?} else {
+        /*Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(stack, x, y);
+        *///?}
     }
 }
