@@ -125,9 +125,15 @@ public class PetsClientGameTest implements FabricClientGameTest {
                 "execute at @p run place feature minecraft:birch ~7 ~ ~12",
                 "execute at @p run place feature minecraft:oak ~-13 ~ ~17",
                 "execute at @p run place feature minecraft:birch ~14 ~ ~20",
+                "execute at @p run place feature minecraft:oak ~2 ~ ~24",
                 "execute at @p run place feature minecraft:flower_meadow ~-1 ~ ~7",
+                "execute at @p run place feature minecraft:flower_meadow ~-5 ~ ~5",
+                "execute at @p run place feature minecraft:flower_meadow ~5 ~ ~9",
                 "execute at @p run place feature minecraft:flower_default ~4 ~ ~5",
+                "execute at @p run place feature minecraft:flower_default ~-4 ~ ~11",
                 "execute at @p run place feature minecraft:patch_grass ~-3 ~ ~5",
+                "execute at @p run place feature minecraft:patch_grass ~4 ~ ~8",
+                "execute at @p run place feature minecraft:patch_grass ~0 ~ ~12",
         };
         for (String command : scene) {
             try {
