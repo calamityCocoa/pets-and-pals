@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.mob.vanilla.passive;
 
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.CanFly;
 import io.github.aaronateataco.petsandpals.mob.FlyingPet;
 import net.minecraft.sounds.SoundEvent;
@@ -45,7 +46,7 @@ public class ClientParrot extends FlyingPet {
         this.oFlap = this.flap;
         this.oFlapSpeed = this.flapSpeed;
         this.flapSpeed += (this.onGround() ? -1.0F : 4.0F) * 0.3F;
-        this.flapSpeed = Mth.clamp(this.flapSpeed, 0.0F, 1.0F);
+        this.flapSpeed = PetMath.clamp(this.flapSpeed, 0.0F, 1.0F);
         if (!this.onGround() && this.flapping < 1.0F) {
             this.flapping = 1.0F;
         }

@@ -1,12 +1,16 @@
-import com.vanniktech.maven.publish.SonatypeHost
-
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    // 26.x ships unobfuscated (no remapping); 1.21.x is obfuscated and needs the remapping Loom.
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+    id 'fabric-loom' version "${loom_version}" apply false
     id 'maven-publish'
-    id "com.modrinth.minotaur" version "2.8.7" // pinned: "2.+" made CI look the plugin up every run, and that lookup fails now and then
-    id "com.vanniktech.maven.publish" version "0.28.0"
-    id 'signing'
 }
+
+def mc = stonecutter.current.version
+def obfuscated = stonecutter.eval(mc, "<26.1")
+apply plugin: obfuscated ? 'fabric-loom' : 'net.fabricmc.fabric-loom'
+// mods are remapped on obfuscated versions, so they go through Loom's mod* configurations
+def modImpl = obfuscated ? 'modImplementation' : 'implementation'
+def javaVersion = (project.java_version as String).toInteger()
 
 version = project.mod_version
 group = project.maven_group
@@ -26,10 +30,20 @@ repositories {
     // for more information about repositories.
 }
 
+// The access widener is written against unobfuscated names ("official" on 26.x).
+// On obfuscated versions the same names are Mojang's "named" namespace.
+def accessWidenerSource = rootProject.file("src/main/resources/pets-and-pals.accesswidener")
+def accessWidenerFile = accessWidenerSource
+if (obfuscated) {
+    accessWidenerFile = file("build/generated/pets-and-pals.accesswidener")
+    accessWidenerFile.parentFile.mkdirs()
+    accessWidenerFile.text = accessWidenerSource.text.replaceFirst(/accessWidener v2 official/, "accessWidener v2 named")
+}
+
 loom {
     splitEnvironmentSourceSets()
 
-    accessWidenerPath = file("src/main/resources/pets-and-pals.accesswidener")
+    accessWidenerPath = accessWidenerFile
 
     mods {
         "coordinates" {
@@ -41,27 +55,31 @@ loom {
 }
 
 // in-game tests: a real Minecraft client opens a world and runs src/gametest (see
-// PetsClientGameTest). CI runs them headless with `xvfb-run ./gradlew runClientGameTest`.
-// must come after loom {}, or splitEnvironmentSourceSets() fails with "value is final"
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "pets-and-pals-gametest"
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
+// PetsClientGameTest). CI runs them headless with `xvfb-run ./gradlew :26.2:runClientGameTest`.
+// Only on 26.2, the version the source is written against.
+// Must come after loom {}, or splitEnvironmentSourceSets() fails with "value is final".
+def gameTests = mc == "26.2"
+if (gameTests) {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = "pets-and-pals-gametest"
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = true
+        }
     }
 }
 
 dependencies {
     // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "me.shedaniel.cloth:cloth-config-fabric:26.2.155"
-    // Fabric API. This is technically optional, but you probably want it anyway.
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    implementation("com.terraformersmc:modmenu:${project.modmenu_version}")
-    implementation "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+    if (obfuscated) mappings loom.officialMojangMappings()
+    "$modImpl" "net.fabricmc:fabric-loader:${project.loader_version}"
+    "$modImpl" "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}"
+    "$modImpl" "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    "$modImpl" "com.terraformersmc:modmenu:${project.modmenu_version}"
+    "$modImpl" "dev.isxander:yet-another-config-lib:${project.yacl_version}"
 
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
@@ -96,14 +114,24 @@ test {
 
 processResources {
     inputs.property "version", project.version
+    inputs.property "mc_dep", project.mc_dep
+    inputs.property "java_version", javaVersion
 
     filesMatching("fabric.mod.json") {
-        expand "version": inputs.properties.version
+        expand "version": inputs.properties.version,
+               "mc_dep": inputs.properties.mc_dep,
+               "java_version": inputs.properties.java_version
+    }
+    if (obfuscated) {
+        filesMatching("pets-and-pals.accesswidener") {
+            filter { it.replace("accessWidener v2 official", "accessWidener v2 named") }
+        }
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 25
+    it.options.release = javaVersion
+    it.options.compilerArgs += ["-Xmaxerrs", "1000"]
 }
 
 java {
@@ -113,50 +141,19 @@ java {
     withSourcesJar()
     withJavadocJar()
 
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
 
 jar {
     inputs.property "archivesName", project.base.archivesName
     from sourceSets.main.allSource
 
-    from("LICENSE") {
+    from(rootProject.file("LICENSE")) {
         rename { "${it}_${inputs.properties.archivesName}"}
     }
     tasks.withType(AbstractCopyTask).configureEach {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    }
-}
-
-// configure the maven publication
-mavenPublishing {
-    publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
-    signAllPublications()
-    // our own coordinates: these used to be the original Pets Mod's, which would have
-    // published over (or impersonated) downloadableduck's artifact
-    coordinates("io.github.aaronateataco", "pets-and-pals", project.version.toString())
-    pom {
-        name = "Pets&Pals"
-        description = "Client-side pets with real presence. Any vanilla mob, any server."
-        url = "https://github.com/calamityCocoa/pets-and-pals"
-        licenses {
-            license {
-                name = "Pets&Pals License"
-                url = "https://github.com/calamityCocoa/pets-and-pals/blob/26.2/LICENSE"
-            }
-        }
-        developers {
-            developer {
-                id = "aaronateataco"
-                name = "aaronateataco"
-            }
-        }
-        scm {
-            connection = "scm:git:git://github.com/calamityCocoa/pets-and-pals.git"
-            developerConnection = "scm:git:ssh://github.com:calamityCocoa/pets-and-pals.git"
-            url = "https://github.com/calamityCocoa/pets-and-pals"
-        }
     }
 }
 
@@ -188,4 +185,10 @@ tasks.named('jar') {
 repositories.matching { it.name == 'MavenCentralLWJGL' }.configureEach { r ->
     r.artifactUrls("https://libraries.minecraft.net/")
     r.metadataSources { it.mavenPom(); it.artifact() }
+}
+
+// Javadoc is a by-product here, never a reason to fail the build.
+tasks.withType(Javadoc).configureEach {
+    options.addStringOption('Xdoclint:none', '-quiet')
+    failOnError = false
 }

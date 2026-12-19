@@ -1,5 +1,7 @@
 package io.github.aaronateataco.petsandpals.gui;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.api.EntityPets;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -100,7 +102,7 @@ public class MobPickerScreen extends Screen {
         this.cells.clear();
         int pageSize = this.columns * this.rows;
         int maxPage = Math.max(0, (this.filtered.size() - 1) / pageSize);
-        this.page = Mth.clamp(this.page, 0, maxPage);
+        this.page = PetMath.clamp(this.page, 0, maxPage);
         int start = this.page * pageSize;
         for (int i = 0; i < pageSize && start + i < this.filtered.size(); i++) {
             String id = this.filtered.get(start + i);
@@ -122,8 +124,16 @@ public class MobPickerScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+    *///?} else {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    //?}
         graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 10, 0xFFFFFFFF);
         String hint = this.filtered.size() + " mobs  ·  it walks beside you, drawn with its own mod's model";
         graphics.text(this.font, Component.literal(hint), 62, this.height - 22, 0xFFAAAAAA);
@@ -133,7 +143,7 @@ public class MobPickerScreen extends Screen {
     public void onClose() {
         if (this.minecraft != null) {
             // a fresh Menagerie, so a newly picked mob is in its catalog
-            this.minecraft.gui.setScreen(new MenagerieScreen(this.menagerieParent));
+            ClientCompat.setScreen(this.minecraft, new MenagerieScreen(this.menagerieParent));
         }
     }
 }

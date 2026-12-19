@@ -1,5 +1,5 @@
-# Builds the tagged commit and publishes a GitHub release with the mod jar.
-# Trigger by pushing a tag like v0.7.10-26.2 (tag on the branch you want released).
+# Builds the tagged commit for every supported Minecraft version and publishes one
+# GitHub release with a jar per version. Trigger by pushing a tag like v0.43.0.
 
 name: release
 on:
@@ -12,6 +12,10 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.1.2', '26.2', '26.3', '26.4.1']
     env:
       MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
     steps:
@@ -27,11 +31,11 @@ jobs:
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
-        run: ./gradlew build
+        run: ./gradlew ":${{ matrix.mc }}:build"
       - name: collect release jar
         run: |
           mkdir release
-          cp build/libs/*.jar release/
+          cp versions/${{ matrix.mc }}/build/libs/*.jar release/
           rm -f release/*-sources.jar release/*-javadoc.jar
       - name: extract changelog
         run: |
@@ -59,5 +63,7 @@ jobs:
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           files: release/*.jar
           changelog-file: changelog-section.md
+          version: ${{ github.ref_name }}+${{ matrix.mc }}
+          name: ${{ github.ref_name }} for ${{ matrix.mc }}
           version-type: alpha
           loaders: fabric

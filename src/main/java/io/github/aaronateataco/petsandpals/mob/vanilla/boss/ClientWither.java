@@ -27,6 +27,8 @@ public class ClientWither extends FlyingPet {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.CHICKEN_STEP.value();
+        // silent: a looping wither growl gets old fast (was a near-silent chicken step,
+        // which 26.4 removed)
+        return null;
     }
 }

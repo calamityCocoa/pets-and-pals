@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.rendering.vanilla.salmon;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.mob.vanilla.passive.ClientSalmon;
 import io.github.aaronateataco.petsandpals.rendering.PetRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -36,6 +37,6 @@ public class ClientSalmonRenderer extends PetRenderer<@NotNull ClientSalmon, @No
         float i = 1.0F;
 
         float j = h * 4.3F * Mth.sin(i * 0.6F * salmonRenderState.ageInTicks);
-        poseStack.mulPose(Axis.YP.rotationDegrees(j));
+        ClientCompat.rotate(poseStack, Axis.YP.rotationDegrees(j));
     }
 }

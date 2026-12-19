@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.rendering;
 
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -55,15 +56,15 @@ public class PetOrbRenderer extends EntityRenderer<@NotNull PetOrb, PetOrbRender
         poseStack.pushPose();
         poseStack.translate(0.0F, 0.25F, 0.0F);
         poseStack.scale(state.scale, state.scale, state.scale);
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.spin));
+        ClientCompat.rotate(poseStack, Axis.YP.rotationDegrees(state.spin));
 
         // vertical plane
         collector.submitCustomGeometry(poseStack, renderType, PetOrbRenderer::renderStarQuad);
 
         // horizontal plane
         poseStack.pushPose();
-        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(state.spin * 0.7F));
+        ClientCompat.rotate(poseStack, Axis.XP.rotationDegrees(90.0F));
+        ClientCompat.rotate(poseStack, Axis.ZP.rotationDegrees(state.spin * 0.7F));
         collector.submitCustomGeometry(poseStack, renderType, PetOrbRenderer::renderStarQuad);
         poseStack.popPose();
 

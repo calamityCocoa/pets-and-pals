@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.mob;
 
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.mob.ai.PetFollowOwnerGoal;
 import io.github.aaronateataco.petsandpals.mob.ai.PetLookAtPlayerGoal;
 import net.minecraft.core.Holder;
@@ -576,7 +577,7 @@ public abstract class AbstractPet extends TamableAnimal {
             this.snapTo(anchor.x, anchor.y, anchor.z, owner.yBodyRot, 0.0F);
         } else {
             // distance-scaled lerp so it trails lazily and catches up when needed
-            double k = Mth.clamp(0.10 + distance * 0.18, 0.10, 0.55);
+            double k = PetMath.clamp(0.10 + distance * 0.18, 0.10, 0.55);
             Vec3 next = this.position().add(delta.scale(k));
             this.setPos(next.x, next.y, next.z);
         }
@@ -590,6 +591,7 @@ public abstract class AbstractPet extends TamableAnimal {
     }
 
     /** No knockback - the server doesn't know this entity exists. */
+    //? if >=26.2 {
     @Override
     public void knockback(double strength, double x, double z, net.minecraft.world.damagesource.DamageSource source, float power) {
     }
@@ -597,6 +599,11 @@ public abstract class AbstractPet extends TamableAnimal {
     @Override
     public void knockback(double strength, double x, double z, net.minecraft.world.damagesource.DamageSource source, float power, boolean flag) {
     }
+    //?} else {
+    /*@Override
+    public void knockback(double strength, double x, double z) {
+    }
+    *///?}
 
     /**
      * This method is used to determine when the entity stops moving, relative to the player.

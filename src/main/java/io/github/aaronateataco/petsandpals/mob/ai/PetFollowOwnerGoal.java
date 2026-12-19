@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.mob.ai;
 
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.mob.AbstractPet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -154,7 +155,7 @@ public class PetFollowOwnerGoal extends Goal {
             Vec3 steer = this.smoothedAnchor;
             double steerLag = Math.hypot(steer.x - this.pet.getX(), steer.z - this.pet.getZ());
             // shorter lead when already in formation, or the pet overshoots and jitters
-            double leadScale = Mth.clamp(2.0 + steerLag * 2.0, 2.0, 5.0);
+            double leadScale = PetMath.clamp(2.0 + steerLag * 2.0, 2.0, 5.0);
             Vec3 steerLead = this.smoothedOwnerVelocity.scale(leadScale);
             double steerY = this.owner.getY() + this.pet.followYOffset();
 
@@ -265,7 +266,7 @@ public class PetFollowOwnerGoal extends Goal {
         if (alongside) {
             return; // direct steering above already handled movement
         }
-        double boost = Mth.clamp(1.0 + (distance - this.stopDistance) * 0.09, 1.0, MAX_CATCH_UP_BOOST);
+        double boost = PetMath.clamp(1.0 + (distance - this.stopDistance) * 0.09, 1.0, MAX_CATCH_UP_BOOST);
         double speed = this.speedModifier * AbstractPet.speedMultiplier.getAsDouble() * boost;
         Vec3 target = this.predictedOwnerTarget(distance);
         boolean pathed;
@@ -308,7 +309,7 @@ public class PetFollowOwnerGoal extends Goal {
         Vec3 look = Vec3.directionFromRotation(0.0F, this.owner.getYRot());
         look = new Vec3(look.x, 0.0, look.z).normalize();
         Vec3 direction = vel.normalize().scale(0.75).add(look.scale(0.25)).normalize();
-        double leadDistance = Mth.clamp(distance * 0.5, 0.0, 6.0);
+        double leadDistance = PetMath.clamp(distance * 0.5, 0.0, 6.0);
         return this.owner.position().add(direction.scale(leadDistance));
     }
 
@@ -470,7 +471,7 @@ public class PetFollowOwnerGoal extends Goal {
 
         // push the point farther out when looking level, closer when looking down
         float pitchDown = Math.max(0.0F, this.owner.getXRot());
-        double forwardDistance = Mth.clamp(3.4 - pitchDown * 0.045, 2.0, 3.8);
+        double forwardDistance = PetMath.clamp(3.4 - pitchDown * 0.045, 2.0, 3.8);
 
         double fitY = this.owner.getY() + Math.max(0.1, this.pet.followYOffset());
         Vec3 base = this.owner.position().add(forward.scale(forwardDistance));
@@ -494,7 +495,7 @@ public class PetFollowOwnerGoal extends Goal {
         double dx = anchor.x - this.pet.getX();
         double dz = anchor.z - this.pet.getZ();
         double lag = Math.sqrt(dx * dx + dz * dz);
-        double target = Mth.clamp(0.35 + lag * 0.32, 0.35, MAX_ALONGSIDE_BOOST - 1.0);
+        double target = PetMath.clamp(0.35 + lag * 0.32, 0.35, MAX_ALONGSIDE_BOOST - 1.0);
         this.smoothedBoost = Mth.lerp(0.2, this.smoothedBoost, target);
         AttributeModifier modifier = new AttributeModifier(
                 ALONGSIDE_SPEED_ID, this.smoothedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);

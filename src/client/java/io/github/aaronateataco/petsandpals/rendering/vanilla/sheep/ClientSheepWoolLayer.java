@@ -74,10 +74,14 @@ public class ClientSheepWoolLayer extends RenderLayer<@NotNull SheepRenderState,
                 RenderTypes.entityCutout(SHEEP_WOOL_LOCATION.model()),
                 i,
                 LivingEntityRenderer.getOverlayCoords(sheepRenderState, 0.0F),
+                //? if >=26.3 {
+                /*woolColor);
+                *///?} else {
                 woolColor,
                 null,
                 sheepRenderState.outlineColor,
                 null
         );
+                //?}
     }
 }

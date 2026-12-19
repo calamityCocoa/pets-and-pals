@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.mob;
 
+import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.PetsInitializer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -81,7 +82,7 @@ public class PetOrb extends Entity {
         if (distance > 24.0) {
             this.snapTo(anchor.x, anchor.y, anchor.z, 0.0F, 0.0F);
         } else {
-            double k = Mth.clamp(0.08 + distance * 0.1, 0.08, 0.5);
+            double k = PetMath.clamp(0.08 + distance * 0.1, 0.08, 0.5);
             Vec3 next = this.position().add(delta.scale(k));
             this.setPos(next.x, next.y, next.z);
         }
@@ -118,9 +119,9 @@ public class PetOrb extends Entity {
 
     /** Star size for the renderer: grows in on spawn, shrinks out before reforming. */
     public float renderScale(float partialTick) {
-        float appear = Mth.clamp((this.tickCount + partialTick) / 5.0F, 0.0F, 1.0F);
+        float appear = PetMath.clamp((this.tickCount + partialTick) / 5.0F, 0.0F, 1.0F);
         if (this.shrinkTicks >= 0) {
-            return appear * Mth.clamp((this.shrinkTicks - partialTick) / 4.0F, 0.0F, 1.0F);
+            return appear * PetMath.clamp((this.shrinkTicks - partialTick) / 4.0F, 0.0F, 1.0F);
         }
         return appear;
     }
