@@ -21,9 +21,10 @@ public final class CameraClearance {
     /**
      * In first person a pet this close in front of the eye fills half the screen (it walks up
      * while you stand at a wall, or comes to your feet when you crouch), so it hides sooner.
-     * Small enough that a pet a step away, or one you look down at by your feet, still shows.
+     * A pet a step away still shows; one standing right at your feet in front of you hides
+     * (re-tested in game: at 0.8 a fox at your toes still covered the bottom of the screen).
      */
-    private static final double FIRST_PERSON_NEAR = 0.8;
+    private static final double FIRST_PERSON_NEAR = 1.0;
 
     private CameraClearance() {
     }
