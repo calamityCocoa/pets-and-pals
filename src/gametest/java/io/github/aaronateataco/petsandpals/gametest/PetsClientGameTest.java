@@ -177,6 +177,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         packPetShot(context);
         bakedPetShot(context, "minecraft:pig");
         bakedPetShot(context, "minecraft:fox");
+        friendSkinShot(context);
         compatShots(context);
         context.runOnClient(client -> {
             Central.CONFIG.activePet = "fox";
@@ -239,6 +240,40 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.waitTicks(160);
         posePetForReadme(context);
         context.takeScreenshot("readme-pet-pack-critter");
+    }
+
+    /**
+     * Share my pet: a friend's fox wears the friend's skin (snow) while ours keeps ours (red).
+     * Both foxes go in front of the camera; the shot shows one orange and one white fox.
+     */
+    private static void friendSkinShot(ClientGameTestContext context) {
+        context.runOnClient(client -> {
+            Central.despawnPet();
+            Central.CONFIG.activePet = "fox";
+            Central.CONFIG.foxSkin = "red";
+            Central.summonPet();
+        });
+        context.waitFor(client -> pet() != null, 100);
+        context.runOnClient(client -> {
+            io.github.aaronateataco.petsandpals.mob.vanilla.neutral.ClientFox friend =
+                    new io.github.aaronateataco.petsandpals.mob.vanilla.neutral.ClientFox(
+                            io.github.aaronateataco.petsandpals.PetsInitializer.FOX, client.level);
+            io.github.aaronateataco.petsandpals.share.PetShare.markFriendSkin(friend, "fox", "snow");
+            friend.setPos(client.player.getX() + 1.5, client.player.getY(), client.player.getZ() + 3);
+            io.github.aaronateataco.petsandpals.Utils.spawnClientEntity(client.level, friend);
+            friend.tame(client.player);
+        });
+        context.waitTicks(80);
+        posePetForReadme(context);
+        context.takeScreenshot("friend-skin-red-and-snow-fox");
+        context.runOnClient(client -> {
+            for (net.minecraft.world.entity.Entity entity : client.level.entitiesForRendering()) {
+                if (entity instanceof io.github.aaronateataco.petsandpals.mob.vanilla.neutral.ClientFox fox
+                        && io.github.aaronateataco.petsandpals.share.PetShare.skinOf(fox) != null) fox.discard();
+            }
+        });
+        String own = context.computeOnClient(client -> Central.CONFIG.foxSkin);
+        check("red".equals(own), "drawing a friend's snow fox changed our own fox skin to " + own);
     }
 
     /** Bakes a vanilla mob with /petpacks bake into a data-only .pet, then summons the baked copy. */

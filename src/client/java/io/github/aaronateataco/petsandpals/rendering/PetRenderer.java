@@ -44,12 +44,26 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
     @Override
     public void extractRenderState(D entity, U state, float f) {
         super.extractRenderState(entity, state, f);
+        io.github.aaronateataco.petsandpals.share.PetShare.rememberState(entity, state);
         state.isUpsideDown = entity.getPlainTextName().equals("Grumm") || entity.getPlainTextName().equals("Dinnerbone");
         if (state.passengerOffset == null) {
             state.passengerOffset = new Vec3(0, 0, 0);
         }
         if (entity.isPassenger() && ViaFabricPlusCompat.shouldUpdateThingy()) {
             state.passengerOffset = new Vec3(state.passengerOffset.x, state.passengerOffset.y + 0.35, state.passengerOffset.z);
+        }
+    }
+
+    /** A friend's shared pet is drawn with the skin they picked, not this player's (see PetShare). */
+    @Override
+    public void submit(U state, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                       net.minecraft.client.renderer.SubmitNodeCollector collector,
+                       net.minecraft.client.renderer.state.level.CameraRenderState camera) {
+        io.github.aaronateataco.petsandpals.share.PetShare.beginState(state);
+        try {
+            super.submit(state, poseStack, collector, camera);
+        } finally {
+            io.github.aaronateataco.petsandpals.share.PetShare.end();
         }
     }
 }

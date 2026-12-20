@@ -59,8 +59,16 @@ public final class PetPacks {
 
     /** The texture to draw {@code pet} with, honouring the skin picked with /petskin or the Menagerie. */
     public static net.minecraft.resources.Identifier texture(PackPetDef pet, PackPetDef.Loaded data) {
-        PetSpecies species = PetsAndPalsApi.getSpecies(pet.id);
-        String skin = species != null ? PetsAndPalsApi.selectedSkin(species) : null;
+        return texture(pet, data, null);
+    }
+
+    /** As {@link #texture(PackPetDef, PackPetDef.Loaded)}, but with a friend's skin choice when it isn't null. */
+    public static net.minecraft.resources.Identifier texture(PackPetDef pet, PackPetDef.Loaded data, String skinOverride) {
+        String skin = skinOverride;
+        if (skin == null || !pet.skins.containsKey(skin)) {
+            PetSpecies species = PetsAndPalsApi.getSpecies(pet.id);
+            skin = species != null ? PetsAndPalsApi.selectedSkin(species) : null;
+        }
         return PackTextures.get(pet, data, skin);
     }
 
