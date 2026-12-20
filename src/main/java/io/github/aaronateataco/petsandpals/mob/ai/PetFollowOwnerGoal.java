@@ -114,6 +114,7 @@ public class PetFollowOwnerGoal extends Goal {
         this.owner = null;
         this.pet.getNavigation().stop();
         this.clearAlongsideBoost();
+        this.boosted = false;
     }
 
     @Override

@@ -17,7 +17,7 @@ import java.util.Locale;
 import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 /**
- * The pet's interaction menu: crouch and right-click your pet, or press the Pet Trick key.
+ * The pet's interaction menu: crouch and right-click your pet, or press the Pet Menu key.
  * Pet it, ask for one of the tricks your bond has unlocked, call it over, or open the
  * Menagerie. Tricks only ever happen when you ask for them here.
  */
@@ -35,7 +35,7 @@ public class PetInteractScreen extends Screen {
     /** Opens the menu for the pet that's out, if there is one. */
     public static void open(AbstractPet pet) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (pet == null || pet.isRemoved() || mc.player == null) return;
+        if (pet == null || pet.isRemoved() || mc.player == null || ClientCompat.screen(mc) != null) return;
         ClientCompat.setScreen(mc, new PetInteractScreen(pet));
     }
 

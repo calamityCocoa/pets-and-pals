@@ -1725,7 +1725,7 @@ public class Central implements ClientModInitializer {
         return false;
     }
 
-    /** Opens the interaction menu for the pet that's out; false when none is. Used by the Pet Trick key. */
+    /** Opens the interaction menu for the pet that's out; false when none is. Used by the Pet Menu key. */
     public static boolean openPetMenu() {
         for (Entity entity : summonedEntity) {
             if (entity instanceof AbstractPet pet && !entity.isRemoved()) {
