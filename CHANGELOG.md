@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.54.1
+- Fixed: the 1.16.5 jar crashed on launch with Java 8 (the launcher's default for 1.16.5), and the 1.17.1 to 1.19.4 jars on Java 16/17, because the mixin config asked for Java 21. Each jar now asks only for the Java its Minecraft version runs on
+
 ## 0.54.0
 - Bake any mob into a pet: `/petpacks bake <mob>` records how a mob looks, walks and idles (vanilla or from any installed mod) into a small `.pet` file in your `pets` folder. The file is only numbers and a PNG, so it loads on every Minecraft version Pets&Pals supports, without the mob's mod. Baking needs Minecraft 1.21.11 or newer; the baked pets work everywhere
 - `pet.json` accepts `"scale": "fit"` to shrink a big model to companion size

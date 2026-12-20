@@ -388,6 +388,18 @@ processResources {
     }
 }
 
+// Mixin refuses a config whose compatibilityLevel is newer than the running Java, so the
+// level follows the target's java_version (JAVA_8 for 1.16.5, JAVA_17 for 1.18.2 ...).
+// Mixin knows no level past JAVA_21 yet, so newer targets stay at JAVA_21.
+// Every ProcessResources task, since the mixin config sits in the client source set.
+tasks.withType(ProcessResources).configureEach {
+    def mixinLevel = "JAVA_${Math.min(javaVersion, 21)}"
+    inputs.property "mixin_level", mixinLevel
+    filesMatching("*.mixins.json") {
+        filter { it.replaceAll(/"JAVA_\d+"/, "\"${mixinLevel}\"") }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     it.options.release = javaVersion
     it.options.compilerArgs += ["-Xmaxerrs", "1000"]
