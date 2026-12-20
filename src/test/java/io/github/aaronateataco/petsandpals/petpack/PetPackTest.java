@@ -250,4 +250,42 @@ class PetPackTest {
         assertTrue(headMoved);
         for (float value : turned) assertFalse(Float.isNaN(value));
     }
+
+    /** One part (a single quad facing +z at z=0, 2x2 pixels) and frames that move it up 0, then 4 pixels. */
+    static String bakedJson(String idleFrames, String extra) {
+        String quad = "0,0,0,0,0, 2,0,0,1,0, 2,2,0,1,1, 0,2,0,0,1, 0,0,1";
+        return "{\"pets_and_pals_baked\":1,\"parts\":[{\"name\":\"root/body\",\"quads\":[" + quad + "]}],"
+                + "\"animations\":{\"idle\":{\"ticks_per_frame\":10,\"frames\":" + idleFrames + "}" + extra + "}}";
+    }
+
+    @Test
+    void bakedModelPlaysFramesAndBlends() throws Exception {
+        String frames = "[[1,0,0,0, 0,1,0,0, 0,0,1,0],[1,0,0,0, 0,1,0,4, 0,0,1,0]]";
+        GeoModel model = GeoParser.parse(bakedJson(frames, ",\"walk\":{\"frames\":[[-1,0,0,0, 0,1,0,0, 0,0,-1,0]]}").getBytes(StandardCharsets.UTF_8));
+        assertNotNull(model.baked);
+        assertEquals(1, model.quadCount());
+        assertEquals(2.0F, model.height, 0.001F);
+        PackMesh mesh = new PackMesh(model);
+        float[] start = mesh.pose(0, 0, 0, 0).clone();
+        assertEquals(2.0F, start[2 * PackMesh.VERTEX_FLOATS + 1], 0.001F); // third corner y
+        assertEquals(1.0F, start[2 * PackMesh.VERTEX_FLOATS + 3], 0.001F); // uv kept 0 to 1
+        float[] half = mesh.pose(0, 0, 5, 0).clone(); // halfway between frame 0 and 1
+        assertEquals(4.0F, half[2 * PackMesh.VERTEX_FLOATS + 1], 0.001F);
+        float[] walking = mesh.pose(0, 1, 0, 0).clone(); // full walk: turned around
+        assertEquals(-2.0F, walking[PackMesh.VERTEX_FLOATS], 0.001F);
+        assertEquals(-1.0F, walking[7], 0.001F); // normal turned too, unit length
+    }
+
+    @Test
+    void bakedModelRejectsBadData() {
+        String good = "[[1,0,0,0, 0,1,0,0, 0,0,1,0]]";
+        assertThrows(GeoParser.InvalidModelException.class, () -> GeoParser.parse(bakedJson("[[1,0,0]]", "").getBytes(StandardCharsets.UTF_8)));
+        assertThrows(GeoParser.InvalidModelException.class, () -> GeoParser.parse(bakedJson("[[1,0,0,0, 0,1,0,0, 0,0,1,1e9]]", "").getBytes(StandardCharsets.UTF_8)));
+        assertThrows(GeoParser.InvalidModelException.class, () -> GeoParser.parse(bakedJson("[[1,0,0,0, 0,1,0,0, 0,0,1,\"x\"]]", "").getBytes(StandardCharsets.UTF_8)));
+        StringBuilder many = new StringBuilder("[");
+        for (int i = 0; i < BakedModel.MAX_FRAMES + 1; i++) many.append(i == 0 ? "" : ",").append(good, 1, good.length() - 1);
+        many.append("]");
+        assertThrows(GeoParser.InvalidModelException.class, () -> GeoParser.parse(bakedJson(many.toString(), "").getBytes(StandardCharsets.UTF_8)));
+        assertThrows(GeoParser.InvalidModelException.class, () -> GeoParser.parse("{\"pets_and_pals_baked\":1,\"parts\":[]}".getBytes(StandardCharsets.UTF_8)));
+    }
 }

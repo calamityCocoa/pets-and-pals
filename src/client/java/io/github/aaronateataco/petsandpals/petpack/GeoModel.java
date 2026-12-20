@@ -48,7 +48,15 @@ public final class GeoModel {
     /** Model bounds in pixels, used for the pet's hitbox. */
     public final float width, height;
 
+    /** Recorded frames for a baked pet ({@link BakedModel}), or null for a geometry model. */
+    public final BakedModel baked;
+
     GeoModel(int textureWidth, int textureHeight, List<Bone> bones, float width, float height) {
+        this(textureWidth, textureHeight, bones, width, height, null);
+    }
+
+    GeoModel(int textureWidth, int textureHeight, List<Bone> bones, float width, float height, BakedModel baked) {
+        this.baked = baked;
         this.textureWidth = textureWidth;
         this.textureHeight = textureHeight;
         this.bones = Collections.unmodifiableList(bones);
