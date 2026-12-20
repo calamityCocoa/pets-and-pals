@@ -72,16 +72,18 @@ public final class PetShare {
 
     /** What another player has out, as the relay last told us. */
     static final class Remote {
-        final String species, name, pack;
+        final String species, name, pack, skin;
 
-        Remote(String species, String name, String pack) {
+        Remote(String species, String name, String pack, String skin) {
             this.species = species;
             this.name = name;
             this.pack = pack;
+            this.skin = skin;
         }
 
         boolean sameAs(Remote other) {
-            return other != null && this.species.equals(other.species) && java.util.Objects.equals(this.pack, other.pack);
+            return other != null && this.species.equals(other.species) && java.util.Objects.equals(this.pack, other.pack)
+                    && java.util.Objects.equals(this.skin, other.skin);
         }
     }
 
@@ -115,6 +117,7 @@ public final class PetShare {
 
     /** Called every client tick. Does its work once a second. */
     public static void tick(Minecraft minecraft, int tick) {
+        end();
         if (tick % 20 != 0) return;
         boolean wanted = enabled() && minecraft.level != null && minecraft.player != null && minecraft.getCurrentServer() != null;
         String wantedRoom = wanted ? roomFor(minecraft.getCurrentServer().ip) : null;
@@ -208,6 +211,8 @@ public final class PetShare {
             JsonObject petJson = new JsonObject();
             petJson.addProperty("species", species);
             petJson.addProperty("name", name);
+            String skin = ownSkin(species);
+            if (skin != null && skin.matches("[a-z0-9_-]{1,32}")) petJson.addProperty("skin", skin);
             if (pack != null) petJson.addProperty("pack", pack);
             message.add("pet", petJson);
         }
@@ -260,6 +265,9 @@ public final class PetShare {
             pet.tame(owner);
             SPAWNED.put(uuid, pet);
             SPAWNED_AS.put(uuid, entry.getValue());
+            if (entry.getValue().skin != null) {
+                SKINS.put(pet, new String[]{skinField(entry.getValue().species), entry.getValue().skin});
+            }
         }
     }
 
@@ -399,6 +407,105 @@ public final class PetShare {
         }
     }
 
+    // --- friends' skins -------------------------------------------------------------------
+    // Built-in renderers read the skin from this player's own config (CONFIG.foxSkin, ...).
+    // While a friend's pet is turned into a render state, and again while that state is drawn,
+    // the config field briefly holds the friend's choice instead. Client thread only.
+
+    /** Friend's pet -> {config field name or null, skin}. */
+    private static final Map<Entity, String[]> SKINS = new java.util.WeakHashMap<>();
+    /** Render state -> the same, for the draw step. */
+    private static final Map<Object, String[]> STATE_SKINS = new java.util.WeakHashMap<>();
+    /** {field, the player's own value} while a swap is in effect, else null. */
+    private static Object[] swapped;
+
+    /** Marks {@code pet} as a friend's {@code species} wearing {@code skin} (used by the game test). */
+    public static void markFriendSkin(Entity pet, String species, String skin) {
+        SKINS.put(pet, new String[]{skinField(species), skin});
+    }
+
+    /** The skin a friend picked for this pet, or null (also for your own pet). */
+    public static String skinOf(Entity entity) {
+        String[] skin = SKINS.get(entity);
+        return skin == null ? null : skin[1];
+    }
+
+    /** Called before a renderer reads an entity (EntityRenderer.createRenderState). */
+    public static void beginEntity(Entity entity) {
+        begin(SKINS.get(entity));
+    }
+
+    /** Remembers which state belongs to a friend's pet, so {@link #beginState} can find it. */
+    public static void rememberState(Entity entity, Object state) {
+        String[] skin = SKINS.get(entity);
+        if (skin != null) STATE_SKINS.put(state, skin);
+    }
+
+    /** Called before a friend's pet state is drawn. */
+    public static void beginState(Object state) {
+        begin(STATE_SKINS.get(state));
+    }
+
+    private static void begin(String[] skin) {
+        end(); // a renderer that threw last time never reached its end call
+        if (skin == null || skin[0] == null) return;
+        try {
+            Field field = io.github.aaronateataco.petsandpals.PetsConfig.class.getField(skin[0]);
+            swapped = new Object[]{field, field.get(CONFIG)};
+            field.set(CONFIG, skin[1]);
+        } catch (ReflectiveOperationException e) {
+            swapped = null;
+        }
+    }
+
+    /** Puts the player's own skin back, if a friend's is in place. */
+    public static void end() {
+        Object[] current = swapped;
+        if (current == null) return;
+        swapped = null;
+        try {
+            ((Field) current[0]).set(CONFIG, current[1]);
+        } catch (ReflectiveOperationException ignored) {
+            // can't happen: the same field was just written
+        }
+    }
+
+    /** "copper_golem" -> "copperGolemSkin", if the config has such a field; null otherwise. */
+    static String skinField(String species) {
+        if (species == null || species.contains(":")) return null;
+        StringBuilder out = new StringBuilder();
+        boolean upper = false;
+        for (char c : species.toCharArray()) {
+            if (c == '_') {
+                upper = true;
+            } else {
+                out.append(upper ? Character.toUpperCase(c) : c);
+                upper = false;
+            }
+        }
+        String name = out + "Skin";
+        try {
+            Field field = io.github.aaronateataco.petsandpals.PetsConfig.class.getField(name);
+            return field.getType() == String.class ? name : null;
+        } catch (NoSuchFieldException e) {
+            return null;
+        }
+    }
+
+    /** The skin this player picked for their own pet, to send along. */
+    private static String ownSkin(String species) {
+        PetSpecies addon = PetsAndPalsApi.getSpecies(species);
+        if (addon != null) return PetsAndPalsApi.selectedSkin(addon);
+        String field = skinField(species);
+        if (field == null) return null;
+        try {
+            Object value = io.github.aaronateataco.petsandpals.PetsConfig.class.getField(field).get(CONFIG);
+            return value instanceof String text ? text.toLowerCase(Locale.ROOT) : null;
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
     static void handle(String json) {
         JsonObject message;
         try {
@@ -423,7 +530,9 @@ public final class PetShare {
             if (pack != null && !pack.matches("[0-9a-f]{64}")) pack = null;
             String name = PetPackParser.cleanName(string(petJson, "name"), "");
             if (name.length() > 32) name = name.substring(0, 32);
-            REMOTES.put(uuid, new Remote(species, name, pack));
+            String skin = string(petJson, "skin");
+            if (skin != null && !skin.matches("[a-z0-9_-]{1,32}")) skin = null;
+            REMOTES.put(uuid, new Remote(species, name, pack, skin));
         } else if ("gone".equals(type) && uuid != null) {
             REMOTES.remove(uuid);
         }

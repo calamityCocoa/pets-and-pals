@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.55.1
+- Share my pet online: a friend's pet now wears the skin they picked (built-in and pet-pack pets), not yours
+
 ## 0.55.0
 - Share my pet online (Menagerie > Settings, off by default, Minecraft 1.21.11 and newer): players on the same server who both turn it on see each other's pets, named as their owners named them. Pet-pack and baked pets travel too, as data-only files under 1 MB that your game opens with the same safe reader as your `pets` folder
 - The relay (in `relay/`, running on Cloudflare's free plan) checks each player's sign-in with Mojang, only learns a hash of the server address, and stores nothing but shared pet files (for 30 days). Nothing is logged and no code is ever sent
