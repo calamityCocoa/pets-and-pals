@@ -582,7 +582,12 @@ public final class SelfTest {
             if (box == null) { clickDiag = "no bounds"; return; }
             double x = box[0] + box[2] / 2.0;
             double y = box[1] + box[3] / 2.0;
-            clickDiag = "at " + x + "," + y + " active=" + w.isActive() + " over=" + w.isMouseOver(x, y)
+            //? if >=1.17 {
+            boolean active = w.isActive();
+            //?} else {
+            /*boolean active = w.active;
+            *///?}
+            clickDiag = "at " + x + "," + y + " active=" + active + " over=" + w.isMouseOver(x, y)
                     + " childAt=" + screen.getChildAt(x, y).map(o -> o.getClass().getSimpleName()).orElse("none")
                     + " focused=" + (screen.getFocused() == null ? "none" : screen.getFocused().getClass().getSimpleName());
             //? if >=26.4 {
