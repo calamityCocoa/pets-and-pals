@@ -66,7 +66,7 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
         int light = state.lightCoords;
         poseStack.pushPose();
         ClientCompat.rotate(poseStack, Axis.YP.rotationDegrees(180.0F - state.bodyYaw));
-        float scale = pet.scale / 16.0F;
+        float scale = pet.renderScale(data) / 16.0F;
         poseStack.scale(scale, scale, scale);
         //? if >=26.1 {
         net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutout(PetPacks.texture(pet, data));

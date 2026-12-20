@@ -43,7 +43,7 @@ public final class PetPackParser {
     private static final String[] NOT_MOBS = {"armor", "armour", "item", "block", "weapon", "tool", "projectile",
             "particle", "gui", "berries", "poke_ball", "pokeball", "fossil", "/misc/", "effect", "/npcs/"};
     /** Texture suffixes that are layers, not skins. */
-    private static final String[] LAYERS = {"glow", "emissive", "overlay", "eyes", "_e.", "light", "saddle", "armor"};
+    private static final String[] LAYERS = {"glow", "emissive", "overlay", "eyes", "light", "saddle", "armor", "spawn_egg", "icon", "_layer"};
 
     public static List<PackPetDef> parse(SafePackReader pack, String fileName, List<String> warnings) {
         String packSlug = slug(stripExtension(fileName));
@@ -99,7 +99,7 @@ public final class PetPackParser {
             String lowerBase = base.toLowerCase(Locale.ROOT);
             String texture = bestTexture(textures.get(lowerBase));
             if (texture == null) continue;
-            Map<String, String> skins = new LinkedHashMap<>();
+            Map<String, String> skins = new java.util.TreeMap<>();
             for (Map.Entry<String, List<String>> entry : textures.entrySet()) {
                 String key = entry.getKey();
                 if (skins.size() >= PackLimits.MAX_SKINS) break;
@@ -112,7 +112,7 @@ public final class PetPackParser {
             String id = NAMESPACE + ":" + packSlug + "/" + slug(base);
             if (!ids.add(id)) continue;
             pets.add(new PackPetDef(id, prettify(base), packName, pack.path(), name, texture,
-                    animations.get(lowerBase), skins, 1.0F, "land"));
+                    findAnimation(animations, lowerBase), skins, 0.0F, "land"));
         }
         return pets;
     }
@@ -152,6 +152,24 @@ public final class PetPackParser {
         if (!habitat.equals("sky") && !habitat.equals("sea")) habitat = "land";
         return new PackPetDef(NAMESPACE + ":" + packSlug + "/" + slug(rawId), name, packName, pack.path(),
                 model, texture, animation, skins, scale, habitat);
+    }
+
+    /** Exact name, then the name without a trailing number (kodama_3), then the longest prefix. */
+    static String findAnimation(Map<String, String> animations, String base) {
+        String exact = animations.get(base);
+        if (exact != null) return exact;
+        String trimmed = base.replaceAll("_?\\d+$", "");
+        if (!trimmed.equals(base) && animations.containsKey(trimmed)) return animations.get(trimmed);
+        String best = null;
+        int bestLength = 2;
+        for (Map.Entry<String, String> entry : animations.entrySet()) {
+            String key = entry.getKey();
+            if (key.length() > bestLength && base.startsWith(key)) {
+                best = entry.getValue();
+                bestLength = key.length();
+            }
+        }
+        return best;
     }
 
     private static boolean usable(SafePackReader pack, String path) {

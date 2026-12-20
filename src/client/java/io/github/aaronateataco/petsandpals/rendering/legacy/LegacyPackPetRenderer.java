@@ -47,7 +47,7 @@ public class LegacyPackPetRenderer extends EntityRenderer<MimicPet> {
 
         poseStack.pushPose();
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        float scale = pet.scale / 16.0F;
+        float scale = pet.renderScale(data) / 16.0F;
         poseStack.scale(scale, scale, scale);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(PetPacks.texture(pet, data)));
         PoseStack.Pose pose = poseStack.last();
