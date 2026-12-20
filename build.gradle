@@ -230,7 +230,8 @@ afterEvaluate {
             if (stonecutter.eval(mc, "<1.21.2")) {
                 exclude renderingDir + 'vanilla/**', renderingDir + 'custom/**',
                         renderingDir + 'PetRenderer.java', renderingDir + 'PetOrbRenderer.java',
-                        renderingDir + 'PetRaftRenderer.java', renderingDir + 'PetRenderers.java'
+                        renderingDir + 'PetRaftRenderer.java', renderingDir + 'PetRenderers.java',
+                        renderingDir + 'PackPetRenderer.java'
             } else {
                 exclude renderingDir + 'legacy/**'
             }
@@ -375,6 +376,8 @@ if (project.hasProperty("selfTest")) {
 
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
     vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
+    // mod-compat workflow: other mods' jars to load next to Pets&Pals (the run folder is wiped)
+    if (System.getenv('PETS_COMPAT_MODS')) vmArg "-Dfabric.addMods=${System.getenv('PETS_COMPAT_MODS')}"
 }
 
 // unit tests cover the client-side API too (the addon registry lives there)

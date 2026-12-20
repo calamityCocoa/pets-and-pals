@@ -744,6 +744,9 @@ public class Central implements ClientModInitializer {
         AbstractPet.speedMultiplier = () -> CONFIG.petSpeed;
         AbstractPet.soundVolume = () -> CONFIG.petVolume;
         AbstractPet.babyMode = () -> CONFIG != null && CONFIG.isBaby;
+        AbstractPet.lifelike = () -> !Boolean.FALSE.equals(CONFIG.lifelike);
+        if (CONFIG.friendship == null) CONFIG.friendship = "";
+        Friendship.install();
         if (CONFIG.raftWood == null) CONFIG.raftWood = "spruce";
         // cushions are a backport here - bare deck by default, unlike 26.3+
         if (CONFIG.cushionColor == null) CONFIG.cushionColor = "none";
@@ -753,6 +756,7 @@ public class Central implements ClientModInitializer {
         if (CONFIG.realPetMode == null) CONFIG.realPetMode = "greet";
         if (CONFIG.shortCommands == null) CONFIG.shortCommands = true;
         PetsAndPalsApi.loadAddons();
+        io.github.aaronateataco.petsandpals.petpack.PetPacks.loadAll();
         io.github.aaronateataco.petsandpals.api.EntityPets.registerSaved();
         AbstractPet.cushionColor = () -> {
             if ("none".equals(CONFIG.cushionColor)) return io.github.aaronateataco.petsandpals.mob.PetRaftBlock.NO_CUSHION;
@@ -785,6 +789,7 @@ public class Central implements ClientModInitializer {
         this.createToggleCommand();
         this.createPetsList();
         io.github.aaronateataco.petsandpals.api.EntityPets.registerCommand();
+        io.github.aaronateataco.petsandpals.petpack.PetPacks.registerCommand();
         io.github.aaronateataco.petsandpals.compat.RealPetCompanions.registerCommand();
         io.github.aaronateataco.petsandpals.compat.PalsCommands.registerShortNamesToggle();
         io.github.aaronateataco.petsandpals.compat.ModCompat.init();
@@ -1697,6 +1702,26 @@ public class Central implements ClientModInitializer {
         if (!Boolean.TRUE.equals(CONFIG.petOn) || Minecraft.getInstance().level == null) return;
         despawnPet();
         summonPet();
+    }
+
+    /**
+     * Makes the pet do a random trick (spin, hop or sit). Used by the "Pet Trick" key.
+     * Returns false when there's no pet out to do it.
+     */
+    public static boolean petTrick() {
+        return petTrick(null);
+    }
+
+    /** Makes the pet do one trick (null = a random unlocked one); false when no pet is out. */
+    public static boolean petTrick(io.github.aaronateataco.petsandpals.mob.PetLife.Trick trick) {
+        for (Entity entity : summonedEntity) {
+            if (entity instanceof AbstractPet pet && !entity.isRemoved()) {
+                if (trick == null) pet.life().doRandomTrick();
+                else pet.life().doTrick(trick);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Turns the pet on or off and saves it; returns whether it's on now. Used by the toggle key. */

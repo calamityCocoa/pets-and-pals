@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.52.0
+## 0.53.1
 - The "baby" skin now really makes the pet a baby on 1.16.5 to 1.20.6
 - Naming works for axolotl, chicken, warden, witch, zombie and zombie villager pets (chicken names used to overwrite its skin)
 - On 1.16.5 to 1.20.6, skins now show: sheep colours, cat breeds, villager jobs, panda, rabbit, parrot, llama, fox, horse (including zombie and skeleton), shulker, axolotl, tropical fish, slime size, charged creeper, snow golem pumpkin, glow squid and wolf variants (1.20.6)
@@ -8,6 +8,29 @@
 - Camel on 1.19.4 and breeze on 1.20.6 no longer go invisible (they show as a llama and a blaze there)
 - Fixed a crash on 1.19.4 when a pet spawned
 - New automated self-test on CI that joins a real server on every version and checks every pet, skin, command and screen, in first person and both F5 views
+
+## 0.53.0
+- Pet packs: put `.pet`, `.jar` or `.zip` files with Bedrock/GeckoLib models in `.minecraft/pets/` and their pets show up in the Menagerie and `/petspecies`. A mob mod's jar works too, whatever Minecraft version it was made for, and renaming it to `.pet` is optional
+- Pets&Pals only reads models, textures and a `pet.json` from a pack. It never runs code from one, and every file is size-checked first (see PET PACKS.md)
+- Pack pets play their own Bedrock/GeckoLib walk and idle animations, and textures like Cobblemon's `_shiny` become skins. Packs are read when a pet is first used, so even Cobblemon's jar (1000+ models) loads instantly
+- Tested with real mods' jars: Ghost's ghosts and kodamas and Cobblemon's Pokémon load as pets
+- Make your own pets in Blockbench with a `pet.json`. Without animations, legs, heads, tails and wings still animate by themselves
+- `/petpacks` lists loaded packs and problems, and `/petpacks reload` loads new ones without restarting
+
+## 0.52.0
+- Lively moods (on by default, Menagerie > Settings): your pet now has a little personality
+  - Stand still and it potters around you, sniffing the ground; stand still for two minutes, or go to bed, and it sits down for a nap until you move
+  - Look at it up close for a moment and it looks back at you and hops
+  - Crouch three times quickly and it says hi back with hearts
+  - It cheers when you level up and when a fight with monsters is over
+  - It turns to look at you when you get hurt, shakes off water when it climbs out, and says hello when it first appears
+  - Drop an item near it and it trots over to sniff it, then comes back pleased with itself (it never picks anything up)
+  - In the rain it stays close and shakes the water off now and then; while napping it lets out sleepy sighs
+- Little secrets to find: chickens lay an egg every five to ten minutes, cats leave a small gift when you wake up, foxes sometimes pounce after a sniff, bees get dusted with pollen among flowers, a pet named "Disco" can't stop dancing, and Halloween, Christmas and New Year each add their own sparkle. Dropped eggs and gifts are only on your screen and vanish after a few seconds
+- Friendship: each pet has its own bond that grows when you pet it, say hi, make eye contact and spend time together. It goes New friend, Pal, Buddy, Best friend, Soulmate, and each level is celebrated and unlocks a trick
+- Tricks: Hop, Sit (Pal), Spin (Buddy) and Dance (Best friend). Ask for one from the new Bond tab in the Menagerie, with the new "Pet Trick" key (unbound, set it in Controls), or pet your pet and it sometimes does one by itself
+- Petting hearts now float up around the pet instead of flying off
+- Speed and Volume share one row in Menagerie > Settings
 
 ## 0.51.0
 - Pets&Pals now also runs on NeoForge for Minecraft 26.1.2, 26.2, 26.3 and 26.4.1 (jars ending in `-neoforge.jar`). It needs Cloth Config and YACL; the Config button in NeoForge's mod list opens the Menagerie

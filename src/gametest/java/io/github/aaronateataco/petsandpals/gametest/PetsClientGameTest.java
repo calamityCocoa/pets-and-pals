@@ -27,6 +27,8 @@ public class PetsClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        // pottering and naps would move the pet between screenshots; tricks are still tried below
+        io.github.aaronateataco.petsandpals.mob.AbstractPet.lifelike = () -> false;
         try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
             // wait for the world and player, plus a moment for chunks to draw (the chunk-render
             // wait helper was renamed between Fabric API versions, so plain ticks keep this portable)
@@ -46,6 +48,18 @@ public class PetsClientGameTest implements FabricClientGameTest {
             // the pet walks with you: after a few seconds it is near the player
             double settled = context.computeOnClient(PetsClientGameTest::petDistance);
             check(settled < 12, "pet should stay near the player, but is " + settled + " blocks away");
+
+            // every trick runs without crashing, and the sit trick wears off by itself
+            context.runOnClient(client -> {
+                for (io.github.aaronateataco.petsandpals.mob.PetLife.Trick trick
+                        : io.github.aaronateataco.petsandpals.mob.PetLife.Trick.values()) {
+                    if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) p.life().doTrick(trick);
+                }
+            });
+            context.waitTicks(80);
+            boolean stillSitting = context.computeOnClient(client ->
+                    pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p && p.isOrderedToSit());
+            check(!stillSitting, "the sit trick should end by itself");
 
             // "Call Pet to You": send the pet far away, press the key, it is back at your side
             context.runOnClient(client -> {
@@ -160,6 +174,8 @@ public class PetsClientGameTest implements FabricClientGameTest {
             posePetForReadme(context);
             context.takeScreenshot("readme-pet-" + species);
         }
+        packPetShot(context);
+        compatShots(context);
         context.runOnClient(client -> {
             Central.CONFIG.activePet = "fox";
             Central.summonPet();
@@ -168,7 +184,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.waitTicks(80);
 
         context.getInput().setCursorPos(420, 330);
-        for (String tab : List.of("pets", "style", "settings")) {
+        for (String tab : List.of("pets", "style", "bond", "settings")) {
             context.setScreen(() -> new MenagerieScreen(null));
             context.runOnClient(client -> {
                 if (io.github.aaronateataco.petsandpals.ClientCompat.screen(client) instanceof MenagerieScreen menagerie) {
@@ -183,6 +199,169 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> null);
         if (hudFlag) context.runOnClient(client -> hideHud(client, false));
         else context.getInput().pressKey(290 /* F1 */);
+    }
+
+    /**
+     * Writes a small test pack into the pets folder, loads it and photographs its pet. Faces
+     * are colour-coded (front red with white eyes, back blue, top green, right yellow, left
+     * magenta) so the shot shows whether every face is the right way round.
+     */
+    private static void packPetShot(ClientGameTestContext context) {
+        boolean loaded = context.computeOnClient(client -> {
+            try {
+                java.nio.file.Path folder = io.github.aaronateataco.petsandpals.petpack.PetPacks.folder();
+                java.nio.file.Files.createDirectories(folder);
+                try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(
+                        java.nio.file.Files.newOutputStream(folder.resolve("ci-critter.pet")))) {
+                    out.putNextEntry(new java.util.zip.ZipEntry("pet.json"));
+                    out.write(("{\"name\":\"CI Critters\",\"pets\":[{\"id\":\"critter\",\"name\":\"Critter\","
+                            + "\"model\":\"critter.geo.json\",\"texture\":\"critter.png\"}]}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.putNextEntry(new java.util.zip.ZipEntry("critter.geo.json"));
+                    out.write(CRITTER_MODEL.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.putNextEntry(new java.util.zip.ZipEntry("critter.png"));
+                    out.write(critterTexture());
+                }
+                io.github.aaronateataco.petsandpals.petpack.PetPacks.loadAll();
+                return io.github.aaronateataco.petsandpals.petpack.PetPacks.get("petpack:ci-critter/critter") != null;
+            } catch (java.io.IOException e) {
+                System.out.println("[pets-and-pals-gametest] pack setup failed: " + e);
+                return false;
+            }
+        });
+        check(loaded, "the test pet pack didn't load");
+        context.runOnClient(client -> {
+            Central.CONFIG.activePet = "petpack:ci-critter/critter";
+            Central.summonPet();
+        });
+        context.waitFor(client -> pet() != null, 100);
+        context.waitTicks(160);
+        posePetForReadme(context);
+        context.takeScreenshot("readme-pet-pack-critter");
+    }
+
+    /**
+     * Mod compatibility run (the mod-compat workflow): PETS_COMPAT_NAMESPACES lists mods whose
+     * mobs to adopt with /petentity, PETS_COMPAT_PETS lists pet-pack pets to summon. Each is
+     * summoned, checked and photographed; a line per pet says how it went.
+     */
+    private static void compatShots(ClientGameTestContext context) {
+        String namespaces = System.getenv("PETS_COMPAT_NAMESPACES");
+        String packPets = System.getenv("PETS_COMPAT_PETS");
+        if ((namespaces == null || namespaces.isEmpty()) && (packPets == null || packPets.isEmpty())) return;
+        List<String> ids = new java.util.ArrayList<>();
+        if (namespaces != null && !namespaces.isEmpty()) {
+            List<String> wanted = java.util.Arrays.asList(namespaces.split(","));
+            ids.addAll(context.computeOnClient(client -> {
+                List<String> found = new java.util.ArrayList<>();
+                for (String id : io.github.aaronateataco.petsandpals.api.EntityPets.candidateIds()) {
+                    if (wanted.contains(id.substring(0, id.indexOf(':')))) found.add(id);
+                }
+                return found;
+            }));
+            System.out.println("[pets-and-pals-compat] mobs found: " + ids);
+        }
+        if (packPets != null && !packPets.isEmpty()) {
+            String packsDir = System.getenv("PETS_COMPAT_PACKS_DIR");
+            context.runOnClient(client -> {
+                if (packsDir != null) {
+                    try (java.nio.file.DirectoryStream<java.nio.file.Path> files = java.nio.file.Files.newDirectoryStream(java.nio.file.Paths.get(packsDir))) {
+                        for (java.nio.file.Path file : files) {
+                            java.nio.file.Files.copy(file, io.github.aaronateataco.petsandpals.petpack.PetPacks.folder().resolve(file.getFileName()),
+                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    } catch (java.io.IOException e) {
+                        System.out.println("[pets-and-pals-compat] can't copy packs: " + e);
+                    }
+                }
+                io.github.aaronateataco.petsandpals.petpack.PetPacks.loadAll();
+            });
+            ids.addAll(java.util.Arrays.asList(packPets.split(",")));
+        }
+        int shots = 0;
+        for (String id : ids) {
+            String result = context.computeOnClient(client -> {
+                try {
+                    if (id.startsWith("petpack:")) {
+                        if (io.github.aaronateataco.petsandpals.petpack.PetPacks.get(id) == null) return "not loaded";
+                        Central.CONFIG.activePet = id;
+                        Central.summonPet();
+                        return "ok";
+                    }
+                    return io.github.aaronateataco.petsandpals.api.EntityPets.adopt(id) != null ? "ok" : "can't be a pet";
+                } catch (Throwable e) {
+                    return "crashed: " + e;
+                }
+            });
+            if (!"ok".equals(result)) {
+                System.out.println("[pets-and-pals-compat] " + id + " FAIL " + result);
+                continue;
+            }
+            boolean appeared = false;
+            for (int tick = 0; tick < 100 && !appeared; tick += 5) {
+                context.waitTicks(5);
+                appeared = context.computeOnClient(client -> pet() != null);
+            }
+            context.waitTicks(60);
+            String look = context.computeOnClient(client -> {
+                Entity pet = pet();
+                if (pet == null) return "no pet";
+                if (pet instanceof io.github.aaronateataco.petsandpals.mob.MimicPet mimic) {
+                    if (mimic.packId() != null) {
+                        io.github.aaronateataco.petsandpals.petpack.PackPetDef def = io.github.aaronateataco.petsandpals.petpack.PetPacks.get(mimic.packId());
+                        return def != null && def.loadedOrNull() != null ? "pack model" : "pack failed: " + (def == null ? "?" : def.failure());
+                    }
+                    if (mimic.skinFailed()) return "skin failed";
+                    return mimic.skin() != null ? "skin " + mimic.skin().getType() : "no skin yet";
+                }
+                return pet.getType().toString();
+            });
+            System.out.println("[pets-and-pals-compat] " + id + (appeared ? " OK " : " FAIL ") + look);
+            if (shots++ < 10) {
+                posePetForReadme(context);
+                context.takeScreenshot("compat-" + id.replace(':', '_').replace('/', '_'));
+            }
+        }
+    }
+
+    private static final String CRITTER_MODEL = "{\"format_version\":\"1.12.0\",\"minecraft:geometry\":[{\"description\":"
+            + "{\"identifier\":\"geometry.critter\",\"texture_width\":64,\"texture_height\":64},\"bones\":["
+            + "{\"name\":\"body\",\"pivot\":[0,4,0],\"cubes\":[{\"origin\":[-4,4,-6],\"size\":[8,6,12],\"uv\":[0,0]}]},"
+            + "{\"name\":\"head\",\"parent\":\"body\",\"pivot\":[0,8,-6],\"cubes\":[{\"origin\":[-3,6,-12],\"size\":[6,6,6],\"uv\":[0,18]}]},"
+            + "{\"name\":\"tail\",\"parent\":\"body\",\"pivot\":[0,9,6],\"rotation\":[-30,0,0],\"cubes\":[{\"origin\":[-1,8,6],\"size\":[2,2,6],\"uv\":[24,18]}]},"
+            + "{\"name\":\"left_front_leg\",\"parent\":\"body\",\"pivot\":[3,4,-4],\"cubes\":[{\"origin\":[2,0,-5],\"size\":[2,4,2],\"uv\":[40,0]}]},"
+            + "{\"name\":\"right_front_leg\",\"parent\":\"body\",\"pivot\":[-3,4,-4],\"cubes\":[{\"origin\":[-4,0,-5],\"size\":[2,4,2],\"uv\":[40,0]}]},"
+            + "{\"name\":\"left_back_leg\",\"parent\":\"body\",\"pivot\":[3,4,4],\"cubes\":[{\"origin\":[2,0,3],\"size\":[2,4,2],\"uv\":[40,0]}]},"
+            + "{\"name\":\"right_back_leg\",\"parent\":\"body\",\"pivot\":[-3,4,4],\"cubes\":[{\"origin\":[-4,0,3],\"size\":[2,4,2],\"uv\":[40,0]}]}"
+            + "]}]}";
+
+    private static byte[] critterTexture() throws java.io.IOException {
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        paintBox(image, 0, 0, 8, 6, 12);
+        paintBox(image, 0, 18, 6, 6, 6);
+        paintBox(image, 24, 18, 2, 2, 6);
+        paintBox(image, 40, 0, 2, 4, 2);
+        // eyes on the head's front face (u 6..12, v 24..30)
+        image.setRGB(7, 26, 0xFFFFFFFF);
+        image.setRGB(10, 26, 0xFFFFFFFF);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", bytes);
+        return bytes.toByteArray();
+    }
+
+    /** Colours a box-UV layout: top green, bottom grey, right yellow, front red, left magenta, back blue. */
+    private static void paintBox(java.awt.image.BufferedImage image, int u, int v, int w, int h, int d) {
+        fill(image, u + d, v, w, d, 0xFF33CC33);
+        fill(image, u + d + w, v, w, d, 0xFF666666);
+        fill(image, u, v + d, d, h, 0xFFFFDD00);
+        fill(image, u + d, v + d, w, h, 0xFFDD2222);
+        fill(image, u + d + w, v + d, d, h, 0xFFDD22DD);
+        fill(image, u + d + w + d, v + d, w, h, 0xFF2244DD);
+    }
+
+    private static void fill(java.awt.image.BufferedImage image, int x, int y, int w, int h, int argb) {
+        for (int i = x; i < x + w && i < image.getWidth(); i++) {
+            for (int j = y; j < y + h && j < image.getHeight(); j++) image.setRGB(i, j, argb);
+        }
     }
 
     /** Camera straight ahead, pet a few blocks in front, turned three-quarters towards it. */
@@ -212,7 +391,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(shot);
         List<String> problems = new ArrayList<>(context.computeOnClient(PetsClientGameTest::layoutProblems));
         // the other tabs have their own buttons: they must fit too
-        for (String tab : List.of("style", "settings")) {
+        for (String tab : List.of("style", "bond", "settings")) {
             context.runOnClient(client -> {
                 if (io.github.aaronateataco.petsandpals.ClientCompat.screen(client) instanceof MenagerieScreen menagerie) {
                     menagerie.showTab(tab);

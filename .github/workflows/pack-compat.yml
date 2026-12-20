@@ -1,0 +1,31 @@
+name: pack-compat
+# Reads popular mob mods' jars as pet packs (data only, like the game does) and reports
+# what Pets&Pals finds in each. Run by hand, or when the pack reader changes.
+on:
+  workflow_dispatch:
+  push:
+    paths: [src/client/java/io/github/aaronateataco/petsandpals/petpack/**, tools/packcheck/**, .github/workflows/pack-compat.yml]
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - name: Download mod jars from Modrinth
+        run: |
+          mkdir -p mods
+          for slug in ghost friends-and-foes cobblemon alexs-mobs naturalist vanillabackport; do
+            info=$(curl -s -A "pets-and-pals-ci" "https://api.modrinth.com/v2/project/$slug/version" | jq -r '.[0] | "\(.files[0].url) \(.game_versions | join(",")) \(.loaders | join(","))"')
+            echo "MOD $slug -> $info"
+            url=${info%% *}
+            [ "$url" != "null" ] && curl -sL -A "pets-and-pals-ci" -o "mods/$slug.jar" "$url"
+            curl -s -A "pets-and-pals-ci" "https://api.modrinth.com/v2/project/$slug/version" | jq -r '[.[] | (.game_versions[] + "/" + (.loaders|join("+")))] | unique | join(" ")' | sed "s/^/  versions $slug: /" | cut -c1-600
+          done
+          ls -la mods
+      - name: Read them as pet packs
+        run: |
+          curl -sfO https://maven-central.storage-download.googleapis.com/maven2/com/google/code/gson/gson/2.8.0/gson-2.8.0.jar
+          mkdir out
+          javac --release 8 -nowarn -cp gson-2.8.0.jar -d out $(ls src/client/java/io/github/aaronateataco/petsandpals/petpack/*.java | grep -v -e PetPacks -e PackTextures) tools/packcheck/PackCheck.java
+          java -cp out:gson-2.8.0.jar PackCheck mods/*.jar
