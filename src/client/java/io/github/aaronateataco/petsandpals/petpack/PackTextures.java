@@ -24,13 +24,16 @@ public final class PackTextures {
         try {
             // the header was already checked, so this can't be a giant image
             com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(new ByteArrayInputStream(pet.texture));
-            //? if >=1.21.5 {
-            net.minecraft.client.renderer.texture.DynamicTexture texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "pets-and-pals pet pack", image);
-            //?} else {
-            /*net.minecraft.client.renderer.texture.DynamicTexture texture = new net.minecraft.client.renderer.texture.DynamicTexture(image);
-            *///?}
             id = Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, "petpack/" + (counter++));
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            //? if >=26.4 {
+            /*Minecraft.getInstance().getTextureManager().registerProvider(id, new net.minecraft.client.renderer.texture.ExternalTextureProvider(
+                    net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> "pets-and-pals pet pack", image)));
+            *///?} else if >=1.21.5 {
+            Minecraft.getInstance().getTextureManager().register(id,
+                    new net.minecraft.client.renderer.texture.DynamicTexture(() -> "pets-and-pals pet pack", image));
+            //?} else {
+            /*Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(image));
+            *///?}
         } catch (Exception e) {
             PetsInitializer.LOGGER.warn("[Pet packs] texture for {} can't be decoded", pet.id, e);
         }

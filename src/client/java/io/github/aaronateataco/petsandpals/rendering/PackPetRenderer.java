@@ -68,8 +68,12 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
         ClientCompat.rotate(poseStack, Axis.YP.rotationDegrees(180.0F - state.bodyYaw));
         float scale = pet.scale / 16.0F;
         poseStack.scale(scale, scale, scale);
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(PackTextures.get(pet)),
-                (pose, consumer) -> emit(pose, consumer, vertices, light));
+        //? if >=26.1 {
+        net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutout(PackTextures.get(pet));
+        //?} else {
+        /*net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutoutNoCull(PackTextures.get(pet));
+        *///?}
+        collector.submitCustomGeometry(poseStack, type, (pose, consumer) -> emit(pose, consumer, vertices, light));
         poseStack.popPose();
     }
 

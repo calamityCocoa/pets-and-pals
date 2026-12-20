@@ -57,7 +57,11 @@ public class LegacyPackPetRenderer extends EntityRenderer<MimicPet> {
                     .uv(v[i + 3], v[i + 4])
                     .overlayCoords(OverlayTexture.NO_OVERLAY)
                     .uv2(light)
-                    .normal(pose.normal(), v[i + 5], v[i + 6], v[i + 7])
+                    //? if >=1.20.5 {
+                    .normal(pose, v[i + 5], v[i + 6], v[i + 7])
+                    //?} else {
+                    /*.normal(pose.normal(), v[i + 5], v[i + 6], v[i + 7])
+                    *///?}
                     .endVertex();
         }
         poseStack.popPose();
