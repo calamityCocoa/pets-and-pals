@@ -99,6 +99,7 @@ public abstract class AbstractPet extends TamableAnimal {
     private boolean perched = false;
     private int combatPerchTimer = 0;
     private int ownerSprintTicks = 0;
+    private int ownerWalkTicks = 0;
     private int sprintGraceTicks = 0;
     private boolean orbMode = false;
     private boolean rafted = false;
@@ -236,6 +237,15 @@ public abstract class AbstractPet extends TamableAnimal {
                 this.sprintGraceTicks--;
             } else {
                 this.ownerSprintTicks = 0;
+            }
+            // walking (not just standing or turning on the spot): the pet strolls where you can see it
+            if (sprintOwner != null) {
+                double mx = sprintOwner.getX() - sprintOwner.xo;
+                double mz = sprintOwner.getZ() - sprintOwner.zo;
+                if (mx * mx + mz * mz > 0.0049) this.ownerWalkTicks = Math.min(this.ownerWalkTicks + 1, 1000);
+                else this.ownerWalkTicks = Math.max(0, this.ownerWalkTicks - 3);
+            } else {
+                this.ownerWalkTicks = 0;
             }
             if (this.tickCount % 10 == 0 && this.getOwner() instanceof Player ownerPlayer
                     && this.ownerInCombat(ownerPlayer)) {
@@ -449,6 +459,11 @@ public abstract class AbstractPet extends TamableAnimal {
     }
 
     /** How many consecutive ticks the owner has been sprinting. */
+    /** Ticks the owner has kept walking (eases off quickly when they stop). */
+    public int ownerWalkTicks() {
+        return this.ownerWalkTicks;
+    }
+
     public int ownerSprintTicks() {
         return this.ownerSprintTicks;
     }

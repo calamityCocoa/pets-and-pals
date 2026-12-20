@@ -58,6 +58,7 @@ public class PetFollowOwnerGoal extends Goal {
     private int lookBackTicks;
     private int runSide = 1;
     private Vec3 travelDir;
+    private boolean strolling;
 
     public PetFollowOwnerGoal(AbstractPet pet, double speedModifier, float startDistance, float stopDistance) {
         this.pet = pet;
@@ -76,7 +77,7 @@ public class PetFollowOwnerGoal extends Goal {
         if (this.pet.isOrderedToSit() || this.pet.isPassenger() || this.pet.isPerched() || this.pet.isOrbMode()) {
             return false;
         }
-        if (!this.sprintRun(livingEntity)
+        if (!this.sprintRun(livingEntity) && !this.walkRun(livingEntity)
                 && this.pet.distanceToSqr(livingEntity) < (double) (this.startDistance * this.startDistance)) {
             return false;
         }
@@ -89,12 +90,20 @@ public class PetFollowOwnerGoal extends Goal {
         return this.pet.ownerSprintTicks() > 20;
     }
 
+    /**
+     * Owner has been walking for a moment: stroll beside and a little ahead of them, where
+     * the camera can see the pet, instead of trailing out of sight behind.
+     */
+    private boolean walkRun(LivingEntity owner) {
+        return !this.sprintRun(owner) && this.pet.ownerWalkTicks() > 15 && this.pet.distanceToSqr(owner) < 400.0;
+    }
+
     @Override
     public boolean canContinueToUse() {
         if (this.pet.isOrderedToSit() || this.pet.isPassenger() || this.pet.isPerched() || this.pet.isOrbMode()) {
             return false;
         }
-        if (this.sprintRun(this.owner)) return true;
+        if (this.sprintRun(this.owner) || this.walkRun(this.owner)) return true;
         // don't check navigation.isDone() here - stopping on finished path segments
         // caused constant goal restarts and stuttering at gaps/stairs
         return this.pet.distanceToSqr(this.owner) > (double) (this.stopDistance * this.stopDistance);
@@ -120,8 +129,8 @@ public class PetFollowOwnerGoal extends Goal {
     @Override
     public void tick() {
         this.updateSprintBoost();
-        if (this.sprintRun(this.owner)) {
-            this.tickRun();
+        if (this.sprintRun(this.owner) || this.walkRun(this.owner)) {
+            this.tickRun(!this.sprintRun(this.owner));
             return;
         }
         this.runSpot = null;
@@ -164,7 +173,7 @@ public class PetFollowOwnerGoal extends Goal {
      * alongside. On arriving it pulls up for a moment, looks back round at you, then sets
      * off again.
      */
-    private void tickRun() {
+    private void tickRun(boolean walking) {
         Vec3 vel = new Vec3(this.owner.getDeltaMovement().x, 0.0, this.owner.getDeltaMovement().z);
         if (vel.lengthSqr() > 1.0e-4) {
             Vec3 dir = vel.normalize();
@@ -172,6 +181,11 @@ public class PetFollowOwnerGoal extends Goal {
         } else if (this.travelDir == null) {
             Vec3 look = Vec3.directionFromRotation(0.0F, this.owner.getYRot());
             this.travelDir = new Vec3(look.x, 0.0, look.z).normalize();
+        }
+        if (walking != this.strolling) {
+            // switched between walking and sprinting: rethink where to be
+            this.strolling = walking;
+            this.runSpot = null;
         }
         if (--this.moodTicks <= 0) {
             this.runMood = this.pet.getRandom().nextInt(3) == 0 ? RunMood.ALONGSIDE : RunMood.DASH_AHEAD;
@@ -198,7 +212,7 @@ public class PetFollowOwnerGoal extends Goal {
             // spot now behind the owner (they turned): don't run back to it
             Vec3 ownerToSpot = this.runSpot.subtract(this.owner.position());
             boolean behind = ownerToSpot.x * this.travelDir.x + ownerToSpot.z * this.travelDir.z < -0.5;
-            if (arrived && this.runMood == RunMood.DASH_AHEAD && this.lookBackTicks == 0) {
+            if (arrived && !this.strolling && this.runMood == RunMood.DASH_AHEAD && this.lookBackTicks == 0) {
                 this.lookBackTicks = 14 + this.pet.getRandom().nextInt(10);
             }
             replan = arrived || behind;
@@ -211,13 +225,21 @@ public class PetFollowOwnerGoal extends Goal {
 
         if (this.lookBackTicks == 0) {
             // eyes ahead while it runs, a glance back now and then
-            if (this.pet.getRandom().nextInt(50) == 0) this.lookBackTicks = 8;
+            if (this.pet.getRandom().nextInt(walking ? 35 : 50) == 0) this.lookBackTicks = 8;
             Vec3 ahead = this.pet.position().add(this.travelDir.scale(4.0)).add(0.0, this.pet.getEyeHeight(), 0.0);
             this.pet.getLookControl().setLookAt(ahead.x, ahead.y, ahead.z);
         }
         if (--this.timeToRecalcPath > 0) return;
         this.timeToRecalcPath = this.adjustedTickDelay(6);
         double speed = this.speedModifier * AbstractPet.speedMultiplier.getAsDouble() * MAX_CATCH_UP_BOOST;
+        if (walking) {
+            // a stroll: just quick enough to get to its spot and keep pace, no dashing
+            double gx = this.runSpot.x - this.pet.getX();
+            double gz = this.runSpot.z - this.pet.getZ();
+            double gap = Math.sqrt(gx * gx + gz * gz);
+            speed = this.speedModifier * AbstractPet.speedMultiplier.getAsDouble()
+                    * PetMath.clamp(0.9 + gap * 0.12, 0.9, MAX_CATCH_UP_BOOST);
+        }
         double y = this.runSpot.y + this.pet.followYOffset();
         boolean pathed;
         try {
@@ -241,7 +263,11 @@ public class PetFollowOwnerGoal extends Goal {
         else if (this.pet.getRandom().nextInt(4) == 0) this.runSide = -this.runSide;
         double ahead;
         double side;
-        if (this.runMood == RunMood.DASH_AHEAD) {
+        if (this.strolling) {
+            // walking: a couple of blocks ahead and off to one side, in view of the camera
+            ahead = 1.8 + this.pet.getRandom().nextDouble() * 1.7;
+            side = (1.4 + this.pet.getRandom().nextDouble() * 0.8) * this.runSide;
+        } else if (this.runMood == RunMood.DASH_AHEAD) {
             ahead = 5.0 + this.pet.getRandom().nextDouble() * 5.0;
             side = (0.5 + this.pet.getRandom().nextDouble() * 2.0) * this.runSide;
         } else {

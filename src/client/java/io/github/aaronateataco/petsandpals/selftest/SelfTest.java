@@ -323,7 +323,7 @@ public final class SelfTest {
             clickWidget(c, babyBefore[0] ? "Baby" : "Adult");
         }, 5);
         check(c -> Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0] ? null
-                : "clicking the Menagerie's Baby/Adult button did nothing");
+                : "clicking the Menagerie's Baby/Adult button did nothing (" + clickDiag + ")");
         run(c -> {
             // put it back
             if (Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0]) {
@@ -567,17 +567,24 @@ public final class SelfTest {
 
     /** Visible widgets that run off the screen or overlap each other. */
     /** Presses and releases the left mouse button over the visible widget with this label. */
+    private static String clickDiag = "no click";
+
     private static void clickWidget(Minecraft client, String label) {
         Screen screen = ClientCompat.screen(client);
+        clickDiag = "no screen";
         if (screen == null) return;
+        clickDiag = "no widget labelled " + label;
         for (GuiEventListener child : screen.children()) {
             if (!(child instanceof AbstractWidget)) continue;
             AbstractWidget w = (AbstractWidget) child;
             if (!ClientCompat.isVisible(w) || w.getMessage() == null || !label.equals(w.getMessage().getString())) continue;
             int[] box = bounds(w);
-            if (box == null) return;
+            if (box == null) { clickDiag = "no bounds"; return; }
             double x = box[0] + box[2] / 2.0;
             double y = box[1] + box[3] / 2.0;
+            clickDiag = "at " + x + "," + y + " active=" + w.isActive() + " over=" + w.isMouseOver(x, y)
+                    + " childAt=" + screen.getChildAt(x, y).map(o -> o.getClass().getSimpleName()).orElse("none")
+                    + " focused=" + (screen.getFocused() == null ? "none" : screen.getFocused().getClass().getSimpleName());
             //? if >=26.4 {
             /*// a real click marks the last input as the mouse first; widgets ignore it otherwise
             client.setLastInputType(net.minecraft.client.InputType.MOUSE);
@@ -585,11 +592,13 @@ public final class SelfTest {
             //? if >=1.21.9 {
             net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(
                     x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
-            screen.mouseClicked(event, false);
+            boolean used = screen.mouseClicked(event, false);
             screen.mouseReleased(event);
+            clickDiag += " used=" + used;
             //?} else {
-            /*screen.mouseClicked(x, y, 0);
+            /*boolean used = screen.mouseClicked(x, y, 0);
             screen.mouseReleased(x, y, 0);
+            clickDiag += " used=" + used;
             *///?}
             return;
         }

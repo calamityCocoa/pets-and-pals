@@ -7,6 +7,7 @@
 - Smoother movement: pets curve round instead of snapping between directions, slow down to turn before setting off, and head for you rather than copying every strafe and backstep you make
 - Pets keep watching you the whole time, and turn to face you whenever they settle
 - Running together, sidekick style, but as its own creature: when you sprint your pet dashes out ahead of you (up to ten blocks, where you can see it) or keeps alongside, depending on its mood. It picks a spot and commits to it instead of being glued to your camera and keys, then pulls up, looks back round at you and picks its next spot from where you are. No more popping into place in front of the camera
+- Walking keeps your pet in view too: once you've been walking a moment it strolls a couple of blocks ahead and off to one side instead of trailing behind the camera, glancing back at you now and then
 - Pet menu: crouch and right-click your pet (or press the Pet Menu key) to pet it, ask for a trick, call it over or open the Menagerie. Petting no longer sets off random tricks
 - Fixed a log message ("bbbbbb") written every frame when ViaFabricPlus is installed
 
