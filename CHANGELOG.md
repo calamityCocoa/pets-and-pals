@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.52.0
+- The "baby" skin now really makes the pet a baby on 1.16.5 to 1.20.6
+- Naming works for axolotl, chicken, warden, witch, zombie and zombie villager pets (chicken names used to overwrite its skin)
+- On 1.16.5 to 1.20.6, skins now show: sheep colours, cat breeds, villager jobs, panda, rabbit, parrot, llama, fox, horse (including zombie and skeleton), shulker, axolotl, tropical fish, slime size, charged creeper, snow golem pumpkin, glow squid and wolf variants (1.20.6)
+- Fixed missing (pink and black) textures on 1.21.11 for witch, turtle, phantom, wandering trader, elder guardian, bat, dolphin and the chicken, cow, pig, panda, rabbit and llama variants
+- Camel on 1.19.4 and breeze on 1.20.6 no longer go invisible (they show as a llama and a blaze there)
+- Fixed a crash on 1.19.4 when a pet spawned
+- New automated self-test on CI that joins a real server on every version and checks every pet, skin, command and screen, in first person and both F5 views
+
 ## 0.51.0
 - Pets&Pals now also runs on NeoForge for Minecraft 26.1.2, 26.2, 26.3 and 26.4.1 (jars ending in `-neoforge.jar`). It needs Cloth Config and YACL; the Config button in NeoForge's mod list opens the Menagerie
 - The Menagerie no longer crashes when opened before a world has loaded on NeoForge (it skips the item icons there)
