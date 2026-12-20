@@ -35,6 +35,8 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
 
     public static class State extends EntityRenderState {
         public String packId;
+        /** A friend's skin choice for their shared pet, or null for the player's own. */
+        public String skin;
         public float bodyYaw, headYawDelta, limbSwing, limbAmount, age;
     }
 
@@ -47,6 +49,7 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
     public void extractRenderState(@NotNull MimicPet pet, @NotNull State state, float partialTick) {
         super.extractRenderState(pet, state, partialTick);
         state.packId = pet.packId();
+        state.skin = io.github.aaronateataco.petsandpals.share.PetShare.skinOf(pet);
         state.bodyYaw = Mth.rotLerp(partialTick, pet.yBodyRotO, pet.yBodyRot);
         state.headYawDelta = Mth.wrapDegrees(Mth.rotLerp(partialTick, pet.yHeadRotO, pet.yHeadRot) - state.bodyYaw);
         state.limbSwing = pet.walkAnimation.position(partialTick);
@@ -69,9 +72,9 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
         float scale = pet.renderScale(data) / 16.0F;
         poseStack.scale(scale, scale, scale);
         //? if >=26.1 {
-        net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutout(PetPacks.texture(pet, data));
+        net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutout(PetPacks.texture(pet, data, state.skin));
         //?} else {
-        /*net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutoutNoCull(PetPacks.texture(pet, data));
+        /*net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutoutNoCull(PetPacks.texture(pet, data, state.skin));
         *///?}
         collector.submitCustomGeometry(poseStack, type, (pose, consumer) -> emit(pose, consumer, vertices, light));
         poseStack.popPose();
