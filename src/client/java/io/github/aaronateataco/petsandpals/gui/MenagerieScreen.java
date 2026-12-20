@@ -191,6 +191,8 @@ public class MenagerieScreen extends Screen {
 
     /** An addon pet's origin line: the name of the mod that registered it, from its id's namespace. */
     private static String addonOrigin(PetSpecies species) {
+        String pack = io.github.aaronateataco.petsandpals.petpack.PetPacks.packName(species.id());
+        if (pack != null) return "Pet pack: " + pack;
         String namespace = species.id().substring(0, species.id().indexOf(':'));
         return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(namespace)
                 .map(mod -> mod.getMetadata().getName())

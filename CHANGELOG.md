@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.53.0
+- Pet packs: put `.pet`, `.jar` or `.zip` files with Bedrock/GeckoLib models in `.minecraft/pets/` and their pets show up in the Menagerie and `/petspecies`. A mob mod's jar works too, whatever Minecraft version it was made for, and renaming it to `.pet` is optional
+- Pets&Pals only reads models, textures and a `pet.json` from a pack. It never runs code from one, and every file is size-checked first (see PET PACKS.md)
+- Pack pets play their own Bedrock/GeckoLib walk and idle animations, and textures like Cobblemon's `_shiny` become skins. Packs are read when a pet is first used, so even Cobblemon's jar (1000+ models) loads instantly
+- Tested with real mods' jars: Ghost's ghosts and kodamas and Cobblemon's Pokémon load as pets
+- Make your own pets in Blockbench with a `pet.json`. Without animations, legs, heads, tails and wings still animate by themselves
+- `/petpacks` lists loaded packs and problems, and `/petpacks reload` loads new ones without restarting
+
 ## 0.52.0
 - Lively moods (on by default, Menagerie > Settings): your pet now has a little personality
   - Stand still and it potters around you, sniffing the ground; stand still for two minutes, or go to bed, and it sits down for a nap until you move
