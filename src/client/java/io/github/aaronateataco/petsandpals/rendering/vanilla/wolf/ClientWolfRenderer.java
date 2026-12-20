@@ -62,6 +62,6 @@ public class ClientWolfRenderer extends PetRenderer<@NotNull ClientWolf, @NotNul
     @Override
     public void extractRenderState(ClientWolf wolf, WolfRenderState state, float f) {
         super.extractRenderState(wolf, state, f);
-        state.isSitting = wolf.isPassenger();
+        state.isSitting = wolf.isPassenger() || wolf.isInSittingPose();
     }
 }

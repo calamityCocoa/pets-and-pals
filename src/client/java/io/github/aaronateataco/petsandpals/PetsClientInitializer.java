@@ -98,6 +98,7 @@ public class PetsClientInitializer implements ClientModInitializer {
     /** The "Turn Pet On/Off" and "Call Pet to You" keys; public so the in-game tests can press them. */
     public static KeyMapping TOGGLE_PET_KEY;
     public static KeyMapping CALL_PET_KEY;
+    public static KeyMapping TRICK_KEY;
 
     void createKeyBinding() {
         //? if >=1.21.9 {
@@ -118,6 +119,8 @@ public class PetsClientInitializer implements ClientModInitializer {
                 "key.pets-and-pals.toggle_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
         KeyMapping callKey = CALL_PET_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.pets-and-pals.call_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
+        KeyMapping trickKey = TRICK_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.pets-and-pals.trick", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> {
             if (keyMapping.consumeClick()) {
@@ -127,6 +130,9 @@ public class PetsClientInitializer implements ClientModInitializer {
                 if (client.player == null) continue;
                 boolean on = Central.togglePet();
                 ClientCompat.tell(client.player, net.minecraft.network.chat.Component.literal("§b[Pets&Pals] §7Pet " + (on ? "§aon" : "§coff")));
+            }
+            while (trickKey.consumeClick()) {
+                if (client.player != null) Central.petTrick();
             }
             while (callKey.consumeClick()) {
                 if (client.player == null) continue;

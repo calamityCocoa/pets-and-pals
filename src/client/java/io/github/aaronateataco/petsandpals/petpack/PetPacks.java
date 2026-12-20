@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * models, textures and a manifest out of it. Nothing in a pack is run, so a pet from a mod
  * made for another Minecraft version works on this one.
  *
- * @since 0.52.0
+ * @since 0.53.0
  */
 public final class PetPacks {
     private PetPacks() {}

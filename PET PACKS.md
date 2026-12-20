@@ -1,6 +1,6 @@
 # Pet packs
 
-*Since 0.52.0.*
+*Since 0.53.0.*
 
 A pet pack is a zip file in `.minecraft/pets/` that holds pet **models and textures**.
 Pets&Pals reads the files ending in `.pet`, `.jar` and `.zip` there, at start-up or when you run `/petpacks reload`. Each pet it finds is added to the

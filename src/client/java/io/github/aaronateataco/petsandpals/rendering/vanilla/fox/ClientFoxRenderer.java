@@ -49,6 +49,9 @@ public class ClientFoxRenderer extends PetRenderer<@NotNull ClientFox, @NotNull 
     @Override
     public void extractRenderState(ClientFox fox, FoxRenderState state, float f) {
         super.extractRenderState(fox, state, f);
-        state.isSleeping = fox.isPassenger();
+        // curled up asleep while carried or napping; sitting up for the Sit trick
+        boolean napping = fox.life().isNapping();
+        state.isSleeping = fox.isPassenger() || napping;
+        state.isSitting = !state.isSleeping && fox.isInSittingPose();
     }
 }

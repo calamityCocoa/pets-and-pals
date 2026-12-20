@@ -68,6 +68,15 @@ public abstract class AbstractPet extends TamableAnimal {
     /** "Pet Volume" config value, 0 = muted. */
     public static DoubleSupplier soundVolume = () -> 1.0;
 
+    /** "Lively moods" setting: idle pottering, naps, reactions and tricks (see PetLife). */
+    public static java.util.function.BooleanSupplier lifelike = () -> true;
+
+    /** Adds friendship points to the active pet, wired up by Friendship on the client. */
+    public static java.util.function.IntConsumer friendshipGain = n -> {};
+
+    /** The active pet's friendship level (0-4), wired up by Friendship on the client. */
+    public static java.util.function.IntSupplier friendshipLevel = () -> 0;
+
     /** True while in first person, wired up in Central. */
     public static java.util.function.BooleanSupplier firstPersonView = () -> true;
 
@@ -94,6 +103,10 @@ public abstract class AbstractPet extends TamableAnimal {
     private int stuckScore = 0;
     private double lastTrackedDistanceSqr = 0.0;
     private boolean openArea = false;
+    private boolean wasFighting = false;
+    private boolean fightHadMonsters = false;
+    private int fightEndedTick = -1000;
+    private final PetLife life = new PetLife(this);
 
     protected AbstractPet(EntityType<? extends @NotNull TamableAnimal> type, Level level) {
         super(type, level);
@@ -183,7 +196,10 @@ public abstract class AbstractPet extends TamableAnimal {
     private void registerDefaultPetGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
+        // above following: a dropped item is worth a detour (it gives up past 20 blocks)
+        this.goalSelector.addGoal(1, new PetLife.FetchGoal(this));
         this.goalSelector.addGoal(2, new PetFollowOwnerGoal(this, 1.0, this.stopDistance() + 2.0f, this.stopDistance()));
+        this.goalSelector.addGoal(3, new PetLife.PotterGoal(this));
         this.goalSelector.addGoal(3, new PetLookAtPlayerGoal(this, 8.0F));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
     }
@@ -306,6 +322,7 @@ public abstract class AbstractPet extends TamableAnimal {
                 && !this.isPassenger() && !this.perched && !this.orbMode && !this.rafted) {
             this.getSensing().tick();
             this.goalSelector.tick();
+            this.life.beforeControls(this.getOwner());
             this.getNavigation().tick();
             this.getMoveControl().tick();
             this.getLookControl().tick();
@@ -331,10 +348,37 @@ public abstract class AbstractPet extends TamableAnimal {
             this.tickPerched();
         }
 
+        // personality: reactions, naps and tricks, only while the pet is out and about
+        if (this.level().isClientSide() && this.isAlive()) {
+            // cheer when a real fight ends (monsters were around), not when a sword is put away
+            boolean fighting = this.combatPerchTimer > 0;
+            if (fighting && !this.fightHadMonsters && this.tickCount % 20 == 0 && this.getOwner() != null
+                    && !this.level().getEntitiesOfClass(Monster.class, this.getOwner().getBoundingBox().inflate(12.0)).isEmpty()) {
+                this.fightHadMonsters = true;
+            }
+            if (this.wasFighting && !fighting) {
+                if (this.fightHadMonsters) this.fightEndedTick = this.tickCount;
+                this.fightHadMonsters = false;
+            }
+            this.wasFighting = fighting;
+            if (!this.isPassenger() && !this.perched && !this.orbMode && !this.rafted) {
+                if (this.tickCount - this.fightEndedTick < 80) {
+                    this.fightEndedTick = -1000;
+                    this.life.onFightOver();
+                }
+                this.life.tick(this.getOwner());
+            }
+        }
+
         float volume = (float) soundVolume.getAsDouble();
         if (volume > 0.0f && this.random.nextInt(60 * 20) == 0 && this.getAmbientSound() != null) {
             this.level().playLocalSound(this, this.getAmbientSound(), SoundSource.NEUTRAL, volume, 1.0f);
         }
+    }
+
+    /** The pet's personality: reactions, naps and tricks. */
+    public PetLife life() {
+        return this.life;
     }
 
     /** Perched = floating behind the owner's shoulder during combat. */
@@ -647,13 +691,12 @@ public abstract class AbstractPet extends TamableAnimal {
         ItemStack itemStack = player.getItemInHand(hand);
 
         if (this.isTame() && itemStack.isEmpty() && !player.isShiftKeyDown()) {
-            this.level().addParticle(
-                    ParticleTypes.HEART,
-                    this.getX(),
-                    this.getY() + this.heartHeight(),
-                    this.getZ(),
-                    5, 5, 5
-            );
+            if (this.usesGoalMovement()) {
+                this.life.onPetted();
+            } else {
+                this.level().addParticle(ParticleTypes.HEART, this.getX(), this.getY() + this.heartHeight(), this.getZ(),
+                        0.0, 0.05, 0.0);
+            }
             return InteractionResult.SUCCESS;
         }
 

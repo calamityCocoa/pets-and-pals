@@ -74,6 +74,6 @@ public class ClientCatRenderer extends PetRenderer<@NotNull ClientCat, @NotNull 
     @Override
     public void extractRenderState(ClientCat cat, CatRenderState state, float f) {
         super.extractRenderState(cat, state, f);
-        state.isSitting = cat.isPassenger();
+        state.isSitting = cat.isPassenger() || cat.isInSittingPose();
     }
 }
