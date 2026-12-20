@@ -389,6 +389,17 @@ public class MenagerieScreen extends Screen {
                 "Your pet potters around you, naps when you stand still, says hi back when you crouch three times, "
                         + "cheers when you level up or win a fight, and does tricks when you ask from its menu "
                         + "(crouch and right-click it)."))).build());
+        //? if >=1.21.2 {
+        y += 22;
+        this.onTab(Tab.SETTINGS, Button.builder(this.shareLabel(), b -> {
+            CONFIG.sharePet = !Boolean.TRUE.equals(CONFIG.sharePet);
+            this.saveConfig();
+            b.setMessage(this.shareLabel());
+        }).bounds(this.colX, y, this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Players on the same server who also turned this on see your pet, and you see theirs. "
+                        + "Uses the Pets&Pals relay, which checks your sign-in with Mojang and gets your name, "
+                        + "your pet's species and name, and pet-pack files under 1 MB. Off by default."))).build());
+        //?}
         y += 36;
         this.onTab(Tab.SETTINGS, Button.builder(Component.literal("Advanced settings..."), b -> {
             if (this.minecraft == null) return;
@@ -888,6 +899,10 @@ public class MenagerieScreen extends Screen {
 
     private Component livelyLabel() {
         return Component.literal(Boolean.FALSE.equals(CONFIG.lifelike) ? "Lively moods: OFF" : "Lively moods: ON");
+    }
+
+    private Component shareLabel() {
+        return Component.literal(Boolean.TRUE.equals(CONFIG.sharePet) ? "Share my pet online: ON" : "Share my pet online: OFF");
     }
 
     private Component realPetLabel() {

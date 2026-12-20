@@ -1,0 +1,11 @@
+{
+  "name": "pets-and-pals-relay",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "check": "wrangler deploy --dry-run --outdir dist"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

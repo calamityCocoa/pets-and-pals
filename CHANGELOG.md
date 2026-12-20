@@ -10,6 +10,11 @@
 - Pet menu: crouch and right-click your pet (or press the Pet Menu key) to pet it, ask for a trick, call it over or open the Menagerie. Petting no longer sets off random tricks
 - Fixed a log message ("bbbbbb") written every frame when ViaFabricPlus is installed
 
+## 0.55.0
+- Share my pet online (Menagerie > Settings, off by default, Minecraft 1.21.11 and newer): players on the same server who both turn it on see each other's pets, named as their owners named them. Pet-pack and baked pets travel too, as data-only files under 1 MB that your game opens with the same safe reader as your `pets` folder
+- The relay (in `relay/`, running on Cloudflare's free plan) checks each player's sign-in with Mojang, only learns a hash of the server address, and stores nothing but shared pet files (for 30 days). Nothing is logged and no code is ever sent
+- Friends' pets show your own skin choice for that species for now
+
 ## 0.54.1
 - The "baby" skin now really makes the pet a baby on 1.16.5 to 1.20.6
 - Naming works for axolotl, chicken, warden, witch, zombie and zombie villager pets (chicken names used to overwrite its skin)
