@@ -41,7 +41,9 @@ public class ViaFabricPlusCompat {
             Object protocolVersion = viaFabricPlus.getMethod("getTargetVersion").invoke(instance);
             if (protocolVersion == null) return false;
             Method getVersionMethod = protocolVersion.getClass().getMethod("getVersion");
-            int version = (Integer) getVersionMethod.invoke(protocolVersion);
+            Object raw = getVersionMethod.invoke(protocolVersion);
+            if (!(raw instanceof Number)) return false;
+            int version = ((Number) raw).intValue();
             return version == 47 || version == 4;
         } catch (Exception e) {
             if (!warned) {
