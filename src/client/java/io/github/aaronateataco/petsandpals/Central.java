@@ -772,6 +772,7 @@ public class Central implements ClientModInitializer {
             return 1;
         };
         AbstractPet.firstPersonView = () -> Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        AbstractPet.openInteractMenu = io.github.aaronateataco.petsandpals.gui.PetInteractScreen::open;
         AbstractPet.clientEntitySpawner = entity -> {
             if (Minecraft.getInstance().level != null) {
                 Utils.spawnClientEntity(Minecraft.getInstance().level, entity);
@@ -1718,6 +1719,17 @@ public class Central implements ClientModInitializer {
             if (entity instanceof AbstractPet pet && !entity.isRemoved()) {
                 if (trick == null) pet.life().doRandomTrick();
                 else pet.life().doTrick(trick);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Opens the interaction menu for the pet that's out; false when none is. Used by the Pet Menu key. */
+    public static boolean openPetMenu() {
+        for (Entity entity : summonedEntity) {
+            if (entity instanceof AbstractPet pet && !entity.isRemoved()) {
+                io.github.aaronateataco.petsandpals.gui.PetInteractScreen.open(pet);
                 return true;
             }
         }

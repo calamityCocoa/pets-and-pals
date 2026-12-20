@@ -131,10 +131,7 @@ public class PetOrb extends Entity {
     private void materializeAt(Vec3 spot) {
         if (this.pet != null && !this.pet.isRemoved()) {
             this.pet.exitOrbMode(spot);
-            float volume = (float) AbstractPet.soundVolume.getAsDouble();
-            if (volume > 0.0f) {
-                this.level().playLocalSound(this.pet, io.github.aaronateataco.petsandpals.mob.SoundCompat.chime(), SoundSource.NEUTRAL, volume, 1.2f);
-            }
+            // silent on purpose: the sparkle is enough, a chime on every reform got grating
             for (int i = 0; i < 10; i++) {
                 this.level().addParticle(
                         ParticleTypes.END_ROD,

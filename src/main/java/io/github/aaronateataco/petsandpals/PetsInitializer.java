@@ -641,8 +641,8 @@ public class PetsInitializer implements ModInitializer {
             Identifier.fromNamespaceAndPath(MOD_ID, "clientghast"),
             EntityType.Builder.of(ClientGhast::new, MobCategory.AMBIENT)
                     .noSummon()
-                    .sized(4f, 4f)
-                    .eyeHeight(4f)
+                    .sized(1.2f, 1.2f)
+                    .eyeHeight(0.9f)
                     .build(GHAST_KEY)
     );
     private static final ResourceKey<@NotNull EntityType<?>> HAPPY_GHAST_KEY =
@@ -652,8 +652,8 @@ public class PetsInitializer implements ModInitializer {
             Identifier.fromNamespaceAndPath(MOD_ID, "clienthappyghast"),
             EntityType.Builder.of(ClientHappyGhast::new, MobCategory.AMBIENT)
                     .noSummon()
-                    .sized(4f, 4f)
-                    .eyeHeight(4f)
+                    .sized(1.2f, 1.2f)
+                    .eyeHeight(0.9f)
                     .build(HAPPY_GHAST_KEY)
     );
     private static final ResourceKey<@NotNull EntityType<?>> GUARDIAN_KEY =

@@ -310,6 +310,45 @@ public final class SelfTest {
             shot("ui-menagerie-" + tab);
         }
 
+        // a real mouse click on a Menagerie button must do something (26.4 once ignored them)
+        section("screen/menagerie-click");
+        run(c -> ClientCompat.setScreen(c, new MenagerieScreen(null)), 5);
+        run(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (screen instanceof MenagerieScreen) ((MenagerieScreen) screen).showTab("style");
+        }, 10);
+        final boolean[] babyBefore = new boolean[1];
+        run(c -> {
+            babyBefore[0] = Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby);
+            clickWidget(c, babyBefore[0] ? "Baby" : "Adult");
+        }, 5);
+        check(c -> Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0] ? null
+                : "clicking the Menagerie's Baby/Adult button did nothing (" + clickDiag + ")");
+        // the drawn tab headers too (26.3+ once ignored every click on them)
+        run(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (!(screen instanceof MenagerieScreen)) return;
+            int[] at = ((MenagerieScreen) screen).tabCenter("settings");
+            if (at != null) clickAt(c, at[0], at[1]);
+        }, 5);
+        check(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (!(screen instanceof MenagerieScreen)) return "the Menagerie closed";
+            return "SETTINGS".equals(((MenagerieScreen) screen).currentTab()) ? null
+                    : "clicking the Menagerie's Settings tab did nothing";
+        });
+        run(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (screen instanceof MenagerieScreen) ((MenagerieScreen) screen).showTab("style");
+        }, 5);
+        run(c -> {
+            // put it back
+            if (Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0]) {
+                clickWidget(c, babyBefore[0] ? "Adult" : "Baby");
+            }
+            ClientCompat.setScreen(c, null);
+        }, 5);
+
         section("screen/mob-picker");
         run(c -> ClientCompat.setScreen(c, new MobPickerScreen(new MenagerieScreen(null))), 15);
         check(c -> ClientCompat.screen(c) instanceof MobPickerScreen ? null : "the mob picker didn't open");
@@ -544,6 +583,76 @@ public final class SelfTest {
     }
 
     /** Visible widgets that run off the screen or overlap each other. */
+    /** Presses and releases the left mouse button over the visible widget with this label. */
+    private static String clickDiag = "no click";
+
+    /** A plain left click at a screen position, the way real input arrives. */
+    private static void clickAt(Minecraft client, double x, double y) {
+        Screen screen = ClientCompat.screen(client);
+        if (screen == null) return;
+        //? if >=26.4 {
+        /*client.setLastInputType(net.minecraft.client.InputType.MOUSE);
+        *///?}
+        //? if >=1.21.9 {
+        net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(
+                x, y, new net.minecraft.client.input.MouseButtonInfo(ClientCompat.LEFT_MOUSE, 0));
+        screen.mouseClicked(event, false);
+        screen.mouseReleased(event);
+        //?} else {
+        /*screen.mouseClicked(x, y, 0);
+        screen.mouseReleased(x, y, 0);
+        *///?}
+    }
+
+    private static void clickWidget(Minecraft client, String label) {
+        Screen screen = ClientCompat.screen(client);
+        clickDiag = "no screen";
+        if (screen == null) return;
+        clickDiag = "no widget labelled " + label;
+        for (GuiEventListener child : screen.children()) {
+            if (!(child instanceof AbstractWidget)) continue;
+            AbstractWidget w = (AbstractWidget) child;
+            if (!ClientCompat.isVisible(w) || w.getMessage() == null || !label.equals(w.getMessage().getString())) continue;
+            int[] box = bounds(w);
+            if (box == null) { clickDiag = "no bounds"; return; }
+            double x = box[0] + box[2] / 2.0;
+            double y = box[1] + box[3] / 2.0;
+            //? if >=1.17 {
+            boolean active = w.isActive();
+            //?} else {
+            /*boolean active = w.active;
+            *///?}
+            clickDiag = "at " + x + "," + y + " active=" + active + " over=" + w.isMouseOver(x, y)
+                    + " childAt=" + screen.getChildAt(x, y).map(o -> o == w ? "self"
+                            : o.getClass().getSimpleName() + (o instanceof AbstractWidget && ((AbstractWidget) o).getMessage() != null
+                                    ? "'" + ((AbstractWidget) o).getMessage().getString() + "'@" + java.util.Arrays.toString(bounds((AbstractWidget) o))
+                                    + " visible=" + ClientCompat.isVisible((AbstractWidget) o) : "")).orElse("none")
+                    + " index=" + screen.children().indexOf(w) + "/" + screen.children().size()
+                    + " focused=" + (screen.getFocused() == null ? "none" : screen.getFocused().getClass().getSimpleName());
+            //? if >=26.4 {
+            /*// a real click marks the last input as the mouse first; widgets ignore it otherwise
+            client.setLastInputType(net.minecraft.client.InputType.MOUSE);
+            *///?}
+            //? if >=1.21.9 {
+            net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(
+                    x, y, new net.minecraft.client.input.MouseButtonInfo(ClientCompat.LEFT_MOUSE, 0));
+            boolean before = Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby);
+            boolean used = screen.mouseClicked(event, false);
+            boolean afterClick = Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby);
+            screen.mouseReleased(event);
+            clickDiag += " used=" + used + " flippedOnClick=" + (before != afterClick)
+                    + " flippedAfterRelease=" + (before != Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby))
+                    + " label=" + w.getMessage().getString();
+            //?} else {
+            /*boolean used = screen.mouseClicked(x, y, 0);
+            screen.mouseReleased(x, y, 0);
+            clickDiag += " used=" + used;
+            *///?}
+            return;
+        }
+        io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.warn("[selftest] no visible widget labelled {}", label);
+    }
+
     private static String layout(Minecraft client) {
         Screen screen = ClientCompat.screen(client);
         if (screen == null) return "no screen open";

@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.rendering.vanilla.ghast;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.aaronateataco.petsandpals.mob.vanilla.hostile.ClientGhast;
 import io.github.aaronateataco.petsandpals.rendering.PetRenderer;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -21,6 +22,12 @@ public class ClientGhastRenderer extends PetRenderer<@NotNull ClientGhast, @NotN
     @Override
     public @NotNull Identifier getTextureLocation(GhastRenderState livingEntityRenderState) {
         return Identifier.withDefaultNamespace("textures/entity/ghast/ghast.png");
+    }
+
+    // the ghast model is baked at full mob size (4+ blocks); as a pet it should be about a block
+    @Override
+    protected void scale(@NotNull GhastRenderState state, @NotNull PoseStack poseStack) {
+        poseStack.scale(0.3F, 0.3F, 0.3F);
     }
 
     @Override

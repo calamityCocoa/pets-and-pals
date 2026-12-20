@@ -8,6 +8,16 @@ import net.minecraft.client.gui.screens.Screen;
  * Version branches are picked by Stonecutter (see MULTIVERSION.md).
  */
 public final class ClientCompat {
+
+    /**
+     * The left mouse button's number in a click event. GLFW calls it 0, but from 26.3 the
+     * game's MouseButtonInfo counts from 1 (vanilla widgets test {@code button() == 1}).
+     */
+    //? if >=26.3 {
+    /*public static final int LEFT_MOUSE = 1;
+    *///?} else {
+    public static final int LEFT_MOUSE = 0;
+    //?}
     private ClientCompat() {}
 
     /** Screen management moved from Minecraft onto Gui in 26.2. */

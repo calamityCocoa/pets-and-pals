@@ -2,8 +2,10 @@ package io.github.aaronateataco.petsandpals.rendering.legacy;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.aaronateataco.petsandpals.mob.AbstractPet;
+import io.github.aaronateataco.petsandpals.rendering.CameraClearance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -150,7 +152,17 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         if (skin == null) return;
         copyPose(pet, skin);
         EntityRenderer<? super LivingEntity> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(skin);
+        float scale = pet.renderScale();
+        poseStack.pushPose();
+        if (scale != 1.0F) poseStack.scale(scale, scale, scale);
         renderer.render(skin, yaw, partialTick, poseStack, buffers, light);
+        poseStack.popPose();
+    }
+
+    @Override
+    public boolean shouldRender(AbstractPet pet, Frustum frustum, double camX, double camY, double camZ) {
+        if (CameraClearance.hideFor(pet, camX, camY, camZ)) return false;
+        return super.shouldRender(pet, frustum, camX, camY, camZ);
     }
 
     @Override

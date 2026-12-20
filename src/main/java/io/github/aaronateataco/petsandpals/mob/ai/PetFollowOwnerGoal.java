@@ -21,21 +21,24 @@ import org.jetbrains.annotations.NotNull;
 import java.util.EnumSet;
 
 /**
- * Follow goal for pets. Handles normal following with distance-scaled catch-up speed,
- * plus the sprint run-alongside mode where the pet paces the owner on screen.
- * Lost/stuck handling is in {@link AbstractPet#tick()} so it survives goal restarts.
+ * Follow goal for pets. Walking: the pet takes its own path toward its owner with a
+ * catch-up speed that grows with distance. Sprinting: like a game sidekick it runs with you,
+ * dashing out ahead or keeping alongside depending on its mood, but it picks a spot and
+ * commits to it instead of being glued to your camera and keys. When it gets there it pulls
+ * up, looks back round at you and picks its next spot from where you are now. Lost/stuck
+ * handling is in {@link AbstractPet#tick()} so it survives goal restarts.
  */
 public class PetFollowOwnerGoal extends Goal {
 
     private static final double MAX_CATCH_UP_BOOST = 1.75;
-    // transient speed modifier used while pacing a sprinting owner
+    // transient speed modifier while the owner sprints, so the pet can keep pace
     //? if >=1.21.11 {
     private static final Identifier ALONGSIDE_SPEED_ID = Identifier.fromNamespaceAndPath("pets-and-pals", "run_alongside_boost");
     //?} else {
     /*// attribute modifiers were keyed by UUID before 1.21
     private static final java.util.UUID ALONGSIDE_SPEED_ID = java.util.UUID.nameUUIDFromBytes("pets-and-pals:run_alongside_boost".getBytes());
     *///?}
-    private static final double MAX_ALONGSIDE_BOOST = 3.0;
+    private static final double MAX_SPRINT_BOOST = 1.6;
 
     private final AbstractPet pet;
     private final double speedModifier;
@@ -43,18 +46,19 @@ public class PetFollowOwnerGoal extends Goal {
     private final float stopDistance;
     private LivingEntity owner;
     private int timeToRecalcPath;
-    private boolean wasAlongside;
-    // +1 right, -1 left
-    private int alongsideSide;
     private double smoothedBoost;
-    private int glanceTicks;
-    private int glanceCooldown;
-    private int alongsideLagTicks;
-    private Vec3 smoothedAnchor;
-    private Vec3 smoothedOwnerVelocity;
-    // owner yaw from ~0.4s ago, so direction changes register with a small delay
-    private final float[] yawHistory = new float[8];
-    private int yawIndex = -1;
+    private boolean boosted;
+
+    // sprint run: where the pet is heading, how it feels about it, and the look-back beat
+    private enum RunMood { DASH_AHEAD, ALONGSIDE }
+    private Vec3 runSpot;
+    private RunMood runMood = RunMood.ALONGSIDE;
+    private int moodTicks;
+    private int runSpotAge;
+    private int lookBackTicks;
+    private int runSide = 1;
+    private Vec3 travelDir;
+    private boolean strolling;
 
     public PetFollowOwnerGoal(AbstractPet pet, double speedModifier, float startDistance, float stopDistance) {
         this.pet = pet;
@@ -73,28 +77,34 @@ public class PetFollowOwnerGoal extends Goal {
         if (this.pet.isOrderedToSit() || this.pet.isPassenger() || this.pet.isPerched() || this.pet.isOrbMode()) {
             return false;
         }
-        double distanceSqr = this.pet.distanceToSqr(livingEntity);
-        boolean wantsAlongside = this.runningAlongside() && distanceSqr > 1.0;
-        if (!wantsAlongside && distanceSqr < (double) (this.startDistance * this.startDistance)) {
+        if (!this.sprintRun(livingEntity) && !this.walkRun(livingEntity)
+                && this.pet.distanceToSqr(livingEntity) < (double) (this.startDistance * this.startDistance)) {
             return false;
         }
         this.owner = livingEntity;
         return true;
     }
 
-    // engages after ~1s of sprinting, first person only
-    private boolean runningAlongside() {
-        return this.pet.ownerSprintTicks() > 20 && AbstractPet.firstPersonView.getAsBoolean();
+    /** Owner has been sprinting about a second: time to run together. */
+    private boolean sprintRun(LivingEntity owner) {
+        return this.pet.ownerSprintTicks() > 20;
+    }
+
+    /**
+     * Owner has been walking for a moment: stroll beside and a little ahead of them, where
+     * the camera can see the pet, instead of trailing out of sight behind.
+     */
+    private boolean walkRun(LivingEntity owner) {
+        return !this.sprintRun(owner) && this.pet.ownerWalkTicks() > 15 && this.pet.distanceToSqr(owner) < 400.0;
     }
 
     @Override
     public boolean canContinueToUse() {
+        if (this.owner == null) return false;
         if (this.pet.isOrderedToSit() || this.pet.isPassenger() || this.pet.isPerched() || this.pet.isOrbMode()) {
             return false;
         }
-        if (this.runningAlongside()) {
-            return true;
-        }
+        if (this.sprintRun(this.owner) || this.walkRun(this.owner)) return true;
         // don't check navigation.isDone() here - stopping on finished path segments
         // caused constant goal restarts and stuttering at gaps/stairs
         return this.pet.distanceToSqr(this.owner) > (double) (this.stopDistance * this.stopDistance);
@@ -103,12 +113,10 @@ public class PetFollowOwnerGoal extends Goal {
     @Override
     public void start() {
         this.timeToRecalcPath = 0;
-        this.alongsideSide = 0;
-        this.smoothedBoost = 0.35;
-        this.glanceTicks = 0;
-        this.glanceCooldown = 40;
-        this.smoothedAnchor = null;
-        this.smoothedOwnerVelocity = null;
+        this.smoothedBoost = 0.0;
+        this.runSpot = null;
+        this.travelDir = null;
+        this.lookBackTicks = 0;
     }
 
     @Override
@@ -116,164 +124,29 @@ public class PetFollowOwnerGoal extends Goal {
         this.owner = null;
         this.pet.getNavigation().stop();
         this.clearAlongsideBoost();
+        this.boosted = false;
     }
 
     @Override
     public void tick() {
-        if (this.yawIndex < 0) {
-            java.util.Arrays.fill(this.yawHistory, this.owner.getYHeadRot());
-            this.yawIndex = 0;
+        this.updateSprintBoost();
+        if (this.sprintRun(this.owner) || this.walkRun(this.owner)) {
+            this.tickRun(!this.sprintRun(this.owner));
+            return;
         }
-        this.yawHistory[this.yawIndex] = this.owner.getYHeadRot();
-        this.yawIndex = (this.yawIndex + 1) % this.yawHistory.length;
-
-        // smoothed every tick regardless of mode - both the alongside steering lead and
-        // the normal-follow predicted target used to read the owner's raw per-tick
-        // velocity directly, which has enough natural noise (bobbing, edge collisions)
-        // to make the pet's heading oscillate between two nearby directions instead of
-        // holding a straight line, especially visible as a side-to-side diagonal zigzag
-        Vec3 rawOwnerVel = new Vec3(this.owner.getDeltaMovement().x, 0.0, this.owner.getDeltaMovement().z);
-        this.smoothedOwnerVelocity = this.smoothedOwnerVelocity == null
-                ? rawOwnerVel : this.smoothedOwnerVelocity.lerp(rawOwnerVel, 0.3);
-
-        boolean alongside = this.runningAlongside();
-        if (alongside != this.wasAlongside) {
-            this.wasAlongside = alongside;
-            io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.info(
-                    "[Pets&Pals] run-alongside {} (sprintTicks={}, firstPerson={})",
-                    alongside ? "ENGAGED" : "ended",
-                    this.pet.ownerSprintTicks(), AbstractPet.firstPersonView.getAsBoolean());
-            if (!alongside) {
-                this.clearAlongsideBoost();
-                this.alongsideSide = 0;
-            }
-        }
-
-        if (alongside) {
-            // direct steering: while pacing the owner, skip pathfinding entirely and
-            // drive straight at the (moving) formation point - paths to a target moving
-            // at sprint speed rarely completed, which made the whole feature flaky.
-            // the point itself is eased so camera wiggle doesn't zigzag the pet
-            Vec3 rawAnchor = this.alongsideAnchor();
-            this.smoothedAnchor = this.smoothedAnchor == null
-                    ? rawAnchor : this.smoothedAnchor.lerp(rawAnchor, 0.25);
-            Vec3 steer = this.smoothedAnchor;
-            double steerLag = Math.hypot(steer.x - this.pet.getX(), steer.z - this.pet.getZ());
-            // shorter lead when already in formation, or the pet overshoots and jitters
-            double leadScale = PetMath.clamp(2.0 + steerLag * 2.0, 2.0, 5.0);
-            Vec3 steerLead = this.smoothedOwnerVelocity.scale(leadScale);
-            double steerY = this.owner.getY() + this.pet.followYOffset();
-
-            // look ahead while running, glance at the owner every few seconds - uses the
-            // already-smoothed steer target, not the pet's own raw delta movement, which
-            // jittered every tick (jump-bob, edge nudges) and made the head visibly twitch
-            if (this.glanceTicks > 0) {
-                this.glanceTicks--;
-                this.pet.getLookControl().setLookAt(this.owner, 10.0F, (float) this.pet.getMaxHeadXRot());
-            } else {
-                Vec3 aheadDir = new Vec3(steer.x + steerLead.x - this.pet.getX(), 0.0, steer.z + steerLead.z - this.pet.getZ());
-                Vec3 ahead = aheadDir.lengthSqr() > 0.01
-                        ? this.pet.position().add(aheadDir.normalize().scale(4.0)).add(0.0, this.pet.getEyeHeight(), 0.0)
-                        : this.pet.position().add(0.0, this.pet.getEyeHeight(), 0.0);
-                this.pet.getLookControl().setLookAt(ahead.x, ahead.y, ahead.z);
-                if (--this.glanceCooldown <= 0) {
-                    this.glanceTicks = 20 + this.pet.getRandom().nextInt(15);
-                    this.glanceCooldown = 70 + this.pet.getRandom().nextInt(70);
-                }
-            }
-            // smooth the speed boost every tick or the pace visibly steps
-            this.updateAlongsideBoost();
-            this.pet.getMoveControl().setWantedPosition(
-                    steer.x + steerLead.x, steerY, steer.z + steerLead.z,
-                    this.speedModifier * AbstractPet.speedMultiplier.getAsDouble());
-            if (this.pet.followYOffset() <= 0.0F) {
-                if (this.pet.isInWater()) {
-                    // don't wallow: swim hard at the surface and keep pace
-                    this.pet.setDeltaMovement(this.pet.getDeltaMovement().add(0.0, 0.05, 0.0));
-                    this.pet.getJumpControl().jump();
-                } else if (this.pet.onGround()) {
-                    double sdx = steer.x - this.pet.getX();
-                    double sdz = steer.z - this.pet.getZ();
-                    double len = Math.sqrt(sdx * sdx + sdz * sdz);
-                    if (len > 0.01) {
-                        double nx = sdx / len, nz = sdz / len;
-                        BlockPos ahead = BlockPos.containing(
-                                this.pet.getX() + nx * 0.9, this.pet.getY() + 0.1, this.pet.getZ() + nz * 0.9);
-                        // step-up: hop blocks before bumping them (carpets and other
-                        // sub-step shapes don't count, cats were hopping onto rugs)
-                        boolean blocked = this.blocksPath(ahead);
-                        boolean headroom = this.pet.level().getBlockState(ahead.above())
-                                .getCollisionShape(this.pet.level(), ahead.above()).isEmpty();
-                        BlockPos frontFloor = ahead.below();
-                        boolean gap = this.pet.level().getBlockState(ahead)
-                                .getCollisionShape(this.pet.level(), ahead).isEmpty()
-                                && this.pet.level().getBlockState(frontFloor)
-                                .getCollisionShape(this.pet.level(), frontFloor).isEmpty();
-                        if ((blocked && headroom) || this.pet.horizontalCollision) {
-                            this.pet.getJumpControl().jump();
-                        } else if (gap) {
-                            // shallow drop (stairs, slopes, <=3 blocks): just keep running.
-                            // deeper: leap it if there's a same-level landing, else it's a
-                            // cliff - stop at the edge instead of yeeting off
-                            int depth = this.dropDepth(this.pet.getX() + nx, this.pet.getZ() + nz);
-                            if (depth > 4) {
-                                boolean landing = false;
-                                for (int d = 2; d <= 3 && !landing; d++) {
-                                    landing = this.dropDepth(this.pet.getX() + nx * d, this.pet.getZ() + nz * d) <= 1;
-                                }
-                                if (landing) {
-                                    this.pet.getJumpControl().jump();
-                                } else {
-                                    this.pet.getMoveControl().setWantedPosition(
-                                            this.pet.getX(), this.pet.getY(), this.pet.getZ(), 0.0);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Vec3 anchor = this.alongsideAnchor();
-            double lagSqr = this.pet.distanceToSqr(anchor.x, anchor.y + this.pet.followYOffset(), anchor.z);
-            if (lagSqr > 12.25) {
-                // burst every tick the pet is lagging - visible catch-up while it's
-                // still in reach, whether or not the owner happens to be looking at it
-                this.smoothedBoost = MAX_ALONGSIDE_BOOST - 1.0;
-                this.updateAlongsideBoost();
-                // guaranteed arrival: after a short beat of lagging, place it straight
-                // into formation regardless of camera direction - the pet being WITH
-                // the player matters more than hiding the catch-up, and this must not
-                // depend on the owner happening to be looking at it
-                if (++this.alongsideLagTicks >= 10) {
-                    this.alongsideLagTicks = 0;
-                    double anchorY = this.owner.getY() + this.pet.followYOffset();
-                    boolean placed = this.pet.tryRepositionTo(anchor.x, anchorY, anchor.z)
-                            || this.placeOnGroundNear(anchor);
-                    if (!placed) {
-                        this.leapEntrance();
-                        return;
-                    }
-                }
-            } else {
-                this.alongsideLagTicks = 0;
-            }
-        } else {
-            this.pet.getLookControl().setLookAt(this.owner, 10.0F, (float) this.pet.getMaxHeadXRot());
-        }
+        this.runSpot = null;
+        // eyes on the owner the whole way, so it never loses them
+        this.pet.getLookControl().setLookAt(this.owner, 10.0F, (float) this.pet.getMaxHeadXRot());
 
         if (--this.timeToRecalcPath > 0) {
             return;
         }
-        this.timeToRecalcPath = this.adjustedTickDelay(alongside ? 5 : 10);
+        this.timeToRecalcPath = this.adjustedTickDelay(10);
 
-        double distanceSqr = this.pet.distanceToSqr(this.owner);
-        double distance = Math.sqrt(distanceSqr);
-        if (alongside) {
-            return; // direct steering above already handled movement
-        }
+        double distance = Math.sqrt(this.pet.distanceToSqr(this.owner));
         double boost = PetMath.clamp(1.0 + (distance - this.stopDistance) * 0.09, 1.0, MAX_CATCH_UP_BOOST);
         double speed = this.speedModifier * AbstractPet.speedMultiplier.getAsDouble() * boost;
-        Vec3 target = this.predictedOwnerTarget(distance);
+        Vec3 target = this.owner.position();
         boolean pathed;
         try {
             pathed = this.pet.getNavigation().moveTo(
@@ -286,36 +159,170 @@ public class PetFollowOwnerGoal extends Goal {
             pathed = false;
         }
         if (!pathed || this.pet.getNavigation().isDone()) {
-            // pathfinding unavailable (or no path): steer straight at the owner with the
-            // same probe-and-hop driving the sprint mode uses
+            // pathfinding unavailable (or no path): steer straight at the owner, hopping
+            // steps and stopping at cliffs
             this.steerDirectly(target.x, target.y + this.pet.followYOffset(), target.z, speed);
         }
     }
 
-    /** Leads the owner's position using travel direction and crosshair, so long
-     *  catch-up paths route toward where the owner is heading instead of always
-     *  chasing wherever they already were half a second ago. */
-    private Vec3 predictedOwnerTarget(double distance) {
-        if (distance < this.startDistance + 2.0) {
-            return this.owner.position(); // close range: don't overshoot past them
+    /**
+     * Running with a sprinting owner. The pet keeps a spot to run to, worked out from the
+     * owner's heading averaged over about a second (so a quick strafe or flick of the
+     * mouse doesn't yank it), and only picks a new one when it has arrived, when the spot
+     * has fallen behind the owner, or after a few seconds. Its mood decides the spot:
+     * dashing well out in front (up to ten blocks, where you can see it) or keeping
+     * alongside. On arriving it pulls up for a moment, looks back round at you, then sets
+     * off again.
+     */
+    private void tickRun(boolean walking) {
+        Vec3 vel = new Vec3(this.owner.getDeltaMovement().x, 0.0, this.owner.getDeltaMovement().z);
+        if (vel.lengthSqr() > 1.0e-4) {
+            Vec3 dir = vel.normalize();
+            this.travelDir = this.travelDir == null ? dir : this.travelDir.scale(0.93).add(dir.scale(0.07)).normalize();
+        } else if (this.travelDir == null) {
+            Vec3 look = Vec3.directionFromRotation(0.0F, this.owner.getYRot());
+            this.travelDir = new Vec3(look.x, 0.0, look.z).normalize();
         }
-        // smoothed velocity, not raw - the raw value has enough per-tick noise
-        // (bobbing, edge collisions) to flip the predicted direction back and forth
-        // by a few degrees every tick, which showed up as the pet's heading zigzagging
-        // diagonally left-right instead of holding a straight line while following
-        Vec3 vel = this.smoothedOwnerVelocity;
-        double speed = vel.length();
-        if (speed <= 0.02) {
-            return this.owner.position(); // standing still: nothing to predict
+        if (walking != this.strolling) {
+            // switched between walking and sprinting: rethink where to be
+            this.strolling = walking;
+            this.runSpot = null;
         }
-        // mostly actual travel direction (handles strafing/backpedaling correctly),
-        // blended with a bit of crosshair direction so the pet starts curving
-        // toward a turn before the owner's velocity has caught up to it
-        Vec3 look = Vec3.directionFromRotation(0.0F, this.owner.getYRot());
-        look = new Vec3(look.x, 0.0, look.z).normalize();
-        Vec3 direction = vel.normalize().scale(0.75).add(look.scale(0.25)).normalize();
-        double leadDistance = PetMath.clamp(distance * 0.5, 0.0, 6.0);
-        return this.owner.position().add(direction.scale(leadDistance));
+        if (--this.moodTicks <= 0) {
+            this.runMood = this.pet.getRandom().nextInt(3) == 0 ? RunMood.ALONGSIDE : RunMood.DASH_AHEAD;
+            this.moodTicks = 160 + this.pet.getRandom().nextInt(200);
+            this.runSpot = null;
+        }
+
+        // look-back beat: slow up, turn round to find you, then go again
+        if (this.lookBackTicks > 0) {
+            this.lookBackTicks--;
+            this.pet.getLookControl().setLookAt(this.owner, 30.0F, (float) this.pet.getMaxHeadXRot());
+            if (this.lookBackTicks > 6) {
+                this.pet.getNavigation().stop();
+                return;
+            }
+        }
+
+        this.runSpotAge++;
+        boolean replan = this.runSpot == null || this.runSpotAge > 70;
+        if (!replan) {
+            double toSpotX = this.runSpot.x - this.pet.getX();
+            double toSpotZ = this.runSpot.z - this.pet.getZ();
+            boolean arrived = toSpotX * toSpotX + toSpotZ * toSpotZ < 2.25;
+            // spot now behind the owner (they turned): don't run back to it
+            Vec3 ownerToSpot = this.runSpot.subtract(this.owner.position());
+            boolean behind = ownerToSpot.x * this.travelDir.x + ownerToSpot.z * this.travelDir.z < -0.5;
+            if (arrived && !this.strolling && this.runMood == RunMood.DASH_AHEAD && this.lookBackTicks == 0) {
+                this.lookBackTicks = 14 + this.pet.getRandom().nextInt(10);
+            }
+            replan = arrived || behind;
+        }
+        if (replan) {
+            this.runSpot = this.pickRunSpot();
+            this.runSpotAge = 0;
+            this.timeToRecalcPath = 0;
+        }
+
+        if (this.lookBackTicks == 0) {
+            // eyes ahead while it runs, a glance back now and then
+            if (this.pet.getRandom().nextInt(walking ? 35 : 50) == 0) this.lookBackTicks = 8;
+            Vec3 ahead = this.pet.position().add(this.travelDir.scale(4.0)).add(0.0, this.pet.getEyeHeight(), 0.0);
+            this.pet.getLookControl().setLookAt(ahead.x, ahead.y, ahead.z);
+        }
+        if (--this.timeToRecalcPath > 0) return;
+        this.timeToRecalcPath = this.adjustedTickDelay(6);
+        double speed = this.speedModifier * AbstractPet.speedMultiplier.getAsDouble() * MAX_CATCH_UP_BOOST;
+        if (walking) {
+            // a stroll: just quick enough to get to its spot and keep pace, no dashing
+            double gx = this.runSpot.x - this.pet.getX();
+            double gz = this.runSpot.z - this.pet.getZ();
+            double gap = Math.sqrt(gx * gx + gz * gz);
+            speed = this.speedModifier * AbstractPet.speedMultiplier.getAsDouble()
+                    * PetMath.clamp(0.9 + gap * 0.12, 0.9, MAX_CATCH_UP_BOOST);
+        }
+        double y = this.runSpot.y + this.pet.followYOffset();
+        boolean pathed;
+        try {
+            pathed = this.pet.getNavigation().moveTo(this.runSpot.x, y, this.runSpot.z, speed);
+        } catch (Exception e) {
+            pathed = false;
+        }
+        if (!pathed || this.pet.getNavigation().isDone()) {
+            this.steerDirectly(this.runSpot.x, y, this.runSpot.z, speed);
+        }
+    }
+
+    /** Where to run to next, from the owner's position and smoothed heading and the pet's mood. */
+    private Vec3 pickRunSpot() {
+        Vec3 forward = this.travelDir;
+        Vec3 right = new Vec3(-forward.z, 0.0, forward.x);
+        // stay on whichever side the pet is already on, mostly
+        Vec3 toPet = this.pet.position().subtract(this.owner.position());
+        double lateral = toPet.x * right.x + toPet.z * right.z;
+        if (Math.abs(lateral) > 0.8) this.runSide = lateral > 0 ? 1 : -1;
+        else if (this.pet.getRandom().nextInt(4) == 0) this.runSide = -this.runSide;
+        double ahead;
+        double side;
+        if (this.strolling) {
+            // walking: a couple of blocks ahead and off to one side, in view of the camera
+            ahead = 1.8 + this.pet.getRandom().nextDouble() * 1.7;
+            side = (1.4 + this.pet.getRandom().nextDouble() * 0.8) * this.runSide;
+        } else if (this.runMood == RunMood.DASH_AHEAD) {
+            ahead = 5.0 + this.pet.getRandom().nextDouble() * 5.0;
+            side = (0.5 + this.pet.getRandom().nextDouble() * 2.0) * this.runSide;
+        } else {
+            ahead = 1.0 + this.pet.getRandom().nextDouble() * 1.5;
+            side = 1.6 * this.runSide;
+        }
+        Vec3 spot = this.owner.position().add(forward.scale(ahead)).add(right.scale(side));
+        if (!this.pet.canFitAt(spot.x, this.owner.getY() + Math.max(0.1, this.pet.followYOffset()), spot.z)) {
+            Vec3 other = this.owner.position().add(forward.scale(ahead)).add(right.scale(-side));
+            if (this.pet.canFitAt(other.x, this.owner.getY() + Math.max(0.1, this.pet.followYOffset()), other.z)) {
+                this.runSide = -this.runSide;
+                return new Vec3(other.x, this.owner.getY(), other.z);
+            }
+            // tight spot (tunnel, path): single file just ahead
+            spot = this.owner.position().add(forward.scale(2.5));
+        }
+        return new Vec3(spot.x, this.owner.getY(), spot.z);
+    }
+
+    /**
+     * While the owner sprints (after about a second), the pet gets a speed boost that grows
+     * with how far behind it is, eased so the pace never visibly steps. Only its speed
+     * changes: where it goes is still its own path to the owner.
+     */
+    private void updateSprintBoost() {
+        boolean sprinting = this.pet.ownerSprintTicks() > 20;
+        double target = 0.0;
+        if (sprinting) {
+            // sized by how far the pet is from where it wants to be (its run spot), so it
+            // can actually get out ahead of a sprinting player
+            Vec3 goal = this.runSpot != null ? this.runSpot : this.owner.position();
+            double dx = goal.x - this.pet.getX();
+            double dz = goal.z - this.pet.getZ();
+            double gap = Math.sqrt(dx * dx + dz * dz);
+            target = PetMath.clamp(0.45 + gap * 0.12, 0.45, MAX_SPRINT_BOOST);
+        }
+        this.smoothedBoost = Mth.lerp(0.15, this.smoothedBoost, target);
+        if (this.smoothedBoost < 0.02 && !sprinting) {
+            if (this.boosted) {
+                this.clearAlongsideBoost();
+                this.boosted = false;
+            }
+            return;
+        }
+        this.boosted = true;
+        //? if >=1.21.11 {
+        AttributeModifier modifier = new AttributeModifier(
+                ALONGSIDE_SPEED_ID, this.smoothedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        //?} else {
+        /*AttributeModifier modifier = new AttributeModifier(
+                ALONGSIDE_SPEED_ID, "run_alongside_boost", this.smoothedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        *///?}
+        this.applyAlongsideBoost(Attributes.MOVEMENT_SPEED, modifier);
+        this.applyAlongsideBoost(Attributes.FLYING_SPEED, modifier);
     }
 
     // direct move-control steering with water and step/gap handling
@@ -364,153 +371,6 @@ public class PetFollowOwnerGoal extends Goal {
             pos.move(0, -1, 0);
         }
         return 5;
-    }
-
-    /** Entrance: place the pet behind the camera and burst it into frame. */
-    private void leapEntrance() {
-        // Prefer the current side; if its anchor is blocked, swap sides.
-        Vec3 anchor = this.alongsideAnchor();
-        if (!this.pet.canFitAt(anchor.x, anchor.y + this.pet.followYOffset(), anchor.z)) {
-            this.alongsideSide = -this.alongsideSide;
-            anchor = this.alongsideAnchor();
-        }
-
-        Vec3 behind = this.behindCameraPoint();
-
-        boolean placed = false;
-        if (this.pet.followYOffset() > 0.0F) {
-            placed = this.pet.tryRepositionTo(behind.x, this.owner.getY() + this.pet.followYOffset(), behind.z);
-        } else {
-            for (int dy = 2; dy >= -3 && !placed; dy--) {
-                BlockPos pos = BlockPos.containing(behind.x, this.owner.getY() + dy, behind.z);
-                BlockPos below = pos.below();
-                if (!this.pet.level().getBlockState(below).isFaceSturdy(this.pet.level(), below, Direction.UP)) {
-                    continue;
-                }
-                if (!this.pet.level().getFluidState(pos).isEmpty()) {
-                    continue;
-                }
-                placed = this.pet.tryRepositionTo(behind.x, pos.getY(), behind.z);
-            }
-        }
-        if (!placed) {
-            // no room behind the player, appear near the formation point instead
-            if (!this.pet.tryRepositionTo(anchor.x, anchor.y + this.pet.followYOffset(), anchor.z)) {
-                this.pet.repositionToOwner();
-                return;
-            }
-        }
-        this.smoothedBoost = MAX_ALONGSIDE_BOOST - 1.0;
-        this.updateAlongsideBoost();
-        Vec3 lead = new Vec3(this.owner.getDeltaMovement().x, 0.0, this.owner.getDeltaMovement().z).scale(5.0);
-        this.pet.getNavigation().moveTo(
-                anchor.x + lead.x,
-                this.owner.getY() + this.pet.followYOffset(),
-                anchor.z + lead.z,
-                this.speedModifier * AbstractPet.speedMultiplier.getAsDouble());
-        this.timeToRecalcPath = this.adjustedTickDelay(5);
-    }
-
-    /** Ground-scan placement near a point, for walkers. */
-    private boolean placeOnGroundNear(Vec3 point) {
-        for (int dy = 2; dy >= -3; dy--) {
-            BlockPos pos = BlockPos.containing(point.x, this.owner.getY() + dy, point.z);
-            BlockPos below = pos.below();
-            if (!this.pet.level().getBlockState(below).isFaceSturdy(this.pet.level(), below, Direction.UP)) {
-                continue;
-            }
-            if (!this.pet.level().getFluidState(pos).isEmpty()) {
-                continue; // never underwater
-            }
-            if (this.pet.tryRepositionTo(point.x, pos.getY(), point.z)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Just behind the camera, slightly toward the formation side. */
-    private Vec3 behindCameraPoint() {
-        Vec3 forward = Vec3.directionFromRotation(0.0F, this.owner.getYHeadRot());
-        forward = new Vec3(forward.x, 0.0, forward.z).normalize();
-        Vec3 right = new Vec3(-forward.z, 0.0, forward.x);
-        return this.owner.position()
-                .subtract(forward.scale(2.2))
-                .add(right.scale(0.9 * this.alongsideSide));
-    }
-
-    /** Formation point: ahead of the camera, offset to the pet's current side. */
-    /** Owner head yaw from ~0.4s ago. */
-    private float delayedHeadYaw() {
-        if (this.yawIndex < 0) return this.owner.getYHeadRot();
-        return this.yawHistory[this.yawIndex]; // oldest slot (about to be overwritten)
-    }
-
-    /** Forward direction for the formation anchor - blends in the owner's own
-     *  smoothed movement direction so ordinary camera micro-movement while sprinting
-     *  in a straight line doesn't swing the whole anchor (and the pet with it) side
-     *  to side. The anchor used to be driven entirely by head yaw, which never
-     *  holds perfectly still even when walking dead straight; same class of jitter
-     *  already fixed for predictedOwnerTarget() by leaning on movement over look. */
-    private Vec3 anchorForward() {
-        Vec3 headForward = Vec3.directionFromRotation(0.0F, this.delayedHeadYaw());
-        headForward = new Vec3(headForward.x, 0.0, headForward.z).normalize();
-        if (this.smoothedOwnerVelocity != null && this.smoothedOwnerVelocity.lengthSqr() > 0.0025) {
-            Vec3 moveForward = this.smoothedOwnerVelocity.normalize();
-            return moveForward.scale(0.75).add(headForward.scale(0.25)).normalize();
-        }
-        return headForward;
-    }
-
-    private Vec3 alongsideAnchor() {
-        Vec3 forward = this.anchorForward();
-        Vec3 right = new Vec3(-forward.z, 0.0, forward.x);
-
-        Vec3 toPet = this.pet.position().subtract(this.owner.position());
-        double lateral = toPet.x * right.x + toPet.z * right.z;
-        if (this.alongsideSide == 0) {
-            this.alongsideSide = lateral >= 0.0 ? 1 : -1;
-        } else if (lateral * this.alongsideSide < -1.0) {
-            this.alongsideSide = -this.alongsideSide;
-        }
-
-        // push the point farther out when looking level, closer when looking down
-        float pitchDown = Math.max(0.0F, this.owner.getXRot());
-        double forwardDistance = PetMath.clamp(3.4 - pitchDown * 0.045, 2.0, 3.8);
-
-        double fitY = this.owner.getY() + Math.max(0.1, this.pet.followYOffset());
-        Vec3 base = this.owner.position().add(forward.scale(forwardDistance));
-        Vec3 sideAnchor = base.add(right.scale(1.5 * this.alongsideSide));
-        if (this.pet.canFitAt(sideAnchor.x, fitY, sideAnchor.z)) {
-            return sideAnchor;
-        }
-        // side blocked, try the other one
-        Vec3 otherAnchor = base.add(right.scale(-1.5 * this.alongsideSide));
-        if (this.pet.canFitAt(otherAnchor.x, fitY, otherAnchor.z)) {
-            this.alongsideSide = -this.alongsideSide;
-            return otherAnchor;
-        }
-        // both sides blocked (tunnel/hallway), run single file ahead
-        return this.owner.position().add(forward.scale(Math.max(2.0, forwardDistance * 0.7)));
-    }
-
-    /** Speed boost sized by how far the pet lags its formation point. */
-    private void updateAlongsideBoost() {
-        Vec3 anchor = this.alongsideAnchor();
-        double dx = anchor.x - this.pet.getX();
-        double dz = anchor.z - this.pet.getZ();
-        double lag = Math.sqrt(dx * dx + dz * dz);
-        double target = PetMath.clamp(0.35 + lag * 0.32, 0.35, MAX_ALONGSIDE_BOOST - 1.0);
-        this.smoothedBoost = Mth.lerp(0.2, this.smoothedBoost, target);
-        //? if >=1.21.11 {
-        AttributeModifier modifier = new AttributeModifier(
-                ALONGSIDE_SPEED_ID, this.smoothedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        //?} else {
-        /*AttributeModifier modifier = new AttributeModifier(
-                ALONGSIDE_SPEED_ID, "run_alongside_boost", this.smoothedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        *///?}
-        this.applyAlongsideBoost(Attributes.MOVEMENT_SPEED, modifier);
-        this.applyAlongsideBoost(Attributes.FLYING_SPEED, modifier);
     }
 
     private void applyAlongsideBoost(Holder<Attribute> attribute, AttributeModifier modifier) {

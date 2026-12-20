@@ -2,6 +2,7 @@ package io.github.aaronateataco.petsandpals.rendering;
 
 import io.github.aaronateataco.petsandpals.compat.ViaFabricPlusCompat;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -25,6 +26,21 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
         return 0.0F;
     }
 
+    // hide the pet while it would block the camera, like third-person games fade a
+    // character that the camera has swung into
+    @Override
+    //? if >=26.3 {
+    /*public boolean shouldRender(D entity, Frustum frustum, double camX, double camY, double camZ, float partialTick) {
+        if (CameraClearance.hideFor(entity, camX, camY, camZ)) return false;
+        return super.shouldRender(entity, frustum, camX, camY, camZ, partialTick);
+    }
+    *///?} else {
+    public boolean shouldRender(D entity, Frustum frustum, double camX, double camY, double camZ) {
+        if (CameraClearance.hideFor(entity, camX, camY, camZ)) return false;
+        return super.shouldRender(entity, frustum, camX, camY, camZ);
+    }
+    //?}
+
     @Override
     public void extractRenderState(D entity, U state, float f) {
         super.extractRenderState(entity, state, f);
@@ -33,7 +49,7 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
         if (state.passengerOffset == null) {
             state.passengerOffset = new Vec3(0, 0, 0);
         }
-        if (ViaFabricPlusCompat.shouldUpdateThingy() && entity.isPassenger()) {
+        if (entity.isPassenger() && ViaFabricPlusCompat.shouldUpdateThingy()) {
             state.passengerOffset = new Vec3(state.passengerOffset.x, state.passengerOffset.y + 0.35, state.passengerOffset.z);
         }
     }

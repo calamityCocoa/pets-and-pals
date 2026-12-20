@@ -8,6 +8,7 @@ import io.github.aaronateataco.petsandpals.petpack.PackPetDef;
 import io.github.aaronateataco.petsandpals.petpack.PetPacks;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -65,6 +66,12 @@ public class LegacyPackPetRenderer extends EntityRenderer<MimicPet> {
                     .endVertex();
         }
         poseStack.popPose();
+    }
+
+    @Override
+    public boolean shouldRender(MimicPet entity, Frustum frustum, double camX, double camY, double camZ) {
+        if (io.github.aaronateataco.petsandpals.rendering.CameraClearance.hideFor(entity, camX, camY, camZ)) return false;
+        return super.shouldRender(entity, frustum, camX, camY, camZ);
     }
 
     @Override

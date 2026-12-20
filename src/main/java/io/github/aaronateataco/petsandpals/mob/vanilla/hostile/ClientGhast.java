@@ -17,12 +17,18 @@ public class ClientGhast extends FlyingPet {
 
     @Override
     protected int stopDistance() {
-        return 6;
+        return 3;
     }
 
     @Override
     protected float heartHeight() {
-        return 6;
+        return 1.5F;
+    }
+
+    /** A real ghast is four blocks across; as a companion it is drawn about a block and a bit. */
+    @Override
+    public float renderScale() {
+        return 0.3F;
     }
 
     @Override
