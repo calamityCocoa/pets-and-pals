@@ -85,6 +85,14 @@ To switch between pets, simply run `/petspecies <pet>`.
 ## Interactions
 Simply shift and right click on a mob with an **empty hand** to pick it up, and shift and jump to drop it again!
 
+Right-click your pet with an empty hand to pet it: hearts, a happy sound, and now and then a trick.
+
+## Friendship and tricks
+Every pet has its own bond with you that grows as you pet it, say hi and spend time together: New friend, Pal, Buddy, Best friend, Soulmate. Each level unlocks a trick (Hop, Sit, Spin, Dance). Ask for one from the Menagerie's **Bond** tab, or with the **Pet Trick** key (unbound by default, set it in Controls).
+
+## Personality
+With **Lively moods** on (Menagerie > Settings, on by default) your pet behaves like a little companion: it potters around you when you stand still and naps when you stay put for a while or go to bed, looks back when you look at it, says hi back when you crouch three times, cheers when you level up or finish a fight with monsters, turns to you when you get hurt, shakes off water, sticks close in the rain, and trots over to sniff items you drop. It's all cosmetic and only on your screen.
+
 ## Redesign Roadmap
 See `RESEARCH.md` for the Phase 0 research behind the redesign. The phases, in order:
 1. Real movement & animation (PathNavigation-driven following — no more floating or teleporting pets)
