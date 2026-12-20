@@ -74,6 +74,20 @@ public final class MobBaker {
             entity = null;
         }
         if (entity == null) return new Result(null, "that mob can't be created here");
+        entity.setId(BAKE_ENTITY_ID); // never added to the world; renderers read the id for item models
+        entity.setPos(minecraft.player != null ? minecraft.player.position() : net.minecraft.world.phys.Vec3.ZERO);
+        try {
+            return record(minecraft, entity, mobId);
+        } catch (RuntimeException | LinkageError e) {
+            return new Result(null, "its renderer refused (" + e.getClass().getSimpleName() + ")");
+        }
+    }
+
+    /** An id no real entity gets, high above anything the server hands out. */
+    private static final int BAKE_ENTITY_ID = Integer.MAX_VALUE - 4242;
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Result record(Minecraft minecraft, Entity entity, String mobId) {
         EntityRenderer renderer = minecraft.getEntityRenderDispatcher().getRenderer(entity);
         if (!(renderer instanceof LivingEntityRenderer)) return new Result(null, "that mob isn't drawn with a model");
         LivingEntityRenderer living = (LivingEntityRenderer) renderer;
