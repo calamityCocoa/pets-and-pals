@@ -19,6 +19,7 @@ public final class PackMesh {
     private final float[] offsets;
     private final float[][] matrices;
     private float[] vertices;
+    private final float[] baked;
 
     public PackMesh(GeoModel model) {
         this(model, null, "land");
@@ -35,6 +36,7 @@ public final class PackMesh {
         this.offsets = new float[model.bones.size() * 3];
         this.matrices = new float[model.bones.size()][];
         this.vertices = new float[model.quadCount() * 4 * VERTEX_FLOATS];
+        this.baked = model.baked != null ? new float[model.bones.size() * 12] : null;
     }
 
     /** Number of quads {@link #pose} writes; each is 4 vertices. */
@@ -44,6 +46,7 @@ public final class PackMesh {
 
     /** Poses the model and returns the vertex buffer (reused between calls). */
     public float[] pose(float limbSwing, float limbAmount, float age, float headYawDelta) {
+        if (this.baked != null) return poseBaked(limbSwing, limbAmount, age);
         PackPose.apply(this.roles, limbSwing, limbAmount, age, headYawDelta, this.anim);
         java.util.Arrays.fill(this.offsets, 0.0F);
         if (this.walk != null || this.idle != null) {
@@ -77,6 +80,42 @@ public final class PackMesh {
                     this.vertices[out++] = m[8] * x + m[9] * y + m[10] * z + m[11];
                     this.vertices[out++] = q[v + 3] * invW;
                     this.vertices[out++] = q[v + 4] * invH;
+                    this.vertices[out++] = tnx;
+                    this.vertices[out++] = tny;
+                    this.vertices[out++] = tnz;
+                }
+            }
+        }
+        return this.vertices;
+    }
+
+    private float[] poseBaked(float limbSwing, float limbAmount, float age) {
+        this.model.baked.sample(limbSwing, limbAmount, age, this.baked);
+        List<GeoModel.Bone> bones = this.model.bones;
+        float[] f = this.baked;
+        int out = 0;
+        for (int i = 0; i < bones.size(); i++) {
+            float[] q = bones.get(i).quads;
+            int m = i * 12;
+            for (int k = 0; k < q.length; k += GeoModel.QUAD_FLOATS) {
+                float nx = q[k + 20], ny = q[k + 21], nz = q[k + 22];
+                float tnx = f[m] * nx + f[m + 1] * ny + f[m + 2] * nz;
+                float tny = f[m + 4] * nx + f[m + 5] * ny + f[m + 6] * nz;
+                float tnz = f[m + 8] * nx + f[m + 9] * ny + f[m + 10] * nz;
+                float length = (float) Math.sqrt(tnx * tnx + tny * tny + tnz * tnz);
+                if (length > 1.0E-6F) {
+                    tnx /= length;
+                    tny /= length;
+                    tnz /= length;
+                }
+                for (int c = 0; c < 4; c++) {
+                    int v = k + c * 5;
+                    float x = q[v], y = q[v + 1], z = q[v + 2];
+                    this.vertices[out++] = f[m] * x + f[m + 1] * y + f[m + 2] * z + f[m + 3];
+                    this.vertices[out++] = f[m + 4] * x + f[m + 5] * y + f[m + 6] * z + f[m + 7];
+                    this.vertices[out++] = f[m + 8] * x + f[m + 9] * y + f[m + 10] * z + f[m + 11];
+                    this.vertices[out++] = q[v + 3];
+                    this.vertices[out++] = q[v + 4];
                     this.vertices[out++] = tnx;
                     this.vertices[out++] = tny;
                     this.vertices[out++] = tnz;

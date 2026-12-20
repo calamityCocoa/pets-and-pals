@@ -1,0 +1,28 @@
+name: probe-api (temporary)
+on:
+  push:
+    branches: [claude/project-thread-dszz3g]
+    paths: [.github/workflows/probe-api.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 25}
+      - run: |
+          for v in 26.2 26.4.1; do
+            echo "===== $v"
+            url=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r ".versions[] | select(.id==\"$v\") | .url")
+            jar=$(curl -s "$url" | jq -r '.downloads.client.url')
+            curl -s -o client-$v.jar "$jar"
+            rm -rf c && mkdir c && cd c && unzip -q ../client-$v.jar 'net/minecraft/client/model/*' 'com/mojang/blaze3d/vertex/VertexConsumer.class' 'net/minecraft/client/renderer/entity/LivingEntityRenderer.class' 'net/minecraft/client/renderer/entity/EntityRenderer.class' 'net/minecraft/client/renderer/entity/EntityRenderDispatcher.class'
+            for c in net.minecraft.client.model.geom.ModelPart 'net.minecraft.client.model.geom.ModelPart$Cube' 'net.minecraft.client.model.geom.ModelPart$Polygon' 'net.minecraft.client.model.geom.ModelPart$Vertex' 'net.minecraft.client.model.geom.ModelPart$Visitor' net.minecraft.client.model.Model net.minecraft.client.model.EntityModel com.mojang.blaze3d.vertex.VertexConsumer net.minecraft.client.renderer.entity.LivingEntityRenderer net.minecraft.client.renderer.entity.EntityRenderer; do javap -p -cp . "$c" | grep -vE "lambda\$|private static final"; done
+            javap -p -cp . net.minecraft.client.renderer.entity.EntityRenderDispatcher | grep -i getRenderer
+            cd ..
+          done
+          echo "===== 1.21.11 mappings"
+          url=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[] | select(.id=="1.21.11") | .url')
+          map=$(curl -s "$url" | jq -r '.downloads.client_mappings.url')
+          curl -s -o map.txt "$map"
+          awk '/^net.minecraft.client.model.geom.ModelPart(\$Cube|\$Polygon|\$Vertex|\$Visitor)? ->/{p=1;print;next} /^[^ ]/{p=0} p' map.txt | grep -v lambda
+          awk '/^(net.minecraft.client.model.Model|net.minecraft.client.renderer.entity.LivingEntityRenderer|com.mojang.blaze3d.vertex.VertexConsumer) ->/{p=1;print;next} /^[^ ]/{p=0} p' map.txt | grep -v lambda
