@@ -261,7 +261,20 @@ public class PetsClientGameTest implements FabricClientGameTest {
             System.out.println("[pets-and-pals-compat] mobs found: " + ids);
         }
         if (packPets != null && !packPets.isEmpty()) {
-            context.runOnClient(client -> io.github.aaronateataco.petsandpals.petpack.PetPacks.loadAll());
+            String packsDir = System.getenv("PETS_COMPAT_PACKS_DIR");
+            context.runOnClient(client -> {
+                if (packsDir != null) {
+                    try (java.nio.file.DirectoryStream<java.nio.file.Path> files = java.nio.file.Files.newDirectoryStream(java.nio.file.Paths.get(packsDir))) {
+                        for (java.nio.file.Path file : files) {
+                            java.nio.file.Files.copy(file, io.github.aaronateataco.petsandpals.petpack.PetPacks.folder().resolve(file.getFileName()),
+                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    } catch (java.io.IOException e) {
+                        System.out.println("[pets-and-pals-compat] can't copy packs: " + e);
+                    }
+                }
+                io.github.aaronateataco.petsandpals.petpack.PetPacks.loadAll();
+            });
             ids.addAll(java.util.Arrays.asList(packPets.split(",")));
         }
         int shots = 0;

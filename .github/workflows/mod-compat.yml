@@ -25,8 +25,7 @@ jobs:
         run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
       - name: download the mods and their required dependencies
         run: |
-          run=versions/${{ matrix.mc }}/build/run/clientGameTest
-          mkdir -p $run/mods $run/pets
+          mkdir -p compat-mods compat-pets
           ua="pets-and-pals-ci (github.com/calamityCocoa/pets-and-pals)"
           fetch() { # slug, target dir, depth
             local q="loaders=%5B%22fabric%22%5D&game_versions=%5B%22${{ matrix.mc }}%22%5D"
@@ -40,16 +39,18 @@ jobs:
               fetch "$dep" "$2" $(( $3 + 1 ))
             done
           }
-          for m in ${{ matrix.mods }}; do fetch "$m" $run/mods 1; done
+          for m in ${{ matrix.mods }}; do fetch "$m" compat-mods 1; done
           for p in cobblemon ghost; do
             url=$(curl -s -A "$ua" "https://api.modrinth.com/v2/project/$p/version" | jq -r '.[0].files[0].url')
-            curl -sL -A "$ua" -o "$run/pets/$p.jar" "$url"
+            curl -sL -A "$ua" -o "compat-pets/$p.jar" "$url"
           done
-          ls -la $run/mods $run/pets
+          ls -la compat-mods compat-pets
       - run: chmod +x ./gradlew && for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
       - name: run the game with the mods
         env:
           PETS_COMPAT_NAMESPACES: ${{ matrix.namespaces }}
+          PETS_COMPAT_MODS: ${{ github.workspace }}/compat-mods
+          PETS_COMPAT_PACKS_DIR: ${{ github.workspace }}/compat-pets
           PETS_COMPAT_PETS: petpack:cobblemon/charmander,petpack:cobblemon/pikachu,petpack:cobblemon/squirtle,petpack:ghost/ghost,petpack:ghost/kodama_0
         run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :${{ matrix.mc }}:runClientGameTest --stacktrace 2>&1 | tee run.log; grep -h "pets-and-pals-compat\|Pet packs\]" run.log versions/${{ matrix.mc }}/build/run/clientGameTest/logs/latest.log 2>/dev/null | sort -u | head -80
       - name: print compat screenshots

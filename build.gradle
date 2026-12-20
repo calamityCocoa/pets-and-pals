@@ -342,6 +342,8 @@ if (project.hasProperty("smokeTest")) {
 
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
     vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
+    // mod-compat workflow: other mods' jars to load next to Pets&Pals (the run folder is wiped)
+    if (System.getenv('PETS_COMPAT_MODS')) vmArg "-Dfabric.addMods=${System.getenv('PETS_COMPAT_MODS')}"
 }
 
 // unit tests cover the client-side API too (the addon registry lives there)
