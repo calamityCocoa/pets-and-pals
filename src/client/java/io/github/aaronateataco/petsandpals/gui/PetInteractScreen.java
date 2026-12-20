@@ -46,6 +46,11 @@ public class PetInteractScreen extends Screen {
 
     @Override
     protected void init() {
+        if (this.pet == null) {
+            this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
+                    .bounds((this.width - WIDTH) / 2, this.height / 2, WIDTH, 20).build());
+            return;
+        }
         int left = (this.width - WIDTH) / 2;
         int half = (WIDTH - 4) / 2;
         int y = this.height / 2 - 52;
@@ -56,7 +61,7 @@ public class PetInteractScreen extends Screen {
         }).bounds(left, y, WIDTH, 20).tooltip(Tooltip.create(Component.literal("Give your pet some love"))).build());
         y += 26;
 
-        int level = Friendship.levelFor(Friendship.points(CONFIG.activePet));
+        int level = CONFIG == null ? 0 : Friendship.levelFor(Friendship.points(CONFIG.activePet));
         PetLife.Trick[] tricks = PetLife.Trick.values();
         for (int i = 0; i < tricks.length; i++) {
             PetLife.Trick trick = tricks[i];
@@ -102,7 +107,7 @@ public class PetInteractScreen extends Screen {
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(poseStack);
     *///?}
         int top = this.height / 2 - 52;
-        String bond = Friendship.levelName(Friendship.levelFor(Friendship.points(CONFIG.activePet)));
+        String bond = Friendship.levelName(CONFIG == null ? 0 : Friendship.levelFor(Friendship.points(CONFIG.activePet)));
         graphics.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, top - 26, 0xFFFFFFFF);
         Component sub = Component.literal(bond);
         graphics.text(this.font, sub, this.width / 2 - this.font.width(sub) / 2, top - 14, 0xFFFFAAFF);

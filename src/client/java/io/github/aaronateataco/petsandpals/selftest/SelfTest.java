@@ -573,11 +573,15 @@ public final class SelfTest {
         for (GuiEventListener child : screen.children()) {
             if (!(child instanceof AbstractWidget)) continue;
             AbstractWidget w = (AbstractWidget) child;
-            if (!ClientCompat.isVisible(w) || !label.equals(w.getMessage().getString())) continue;
+            if (!ClientCompat.isVisible(w) || w.getMessage() == null || !label.equals(w.getMessage().getString())) continue;
             int[] box = bounds(w);
             if (box == null) return;
             double x = box[0] + box[2] / 2.0;
             double y = box[1] + box[3] / 2.0;
+            //? if >=26.4 {
+            /*// a real click marks the last input as the mouse first; widgets ignore it otherwise
+            client.setLastInputType(net.minecraft.client.InputType.MOUSE);
+            *///?}
             //? if >=1.21.9 {
             net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(
                     x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
