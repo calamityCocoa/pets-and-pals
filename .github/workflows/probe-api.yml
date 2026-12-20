@@ -15,8 +15,7 @@ jobs:
           jar=$(curl -s "$url" | jq -r '.downloads.client.url')
           curl -s -o client.jar "$jar"
           mkdir c && cd c && unzip -q ../client.jar 'net/minecraft/client/*'
-          for cls in net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.AbstractButton net.minecraft.client.gui.components.Button 'net.minecraft.client.gui.components.Button$Plain' net.minecraft.client.gui.components.events.ContainerEventHandler net.minecraft.client.gui.screens.Screen; do
-            echo "===== $cls"
-            javap -p -c -cp . "$cls" | awk '/mouseClicked|mouseReleased|onClick|onRelease|isValidClickButton|onPress/{p=1} p&&/^$/{p=0} p' | grep -v "^ *[0-9]*: *\(aload\|iload\|dload\|astore\|istore\|dup\|pop\|return\|ireturn\|areturn\)" | head -80
-          done
-          javap -p -cp . net.minecraft.client.input.MouseButtonInfo net.minecraft.client.input.MouseButtonEvent
+          javap -p -cp . net.minecraft.client.gui.screens.Screen | head -5
+          javap -p -cp . net.minecraft.client.gui.components.events.AbstractContainerEventHandler
+          javap -p -c -cp . net.minecraft.client.gui.components.events.ContainerEventHandler | awk '/boolean mouseClicked/{p=1} p&&/^$/{p=0} p'
+          javap -p -c -cp . net.minecraft.client.gui.components.events.ContainerEventHandler | awk '/getChildAt/{p=1} p&&/^$/{p=0} p' | head -40
