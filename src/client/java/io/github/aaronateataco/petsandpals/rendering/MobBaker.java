@@ -170,10 +170,16 @@ public final class MobBaker {
             Path folder = PetPacks.folder();
             Files.createDirectories(folder);
             Path file = folder.resolve("baked-" + slug + ".pet");
-            try (OutputStream out = Files.newOutputStream(file); ZipOutputStream zip = new ZipOutputStream(out)) {
-                put(zip, "pet.json", manifest.toString().getBytes(StandardCharsets.UTF_8));
-                put(zip, "model.baked.json", root.toString().getBytes(StandardCharsets.UTF_8));
-                put(zip, "texture.png", png);
+            Path partial = folder.resolve("baked-" + slug + ".pet.part");
+            try {
+                try (OutputStream out = Files.newOutputStream(partial); ZipOutputStream zip = new ZipOutputStream(out)) {
+                    put(zip, "pet.json", manifest.toString().getBytes(StandardCharsets.UTF_8));
+                    put(zip, "model.baked.json", root.toString().getBytes(StandardCharsets.UTF_8));
+                    put(zip, "texture.png", png);
+                }
+                Files.move(partial, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(partial); // only left over when writing failed
             }
             return new Result(file, null);
         } catch (IOException e) {

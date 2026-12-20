@@ -45,7 +45,7 @@ public final class BakedModel {
         }
     }
 
-    /** Always present. */
+    /** Never null: a file with only a walk loop uses its walk frames here. */
     public final Clip idle;
     /** May be null. */
     public final Clip walk;
