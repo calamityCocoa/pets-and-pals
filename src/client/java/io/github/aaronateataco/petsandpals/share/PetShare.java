@@ -91,6 +91,8 @@ public final class PetShare {
     private static final Map<UUID, AbstractPet> SPAWNED = new HashMap<>();
     private static final Map<UUID, Remote> SPAWNED_AS = new HashMap<>();
     private static final Set<String> DOWNLOADED = ConcurrentHashMap.newKeySet();
+    /** Hash to the earliest time a failed download may be tried again. */
+    private static final Map<String, Long> RETRY_AFTER = new ConcurrentHashMap<>();
     private static final Set<String> UPLOADED = new HashSet<>();
     private static volatile WebSocket socket;
     private static volatile boolean connecting;
@@ -323,6 +325,7 @@ public final class PetShare {
             PetPacks.loadShared(file);
             return PetPacks.get(id);
         }
+        if (System.currentTimeMillis() < RETRY_AFTER.getOrDefault(hash, 0L)) return null;
         if (DOWNLOADED.size() < MAX_DOWNLOADS && DOWNLOADED.add(hash)) download(hash, file);
         return null;
     }
@@ -330,17 +333,24 @@ public final class PetShare {
     private static void download(String hash, Path file) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(relay() + "/blob/" + hash))
                 .timeout(Duration.ofSeconds(30)).GET().build();
-        HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream()).thenAccept(response -> {
-            if (response.statusCode() != 200) return;
+        HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream()).whenComplete((response, error) -> {
+            if (error != null || response.statusCode() != 200) {
+                // network trouble or the relay's daily free limit: try again in two minutes
+                RETRY_AFTER.put(hash, System.currentTimeMillis() + 120_000L);
+                DOWNLOADED.remove(hash);
+                return;
+            }
             try (InputStream in = response.body()) {
                 byte[] bytes = in.readNBytes(MAX_PACK_BYTES + 1);
                 // only keep exactly the file the friend shared: right size, right hash
-                if (bytes.length > MAX_PACK_BYTES || !hash.equals(sha256(bytes))) return;
+                if (bytes.length > MAX_PACK_BYTES || !hash.equals(sha256(bytes))) return; // wrong file: never retried
                 Files.createDirectories(file.getParent());
                 Path partial = file.resolveSibling(file.getFileName() + ".part");
                 Files.write(partial, bytes);
                 Files.move(partial, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
+                RETRY_AFTER.put(hash, System.currentTimeMillis() + 120_000L);
+                DOWNLOADED.remove(hash);
                 PetsInitializer.LOGGER.info("[Pet sharing] Couldn't save a shared pet ({})", e.getClass().getSimpleName());
             }
         });
