@@ -147,6 +147,8 @@ public final class PetPackParser {
         if (scaleJson != null && scaleJson.isJsonPrimitive() && scaleJson.getAsJsonPrimitive().isNumber()) {
             float value = scaleJson.getAsFloat();
             if (value >= 0.1F && value <= 4.0F) scale = value;
+        } else if (scaleJson != null && scaleJson.isJsonPrimitive() && "fit".equals(scaleJson.getAsString())) {
+            scale = 0.0F; // shrink to companion size, like pets found in mod jars
         }
         String habitat = GeoParser.stringOr(json, "habitat", "land").toLowerCase(Locale.ROOT);
         if (!habitat.equals("sky") && !habitat.equals("sea")) habitat = "land";

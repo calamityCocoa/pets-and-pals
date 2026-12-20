@@ -214,7 +214,7 @@ afterEvaluate {
                 exclude renderingDir + 'vanilla/**', renderingDir + 'custom/**',
                         renderingDir + 'PetRenderer.java', renderingDir + 'PetOrbRenderer.java',
                         renderingDir + 'PetRaftRenderer.java', renderingDir + 'PetRenderers.java',
-                        renderingDir + 'PackPetRenderer.java'
+                        renderingDir + 'PackPetRenderer.java', renderingDir + 'MobBaker.java'
             } else {
                 exclude renderingDir + 'legacy/**'
             }

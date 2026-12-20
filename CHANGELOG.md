@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.54.0
+- Bake any mob into a pet: `/petpacks bake <mob>` records how a mob looks, walks and idles (vanilla or from any installed mod) into a small `.pet` file in your `pets` folder. The file is only numbers and a PNG, so it loads on every Minecraft version Pets&Pals supports, without the mob's mod. Baking needs Minecraft 1.21.11 or newer; the baked pets work everywhere
+- `pet.json` accepts `"scale": "fit"` to shrink a big model to companion size
+
 ## 0.53.0
 - Pet packs: put `.pet`, `.jar` or `.zip` files with Bedrock/GeckoLib models in `.minecraft/pets/` and their pets show up in the Menagerie and `/petspecies`. A mob mod's jar works too, whatever Minecraft version it was made for, and renaming it to `.pet` is optional
 - Pets&Pals only reads models, textures and a `pet.json` from a pack. It never runs code from one, and every file is size-checked first (see PET PACKS.md)

@@ -175,6 +175,8 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.takeScreenshot("readme-pet-" + species);
         }
         packPetShot(context);
+        bakedPetShot(context, "minecraft:pig");
+        bakedPetShot(context, "minecraft:fox");
         compatShots(context);
         context.runOnClient(client -> {
             Central.CONFIG.activePet = "fox";
@@ -237,6 +239,31 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.waitTicks(160);
         posePetForReadme(context);
         context.takeScreenshot("readme-pet-pack-critter");
+    }
+
+    /** Bakes a vanilla mob with /petpacks bake into a data-only .pet, then summons the baked copy. */
+    private static void bakedPetShot(ClientGameTestContext context, String mobId) {
+        String message = context.computeOnClient(client -> io.github.aaronateataco.petsandpals.petpack.PetPacks.bakeAndLoad(mobId));
+        System.out.println("[pets-and-pals-gametest] bake " + mobId + ": " + message);
+        String slug = mobId.replace(':', '_');
+        String id = "petpack:baked-" + slug + "/" + slug;
+        boolean loaded = context.computeOnClient(client -> {
+            io.github.aaronateataco.petsandpals.petpack.PackPetDef pet = io.github.aaronateataco.petsandpals.petpack.PetPacks.get(id);
+            if (pet == null) return false;
+            if (pet.load() == null) System.out.println("[pets-and-pals-gametest] baked pet fails: " + pet.failure());
+            return pet.load() != null;
+        });
+        check(loaded, "the baked " + mobId + " didn't load as " + id);
+        if (!loaded) return;
+        context.runOnClient(client -> {
+            Central.despawnPet();
+            Central.CONFIG.activePet = id;
+            Central.summonPet();
+        });
+        context.waitFor(client -> pet() != null, 100);
+        context.waitTicks(120);
+        posePetForReadme(context);
+        context.takeScreenshot("readme-pet-baked-" + mobId.substring(mobId.indexOf(':') + 1));
     }
 
     /**

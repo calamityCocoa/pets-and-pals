@@ -191,8 +191,46 @@ public final class PetPacks {
                         }
                         return 1;
                     }));
+            //? if >=1.21.2 {
+            command.then(ClientCommands.literal("bake").then(ClientCommands.argument("mob", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                    .suggests((context, builder) -> io.github.aaronateataco.petsandpals.ClientCompat.suggest(
+                            io.github.aaronateataco.petsandpals.api.EntityPets.candidateIds(), builder))
+                    .executes(context -> {
+                        bake(context.getSource(), io.github.aaronateataco.petsandpals.PetIds.normalizeEntityId(
+                                com.mojang.brigadier.arguments.StringArgumentType.getString(context, "mob")));
+                        return 1;
+                    })));
+            //?}
             PalsCommands.register(dispatcher, "packs", command);
         });
+    }
+
+    //? if >=1.21.2 {
+    /** {@code /petpacks bake <mob>}: saves the mob as a data-only pet pack and loads it. */
+    private static void bake(FabricClientCommandSource source, String mobId) {
+        source.sendFeedback(Component.literal("\u00a7b[Pets&Pals] \u00a7f" + bakeAndLoad(mobId)));
+    }
+
+    /** Bakes {@code mobId} into {@code pets/}, reloads the packs and returns a message for the player. */
+    public static String bakeAndLoad(String mobId) {
+        net.minecraft.world.entity.EntityType<?> type = io.github.aaronateataco.petsandpals.api.EntityPets.lookup(mobId);
+        if (type == null) return "\u00a7cThat isn't a mob that can be baked (\"" + PetPackParser.cleanName(mobId, "?") + "\").";
+        io.github.aaronateataco.petsandpals.rendering.MobBaker.Result result = io.github.aaronateataco.petsandpals.rendering.MobBaker.bake(type, mobId);
+        if (result.error != null) return "\u00a7cCouldn't bake it: " + result.error + ".";
+        loadAll();
+        Central.updateSuggestions(Minecraft.getInstance());
+        String id = bakedId(result.file);
+        return "\u00a7aBaked into " + result.file.getFileName() + (id != null ? ". It's in the Menagerie as \u00a7e" + id
+                + "\u00a7a, and the file works on every version, no mod needed." : ".");
+    }
+    //?}
+
+    /** The species id of the first pet loaded from {@code file}, or null. */
+    public static String bakedId(Path file) {
+        for (PackPetDef pet : PETS.values()) {
+            if (pet.file.equals(file)) return pet.id;
+        }
+        return null;
     }
 
     private static void list(FabricClientCommandSource source) {

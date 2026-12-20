@@ -35,6 +35,7 @@ public final class GeoParser {
     /** @param fallbackWidth texture size to use if the model doesn't state one (or -1) */
     public static GeoModel parse(byte[] json, int fallbackWidth, int fallbackHeight) throws InvalidModelException {
         JsonObject root = parseJson(json);
+        if (BakedModel.isBaked(root)) return BakedModel.parse(root);
         JsonObject geometry = null;
         int texW = fallbackWidth, texH = fallbackHeight;
         if (root.has("minecraft:geometry") && root.get("minecraft:geometry").isJsonArray()) {

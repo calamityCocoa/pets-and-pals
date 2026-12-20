@@ -17,6 +17,12 @@ Mods whose models are written in Java code (most vanilla-style mods) have no mod
 Install those mods normally in `mods/` and use `/petentity <mob>` or the Menagerie's "Any mob..."
 slot instead.
 
+## Baking a mob
+
+On Minecraft 1.21.11 and newer, `/petpacks bake <mob>` (for example `/petpacks bake friendsandfoes:moobloom`) records how that mob looks, idles and walks, using its own mod on your own game, and saves it as `pets/baked-<mob>.pet`. The new pet appears in the Menagerie at once.
+
+A baked file holds only a texture and numbers (the model's boxes and 16 poses each for idle and walking), so you can copy it to an older Minecraft version, or a game without that mod, and the pet still works. Mobs drawn with custom code instead of a normal model (and extra layers such as glowing eyes or armour) are left out.
+
 ## Making your own
 
 Model your pet in [Blockbench](https://www.blockbench.net/) as a *Bedrock Entity* or *GeckoLib*
@@ -70,6 +76,8 @@ Packs can come from anywhere, so Pets&Pals treats them as untrusted data:
 - **Animations are arithmetic only.** Molang is read by a small parser that only knows numbers,
   `+ - * /`, comparisons and a few `math.*` functions. Expressions are capped at 512 characters and
   32 levels of nesting, and anything else (variables, queries) reads as 0.
+- **Baked files are numbers only.** A baked model may have 256 parts, 12288 faces and 32 frames
+  per animation, and every number is checked the same way.
 - **Names are cleaned.** Formatting codes and control characters are removed, and names are
   limited to 48 characters.
 
