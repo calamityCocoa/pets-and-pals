@@ -29,10 +29,17 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
     // hide the pet while it would block the camera, like third-person games fade a
     // character that the camera has swung into
     @Override
+    //? if >=26.3 {
+    /*public boolean shouldRender(D entity, Frustum frustum, double camX, double camY, double camZ, float partialTick) {
+        if (CameraClearance.hideFor(entity, camX, camY, camZ)) return false;
+        return super.shouldRender(entity, frustum, camX, camY, camZ, partialTick);
+    }
+    *///?} else {
     public boolean shouldRender(D entity, Frustum frustum, double camX, double camY, double camZ) {
         if (CameraClearance.hideFor(entity, camX, camY, camZ)) return false;
         return super.shouldRender(entity, frustum, camX, camY, camZ);
     }
+    //?}
 
     @Override
     public void extractRenderState(D entity, U state, float f) {

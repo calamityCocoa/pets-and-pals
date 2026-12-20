@@ -45,10 +45,17 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
     }
 
     @Override
+    //? if >=26.3 {
+    /*public boolean shouldRender(@NotNull MimicPet pet, @NotNull Frustum frustum, double camX, double camY, double camZ, float partialTick) {
+        if (CameraClearance.hideFor(pet, camX, camY, camZ)) return false;
+        return super.shouldRender(pet, frustum, camX, camY, camZ, partialTick);
+    }
+    *///?} else {
     public boolean shouldRender(@NotNull MimicPet pet, @NotNull Frustum frustum, double camX, double camY, double camZ) {
         if (CameraClearance.hideFor(pet, camX, camY, camZ)) return false;
         return super.shouldRender(pet, frustum, camX, camY, camZ);
     }
+    //?}
 
     @Override
     public void extractRenderState(@NotNull MimicPet pet, @NotNull State state, float partialTick) {
