@@ -73,6 +73,9 @@ The four built-in pets:
 - Custom names
 - Skins for mobs that have multiple variants such as frogs, villagers, or cows
 
+## Pet packs
+Put a `.pet`, `.jar` or `.zip` file with pet models in `.minecraft/pets/` and its pets join the Menagerie. That includes a GeckoLib/Bedrock mob mod's jar, whatever Minecraft version the mod was made for. Pets&Pals only reads models and textures from these files and never runs code from them. Run `/petpacks` to see what loaded. See [PET PACKS.md](PET%20PACKS.md) to make your own in Blockbench.
+
 ## Customization
 Make your pets your own with **skins** and **names**! You can access these in two ways: by using our configuration menu or using `/petskin` and `/petname`. Both of these will switch up your pet's appearance in real time and make it yours!
 
@@ -116,7 +119,7 @@ This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Conf
 
 ## Privacy & Compliance
 Pets&Pals is a purely client-side, cosmetic mod:
-- **No data collection.** The mod has no telemetry, no analytics, no network calls of its own, and stores nothing but your local settings file. There is no personal data to process, so there is nothing to consent to under GDPR or similar privacy laws.
+- **No data collection.** The mod has no telemetry, no analytics, no network calls of its own, and stores nothing but your local settings file. Pet packs are read from your own `pets` folder, as data only. There is no personal data to process, so there is nothing to consent to under GDPR or similar privacy laws.
 - **Minecraft EULA & Usage Guidelines.** The mod is free, gives no gameplay advantage (pets are visual companions with no combat, mining, or movement benefits to the player), sells nothing, and ships no Mojang assets - it only references the game's own resources at runtime, as mods are permitted to do.
 - **Server rules.** Because pets exist only on your client and are invisible to servers and other players, they don't affect server gameplay. As with any client mod, individual servers set their own allowed-modifications policies - if a server has a strict mods list, check it before playing.
 

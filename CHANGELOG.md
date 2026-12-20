@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.52.0
+- Pet packs: put `.pet`, `.jar` or `.zip` files with Bedrock/GeckoLib models in `.minecraft/pets/` and their pets show up in the Menagerie and `/petspecies`. A mob mod's jar works too, whatever Minecraft version it was made for, and renaming it to `.pet` is optional
+- Pets&Pals only reads models, textures and a `pet.json` from a pack. It never runs code from one, and every file is size-checked first (see PET PACKS.md)
+- Make your own pets in Blockbench with a `pet.json`. Legs, heads, tails and wings animate automatically
+- `/petpacks` lists loaded packs and problems, and `/petpacks reload` loads new ones without restarting
+
 ## 0.51.0
 - Pets&Pals now also runs on NeoForge for Minecraft 26.1.2, 26.2, 26.3 and 26.4.1 (jars ending in `-neoforge.jar`). It needs Cloth Config and YACL; the Config button in NeoForge's mod list opens the Menagerie
 - The Menagerie no longer crashes when opened before a world has loaded on NeoForge (it skips the item icons there)

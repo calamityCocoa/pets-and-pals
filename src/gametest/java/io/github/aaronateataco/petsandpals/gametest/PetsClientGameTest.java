@@ -160,6 +160,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
             posePetForReadme(context);
             context.takeScreenshot("readme-pet-" + species);
         }
+        packPetShot(context);
         context.runOnClient(client -> {
             Central.CONFIG.activePet = "fox";
             Central.summonPet();
@@ -183,6 +184,85 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> null);
         if (hudFlag) context.runOnClient(client -> hideHud(client, false));
         else context.getInput().pressKey(290 /* F1 */);
+    }
+
+    /**
+     * Writes a small test pack into the pets folder, loads it and photographs its pet. Faces
+     * are colour-coded (front red with white eyes, back blue, top green, right yellow, left
+     * magenta) so the shot shows whether every face is the right way round.
+     */
+    private static void packPetShot(ClientGameTestContext context) {
+        boolean loaded = context.computeOnClient(client -> {
+            try {
+                java.nio.file.Path folder = io.github.aaronateataco.petsandpals.petpack.PetPacks.folder();
+                java.nio.file.Files.createDirectories(folder);
+                try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(
+                        java.nio.file.Files.newOutputStream(folder.resolve("ci-critter.pet")))) {
+                    out.putNextEntry(new java.util.zip.ZipEntry("pet.json"));
+                    out.write(("{\"name\":\"CI Critters\",\"pets\":[{\"id\":\"critter\",\"name\":\"Critter\","
+                            + "\"model\":\"critter.geo.json\",\"texture\":\"critter.png\"}]}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.putNextEntry(new java.util.zip.ZipEntry("critter.geo.json"));
+                    out.write(CRITTER_MODEL.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.putNextEntry(new java.util.zip.ZipEntry("critter.png"));
+                    out.write(critterTexture());
+                }
+                io.github.aaronateataco.petsandpals.petpack.PetPacks.loadAll();
+                return io.github.aaronateataco.petsandpals.petpack.PetPacks.get("petpack:ci-critter/critter") != null;
+            } catch (java.io.IOException e) {
+                System.out.println("[pets-and-pals-gametest] pack setup failed: " + e);
+                return false;
+            }
+        });
+        check(loaded, "the test pet pack didn't load");
+        context.runOnClient(client -> {
+            Central.CONFIG.activePet = "petpack:ci-critter/critter";
+            Central.summonPet();
+        });
+        context.waitFor(client -> pet() != null, 100);
+        context.waitTicks(160);
+        posePetForReadme(context);
+        context.takeScreenshot("readme-pet-pack-critter");
+    }
+
+    private static final String CRITTER_MODEL = "{\"format_version\":\"1.12.0\",\"minecraft:geometry\":[{\"description\":"
+            + "{\"identifier\":\"geometry.critter\",\"texture_width\":64,\"texture_height\":64},\"bones\":["
+            + "{\"name\":\"body\",\"pivot\":[0,4,0],\"cubes\":[{\"origin\":[-4,4,-6],\"size\":[8,6,12],\"uv\":[0,0]}]},"
+            + "{\"name\":\"head\",\"parent\":\"body\",\"pivot\":[0,8,-6],\"cubes\":[{\"origin\":[-3,6,-12],\"size\":[6,6,6],\"uv\":[0,18]}]},"
+            + "{\"name\":\"tail\",\"parent\":\"body\",\"pivot\":[0,9,6],\"rotation\":[-30,0,0],\"cubes\":[{\"origin\":[-1,8,6],\"size\":[2,2,6],\"uv\":[24,18]}]},"
+            + "{\"name\":\"left_front_leg\",\"parent\":\"body\",\"pivot\":[3,4,-4],\"cubes\":[{\"origin\":[2,0,-5],\"size\":[2,4,2],\"uv\":[40,0]}]},"
+            + "{\"name\":\"right_front_leg\",\"parent\":\"body\",\"pivot\":[-3,4,-4],\"cubes\":[{\"origin\":[-4,0,-5],\"size\":[2,4,2],\"uv\":[40,0]}]},"
+            + "{\"name\":\"left_back_leg\",\"parent\":\"body\",\"pivot\":[3,4,4],\"cubes\":[{\"origin\":[2,0,3],\"size\":[2,4,2],\"uv\":[40,0]}]},"
+            + "{\"name\":\"right_back_leg\",\"parent\":\"body\",\"pivot\":[-3,4,4],\"cubes\":[{\"origin\":[-4,0,3],\"size\":[2,4,2],\"uv\":[40,0]}]}"
+            + "]}]}";
+
+    private static byte[] critterTexture() throws java.io.IOException {
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        paintBox(image, 0, 0, 8, 6, 12);
+        paintBox(image, 0, 18, 6, 6, 6);
+        paintBox(image, 24, 18, 2, 2, 6);
+        paintBox(image, 40, 0, 2, 4, 2);
+        // eyes on the head's front face (u 6..12, v 24..30)
+        image.setRGB(7, 26, 0xFFFFFFFF);
+        image.setRGB(10, 26, 0xFFFFFFFF);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", bytes);
+        return bytes.toByteArray();
+    }
+
+    /** Colours a box-UV layout: top green, bottom grey, right yellow, front red, left magenta, back blue. */
+    private static void paintBox(java.awt.image.BufferedImage image, int u, int v, int w, int h, int d) {
+        fill(image, u + d, v, w, d, 0xFF33CC33);
+        fill(image, u + d + w, v, w, d, 0xFF666666);
+        fill(image, u, v + d, d, h, 0xFFFFDD00);
+        fill(image, u + d, v + d, w, h, 0xFFDD2222);
+        fill(image, u + d + w, v + d, d, h, 0xFFDD22DD);
+        fill(image, u + d + w + d, v + d, w, h, 0xFF2244DD);
+    }
+
+    private static void fill(java.awt.image.BufferedImage image, int x, int y, int w, int h, int argb) {
+        for (int i = x; i < x + w && i < image.getWidth(); i++) {
+            for (int j = y; j < y + h && j < image.getHeight(); j++) image.setRGB(i, j, argb);
+        }
     }
 
     /** Camera straight ahead, pet a few blocks in front, turned three-quarters towards it. */

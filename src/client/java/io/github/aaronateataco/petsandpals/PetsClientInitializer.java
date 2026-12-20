@@ -41,9 +41,15 @@ public class PetsClientInitializer implements ClientModInitializer {
         // Vanilla falling-block renderer draws the spawn-animation ghost block for free.
         ClientCompat.registerRenderer(PetsInitializer.PET_DWELLING,
                 context -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.FallingBlockRenderer(context));
-        // the stand-in itself draws nothing: its "skin" (the real mob) is what you see
+        // the stand-in draws nothing for an "any mob" pet (its skin, the real mob, is what you
+        // see), and the pack's model for a pet-pack pet
+        //? if >=1.21.2 {
         ClientCompat.registerRenderer(PetsInitializer.MIMIC_PET,
-                context -> (net.minecraft.client.renderer.entity.EntityRenderer) new net.minecraft.client.renderer.entity.NoopRenderer<>(context));
+                context -> (net.minecraft.client.renderer.entity.EntityRenderer) new io.github.aaronateataco.petsandpals.rendering.PackPetRenderer(context));
+        //?} else {
+        /*ClientCompat.registerRenderer(PetsInitializer.MIMIC_PET,
+                context -> (net.minecraft.client.renderer.entity.EntityRenderer) new io.github.aaronateataco.petsandpals.rendering.legacy.LegacyPackPetRenderer(context));
+        *///?}
         //? if >=1.21.2 {
         io.github.aaronateataco.petsandpals.rendering.PetRenderers.registerAll();
         //?} else {

@@ -32,6 +32,9 @@ public class MimicPet extends GroundPet {
     private @Nullable EntityType<?> mimicType;
     private @Nullable LivingEntity skin;
     private boolean skinFailed = false;
+    /** Set for a pet from a pet pack: its species id. The pack model is drawn instead of a skin. */
+    private @Nullable String packId;
+    private float packWidth = 0.6F, packHeight = 0.8F;
 
     public MimicPet(EntityType<? extends @NotNull TamableAnimal> type, Level level) {
         super(type, level);
@@ -58,6 +61,25 @@ public class MimicPet extends GroundPet {
         return pet;
     }
 
+    /**
+     * Builds a stand-in for a pet-pack pet (see {@code petpack.PetPacks}). It has no skin:
+     * its renderer draws the pack's model, which is data only.
+     */
+    public static MimicPet createPack(EntityType<? extends @NotNull MimicPet> carrierType, Level level,
+                                      String packId, float width, float height) {
+        MimicPet pet = new MimicPet(carrierType, level);
+        pet.packId = packId;
+        pet.packWidth = width;
+        pet.packHeight = height;
+        pet.refreshDimensions();
+        return pet;
+    }
+
+    /** The pet-pack species this stand-in shows, or null for an "any mob" pet. */
+    public @Nullable String packId() {
+        return this.packId;
+    }
+
     public @Nullable EntityType<?> mimicType() {
         return this.mimicType;
     }
@@ -69,6 +91,7 @@ public class MimicPet extends GroundPet {
 
     @Override
     public @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose pose) {
+        if (this.packId != null) return EntityDimensions.scalable(this.packWidth, this.packHeight);
         return this.mimicType != null ? this.mimicType.getDimensions() : super.getDefaultDimensions(pose);
     }
 

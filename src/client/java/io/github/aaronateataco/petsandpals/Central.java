@@ -748,6 +748,7 @@ public class Central implements ClientModInitializer {
         if (CONFIG.realPetMode == null) CONFIG.realPetMode = "greet";
         if (CONFIG.shortCommands == null) CONFIG.shortCommands = true;
         PetsAndPalsApi.loadAddons();
+        io.github.aaronateataco.petsandpals.petpack.PetPacks.loadAll();
         io.github.aaronateataco.petsandpals.api.EntityPets.registerSaved();
         AbstractPet.cushionColor = () -> {
             if ("none".equals(CONFIG.cushionColor)) return io.github.aaronateataco.petsandpals.mob.PetRaftBlock.NO_CUSHION;
@@ -780,6 +781,7 @@ public class Central implements ClientModInitializer {
         this.createToggleCommand();
         this.createPetsList();
         io.github.aaronateataco.petsandpals.api.EntityPets.registerCommand();
+        io.github.aaronateataco.petsandpals.petpack.PetPacks.registerCommand();
         io.github.aaronateataco.petsandpals.compat.RealPetCompanions.registerCommand();
         io.github.aaronateataco.petsandpals.compat.PalsCommands.registerShortNamesToggle();
         io.github.aaronateataco.petsandpals.compat.ModCompat.init();
