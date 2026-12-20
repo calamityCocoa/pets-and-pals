@@ -239,7 +239,7 @@ public class PetFollowOwnerGoal extends Goal {
             double gz = this.runSpot.z - this.pet.getZ();
             double gap = Math.sqrt(gx * gx + gz * gz);
             speed = this.speedModifier * AbstractPet.speedMultiplier.getAsDouble()
-                    * PetMath.clamp(0.9 + gap * 0.12, 0.9, MAX_CATCH_UP_BOOST);
+                    * PetMath.clamp(0.95 + gap * 0.2, 0.95, MAX_CATCH_UP_BOOST);
         }
         double y = this.runSpot.y + this.pet.followYOffset();
         boolean pathed;
@@ -265,9 +265,11 @@ public class PetFollowOwnerGoal extends Goal {
         double ahead;
         double side;
         if (this.strolling) {
-            // walking: a couple of blocks ahead and off to one side, in view of the camera
-            ahead = 1.8 + this.pet.getRandom().nextDouble() * 1.7;
-            side = (1.4 + this.pet.getRandom().nextDouble() * 0.8) * this.runSide;
+            // walking: a few blocks ahead and a little to one side. Closer than about three
+            // blocks a ground pet sits below the bottom of the screen (and wider than about a
+            // block and a half it drifts off the side), so that's where it stays in view
+            ahead = 3.2 + this.pet.getRandom().nextDouble() * 1.6;
+            side = (0.7 + this.pet.getRandom().nextDouble() * 0.7) * this.runSide;
         } else if (this.runMood == RunMood.DASH_AHEAD) {
             ahead = 5.0 + this.pet.getRandom().nextDouble() * 5.0;
             side = (0.5 + this.pet.getRandom().nextDouble() * 2.0) * this.runSide;

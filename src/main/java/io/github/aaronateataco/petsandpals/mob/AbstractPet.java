@@ -444,6 +444,14 @@ public abstract class AbstractPet extends TamableAnimal {
         return 1.0F;
     }
 
+    /**
+     * How far (in blocks) the drawn model hangs below the pet's feet, like a ghast's
+     * tentacles. The Menagerie stands the preview on this so it stays inside the stage.
+     */
+    public float modelHangBelow() {
+        return 0.0F;
+    }
+
     /** True while the pet is hidden because it would block the camera (see the renderers). */
     public boolean isCameraHidden() {
         return this.cameraHidden;
@@ -739,9 +747,9 @@ public abstract class AbstractPet extends TamableAnimal {
 
     /**
      * Custom interactions.
-     * - Right clicking on a pet with an empty hand will let make hearts appear above it.
-     * - Shifting and right clicking on a pet with an empty hand opens its interaction menu
-     *   (or picks up the old custom mobs).
+     * - Right clicking on a pet makes hearts appear above it (old custom mobs: empty hand only).
+     * - Shifting and right clicking on a pet opens its interaction menu
+     *   (or, with an empty hand, picks up the old custom mobs).
      *
      * @return It's super method
      */
@@ -749,7 +757,11 @@ public abstract class AbstractPet extends TamableAnimal {
     public @NotNull InteractionResult mobInteract(@NotNull Player player, @NotNull InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
 
-        if (this.isTame() && itemStack.isEmpty() && !player.isShiftKeyDown()) {
+        // Our pets only live on this client, so whatever is in your hand can't be used on them
+        // anyway: petting and the menu work holding anything, not just with an empty hand
+        // (players rarely have a free hotbar slot). The old custom mobs keep the empty-hand rule.
+        boolean handFree = itemStack.isEmpty() || this.usesGoalMovement();
+        if (this.isTame() && handFree && !player.isShiftKeyDown()) {
             if (this.usesGoalMovement()) {
                 this.life.onPetted();
             } else {
@@ -760,7 +772,7 @@ public abstract class AbstractPet extends TamableAnimal {
         }
 
         // crouch + right-click your pet: its interaction menu (pet it, tricks, call, Menagerie)
-        if (this.isTame() && itemStack.isEmpty() && player.isShiftKeyDown() && this.usesGoalMovement()) {
+        if (this.isTame() && player.isShiftKeyDown() && this.usesGoalMovement()) {
             if (this.level().isClientSide()) openInteractMenu.accept(this);
             return InteractionResult.SUCCESS;
         }

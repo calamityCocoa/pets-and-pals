@@ -1257,15 +1257,19 @@ public class MenagerieScreen extends Screen {
                 // the live pet hides while its spawn animation plays (and in orb form); with the
                 // game paused behind this screen, Summon would otherwise leave the stage empty
                 LivingEntity stage = this.stageEntity(pet);
-                float h = Math.max(0.3F, stage.getBbHeight());
+                // a model that dangles below its feet (ghast tentacles) is stood on its lowest
+                // point and sized by its full drawn height, so it stays inside the stage
+                float hang = stage instanceof AbstractPet staged ? staged.modelHangBelow() : 0.0F;
+                float h = Math.max(0.3F, stage.getBbHeight() + hang);
                 float w = Math.max(0.3F, stage.getBbWidth());
                 float availH = this.groundY - (y0 + 30);
                 float availW = this.previewW - 40;
                 int scale = (int) PetMath.clamp(Math.min(availH / h, availW / (w * 1.8F)), 8.0F, 72.0F);
+                int standY = this.groundY - Math.round(hang * scale);
                 boolean hidden = stage.isInvisible();
                 if (hidden) stage.setInvisible(false);
                 try {
-                    this.drawOnGround(graphics, x0 + 1, y0 + 1, x1 - 1, this.groundY + 1, scale, h,
+                    this.drawOnGround(graphics, x0 + 1, y0 + 1, x1 - 1, standY + 1, scale, h - hang,
                             mouseX, mouseY, stage);
                 } finally {
                     if (hidden) stage.setInvisible(true);
@@ -1276,12 +1280,14 @@ public class MenagerieScreen extends Screen {
                 graphics.text(this.font, Component.literal(msg), (x0 + x1) / 2 - this.font.width(msg) / 2,
                         (y0 + this.groundY) / 2, 0xFF2E4A6E, false);
             }
-            if (!this.unlocked(this.selected)) {
-                dirtText = "Coming soon";
-                dirtColor = 0xFFFFE066;
-            } else if (this.selected.name().equals(CONFIG.activePet) && Boolean.TRUE.equals(CONFIG.petOn)) {
+            // the pet that's out says so even if the catalog still lists it as coming soon
+            // (e.g. picked with /petspecies)
+            if (this.selected.name().equals(CONFIG.activePet) && Boolean.TRUE.equals(CONFIG.petOn)) {
                 dirtText = "Following you";
                 dirtColor = 0xFFB6FF8F;
+            } else if (!this.unlocked(this.selected)) {
+                dirtText = "Coming soon";
+                dirtColor = 0xFFFFE066;
             }
 
             // nameplate: the pet's name on a dark pill, where it came from underneath

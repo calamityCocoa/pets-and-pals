@@ -33,16 +33,25 @@ jobs:
         run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
       - name: build
         run: ./gradlew ":${{ matrix.mc }}:build" --stacktrace
-      - name: check the 1.16.5 jar is Java 8 bytecode
-        if: matrix.mc == '1.16.5'
+      - name: check the jar runs on its target Java (class files and mixin level)
         run: |
-          python3 - <<'PY'
-          import glob, struct, zipfile
-          jar = [j for j in glob.glob('versions/1.16.5/build/libs/*.jar') if not j.endswith(('-sources.jar', '-javadoc.jar'))][0]
+          python3 - "${{ matrix.mc }}" <<'PY'
+          import glob, json, re, struct, sys, zipfile
+          mc = sys.argv[1]
+          props = {}
+          for f in ('gradle.properties', f'versions/{mc}/gradle.properties'):
+              for line in open(f):
+                  if '=' in line and not line.lstrip().startswith('#'):
+                      k, v = line.split('=', 1); props[k.strip()] = v.strip()
+          java = int(props['java_version'])
+          jar = [j for j in glob.glob(f'versions/{mc}/build/libs/*.jar') if not j.endswith(('-sources.jar', '-javadoc.jar'))][0]
           with zipfile.ZipFile(jar) as z:
               majors = {struct.unpack('>H', z.read(n)[6:8])[0] for n in z.namelist() if n.endswith('.class')}
-          print(jar, 'class file versions:', sorted(majors))
-          assert majors == {52}, 'expected only Java 8 (52) class files'
+              levels = {n: json.loads(z.read(n)).get('compatibilityLevel', 'JAVA_8') for n in z.namelist() if n.endswith('mixins.json')}
+          print(jar, 'java_version', java, 'class file versions:', sorted(majors), 'mixin levels:', levels)
+          assert max(majors) <= 44 + java, f'class files newer than Java {java}'
+          for n, lvl in levels.items():
+              assert int(re.fullmatch(r'JAVA_(\d+)', lvl).group(1)) <= java, f'{n} asks Mixin for {lvl} but the target is Java {java}'
           PY
       - name: capture build artifacts
         if: success()
