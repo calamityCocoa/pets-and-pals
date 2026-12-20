@@ -74,7 +74,7 @@ The four built-in pets:
 - Skins for mobs that have multiple variants such as frogs, villagers, or cows
 
 ## Pet packs
-Put a `.pet`, `.jar` or `.zip` file with pet models in `.minecraft/pets/` and its pets join the Menagerie. That includes a GeckoLib/Bedrock mob mod's jar, whatever Minecraft version the mod was made for. Pets&Pals only reads models and textures from these files and never runs code from them. Run `/petpacks` to see what loaded. See [PET PACKS.md](PET%20PACKS.md) to make your own in Blockbench.
+Put a `.pet`, `.jar` or `.zip` file with pet models in `.minecraft/pets/` and its pets join the Menagerie. That includes a GeckoLib/Bedrock mob mod's jar, whatever Minecraft version the mod was made for. Pets&Pals only reads models and textures from these files and never runs code from them. Run `/petpacks` to see what loaded. On 1.21.11 and newer, `/petpacks bake <mob>` saves any mob in your game, from any mod, as a `.pet` file that works on every version without that mod. See [PET PACKS.md](PET%20PACKS.md) to make your own in Blockbench.
 
 ## Customization
 Make your pets your own with **skins** and **names**! You can access these in two ways: by using our configuration menu or using `/petskin` and `/petname`. Both of these will switch up your pet's appearance in real time and make it yours!
