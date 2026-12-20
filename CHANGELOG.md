@@ -9,6 +9,7 @@
   - It turns to look at you when you get hurt, shakes off water when it climbs out, and says hello when it first appears
   - Drop an item near it and it trots over to sniff it, then comes back pleased with itself (it never picks anything up)
   - In the rain it stays close and shakes the water off now and then; while napping it lets out sleepy sighs
+- Little secrets to find: chickens lay an egg every five to ten minutes, cats leave a small gift when you wake up, foxes sometimes pounce after a sniff, bees get dusted with pollen among flowers, a pet named "Disco" can't stop dancing, and Halloween, Christmas and New Year each add their own sparkle. Dropped eggs and gifts are only on your screen and vanish after a few seconds
 - Friendship: each pet has its own bond that grows when you pet it, say hi, make eye contact and spend time together. It goes New friend, Pal, Buddy, Best friend, Soulmate, and each level is celebrated and unlocks a trick
 - Tricks: Hop, Sit (Pal), Spin (Buddy) and Dance (Best friend). Ask for one from the new Bond tab in the Menagerie, with the new "Pet Trick" key (unbound, set it in Controls), or pet your pet and it sometimes does one by itself
 - Petting hearts now float up around the pet instead of flying off

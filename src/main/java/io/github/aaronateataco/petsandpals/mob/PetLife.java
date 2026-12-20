@@ -26,6 +26,9 @@ import java.util.EnumSet;
  *     <li>Fetch: drop an item near it and it trots over, sniffs it and comes back happy.</li>
  *     <li>Weather: in the rain it sticks close and shakes the water off now and then.</li>
  *     <li>Sounds: happy chirps when pleased, low sleepy sighs while napping.</li>
+ *     <li>Little secrets: chickens lay an egg now and then, cats leave a gift when you wake up,
+ *     foxes pounce after a sniff, bees get dusted with pollen among flowers, a pet named "Disco"
+ *     dances, and holidays (Halloween, Christmas, New Year) bring their own sparkle.</li>
  * </ul>
  * Everything happens on the client only and gives no gameplay advantage.
  */
@@ -92,9 +95,17 @@ public final class PetLife {
     private int greetBondCooldown = 0;
     private boolean rainy = false;
     private int shakeTimer = 200;
+    private String species;
+    private int eggTimer = 6000;
+    private int secretTimer = 600;
 
     PetLife(AbstractPet pet) {
         this.pet = pet;
+    }
+
+    /** True while the pet is having a nap (not a Sit trick). */
+    public boolean isNapping() {
+        return this.napping;
     }
 
     /** True while the owner has been still long enough for idle pottering. */
@@ -152,6 +163,7 @@ public final class PetLife {
         this.tickOwnerHurt(owner);
         this.tickShakeOff();
         this.tickWeather();
+        this.tickSecrets();
         this.tickTricks();
         if (this.napping && this.pet.getRandom().nextInt(700) == 0) this.playSound(0.6F, 0.7F);
     }
@@ -176,6 +188,92 @@ public final class PetLife {
         }
     }
 
+    // --- little secrets ---
+
+    /** The built-in species id ("chicken", "cat", ...), or the entity id path for others. */
+    String species() {
+        if (this.species == null) {
+            String path = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(this.pet.getType()).getPath();
+            this.species = path.startsWith("client") ? path.substring("client".length()) : path;
+        }
+        return this.species;
+    }
+
+    private void tickSecrets() {
+        String kind = this.species();
+        // chickens lay an egg every five to ten minutes, like the real thing (it can't be picked up)
+        if ("chicken".equals(kind) && this.pet.onGround() && --this.eggTimer <= 0) {
+            this.eggTimer = 6000 + this.pet.getRandom().nextInt(6000);
+            this.dropKeepsake(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EGG));
+            this.playSound(1.0F, (this.pet.getRandom().nextFloat() - this.pet.getRandom().nextFloat()) * 0.2F + 1.0F);
+        }
+        // bees among flowers get dusted with pollen
+        if ("bee".equals(kind) && this.pet.tickCount % 15 == 0) {
+            net.minecraft.core.BlockPos pos = this.pet.blockPosition();
+            if (this.pet.level().getBlockState(pos).is(net.minecraft.tags.BlockTags.FLOWERS)
+                    || this.pet.level().getBlockState(pos.below()).is(net.minecraft.tags.BlockTags.FLOWERS)) {
+                this.burst(ParticleTypes.FALLING_NECTAR, 2);
+            }
+        }
+        if (--this.secretTimer > 0) return;
+        this.secretTimer = 400 + this.pet.getRandom().nextInt(400);
+        // a pet named Disco can't help dancing
+        if (this.pet.hasCustomName() && "disco".equalsIgnoreCase(this.pet.getCustomName().getString().trim())) {
+            this.doTrick(Trick.DANCE);
+        }
+        int holiday = holidayOn(java.time.LocalDate.now());
+        if (holiday == HALLOWEEN) this.burst(ParticleTypes.SOUL, 3);
+        else if (holiday == CHRISTMAS) this.burst(ParticleTypes.ITEM_SNOWBALL, 6);
+        else if (holiday == NEW_YEAR) this.burst(ParticleTypes.FIREWORK, 8);
+    }
+
+    static final int NO_HOLIDAY = 0, HALLOWEEN = 1, CHRISTMAS = 2, NEW_YEAR = 3;
+
+    /** Which little holiday, if any, falls on this date. */
+    static int holidayOn(java.time.LocalDate date) {
+        int m = date.getMonthValue();
+        int d = date.getDayOfMonth();
+        if (m == 10 && d == 31) return HALLOWEEN;
+        if (m == 12 && d >= 24 && d <= 26) return CHRISTMAS;
+        if ((m == 12 && d == 31) || (m == 1 && d == 1)) return NEW_YEAR;
+        return NO_HOLIDAY;
+    }
+
+    /** Cats bring you a present when you wake up, just like tamed ones do. */
+    private void leaveGift() {
+        net.minecraft.world.item.Item[] gifts = {net.minecraft.world.item.Items.STRING, net.minecraft.world.item.Items.FEATHER,
+                net.minecraft.world.item.Items.RABBIT_FOOT, net.minecraft.world.item.Items.PHANTOM_MEMBRANE};
+        this.dropKeepsake(new net.minecraft.world.item.ItemStack(gifts[this.pet.getRandom().nextInt(gifts.length)]));
+        this.celebrate(1, true);
+    }
+
+    /**
+     * Drops a look-only item at the pet's feet: it exists only on this screen (the server never
+     * hears of it, so it can't be picked up or duped) and vanishes after a few seconds.
+     */
+    private void dropKeepsake(net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.world.entity.item.ItemEntity keepsake = new net.minecraft.world.entity.item.ItemEntity(
+                this.pet.level(), this.pet.getX(), this.pet.getY() + 0.3, this.pet.getZ(), stack) {
+            @Override
+            public void tick() {
+                super.tick();
+                if (this.tickCount > 160) this.discard();
+            }
+        };
+        keepsake.setPickUpDelay(32767);
+        keepsake.setDeltaMovement((this.pet.getRandom().nextDouble() - 0.5) * 0.1, 0.2,
+                (this.pet.getRandom().nextDouble() - 0.5) * 0.1);
+        AbstractPet.clientEntitySpawner.accept(keepsake);
+    }
+
+    /** Foxes pounce after a good sniff, nose-first like they do in the snow. */
+    void maybePounce() {
+        if (!"fox".equals(this.species()) || !this.pet.onGround() || this.pet.getRandom().nextInt(2) != 0) return;
+        double yaw = Math.toRadians(this.pet.getYRot());
+        this.pet.setDeltaMovement(-Math.sin(yaw) * 0.25, 0.55, Math.cos(yaw) * 0.25);
+        this.playSound(0.8F, 1.3F);
+    }
+
     /** A thrown item: fetch goal pays a visit, then the pet is pleased with itself. */
     void onFetched() {
         this.celebrate(1, false);
@@ -192,6 +290,7 @@ public final class PetLife {
         boolean sleeping = owner.isSleeping();
         boolean wokeUp = this.ownerWasSleeping && !sleeping;
         this.ownerWasSleeping = sleeping;
+        if (wokeUp && "cat".equals(this.species())) this.leaveGift();
         if (wokeUp || (moved && !sleeping)) {
             this.ownerStillTicks = 0;
             if (this.napping) this.standUp(true);
@@ -521,6 +620,7 @@ public final class PetLife {
         public void stop() {
             this.pet.getNavigation().stop();
             this.cooldown = 80 + this.pet.getRandom().nextInt(160);
+            if (this.sniffTicks >= 40) this.pet.life().maybePounce();
         }
     }
 
