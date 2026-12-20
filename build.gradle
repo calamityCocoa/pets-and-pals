@@ -42,6 +42,23 @@ if (stonecutter.eval(mc, "<26.1")) {
 
 // Older names, newest first. Each block only runs on the versions that need it.
 def olderRenames = [:]
+if (stonecutter.eval(mc, "<26.1")) {
+    // 26.1 moved these entity textures into folders (the self-test caught them as missing on 1.21.11)
+    olderRenames[/textures\/entity\/bat\/bat\.png/] = 'textures/entity/bat.png'
+    olderRenames[/textures\/entity\/witch\/witch\.png/] = 'textures/entity/witch.png'
+    olderRenames[/textures\/entity\/guardian\/guardian\.png/] = 'textures/entity/guardian.png'
+    olderRenames[/textures\/entity\/guardian\/guardian_elder\.png/] = 'textures/entity/guardian_elder.png'
+    olderRenames[/textures\/entity\/wandering_trader\/wandering_trader\.png/] = 'textures/entity/wandering_trader.png'
+    olderRenames[/textures\/entity\/phantom\/phantom\.png/] = 'textures/entity/phantom.png'
+    olderRenames[/textures\/entity\/turtle\/turtle\.png/] = 'textures/entity/turtle/big_sea_turtle.png'
+    // variant textures were <variant>_<mob>.png (chicken, cow, pig, panda) or bare <variant>.png (rabbit, llama)
+    olderRenames[/textures\/entity\/(chicken|cow|pig|panda)\/\1_(\w+)\.png/] = 'textures/entity/$1/$2_$1.png'
+    olderRenames[/textures\/entity\/(rabbit|llama)\/\1_(\w+)\.png/] = 'textures/entity/$1/$2.png'
+    olderRenames[/textures\/entity\/cow\/mooshroom_(\w+)\.png/] = 'textures/entity/cow/$1_mooshroom.png'
+    olderRenames[/textures\/entity\/frog\/frog_(\w+)\.png/] = 'textures/entity/frog/$1_frog.png'
+    // and these lived straight in textures/entity (dolphin was caught as magenta on 1.21.11)
+    olderRenames[/textures\/entity\/(dolphin|blaze|endermite|silverfish|snow_golem)\/\1\.png/] = 'textures/entity/$1.png'
+}
 if (stonecutter.eval(mc, "<1.21.11")) {
     // 1.21.11 renamed ResourceLocation to Identifier.
     olderRenames[/\bIdentifier\b/] = 'ResourceLocation'
@@ -268,9 +285,14 @@ def adaptAccessWidenerLine = { String line ->
     if (stonecutter.eval(mc, "<1.20") && line.contains("EASTER_EGG_LOGO")) return null
     if (stonecutter.eval(mc, "<1.19.4") && line.contains("/LogoRenderer ")) return null
     if (stonecutter.eval(mc, "<1.17") && line.contains(" entityStorage ")) return null // 1.16 has no entity sections
+    // entries only the legacy renderer (rendering/legacy, before 1.21.2) uses
+    if (line.contains("# legacy") && stonecutter.eval(mc, ">=1.21.2")) return null
+    line = line.replace(" # legacy skins", "")
+    if (stonecutter.eval(mc, "<1.17") && line.contains("/axolotl/")) return null
     return line
 }
-if (obfuscated) {
+// always written (not only when obfuscated) so the per-version filters apply everywhere
+if (true) {
     accessWidenerFile = file("build/generated/pets-and-pals.accesswidener")
     accessWidenerFile.parentFile.mkdirs()
     accessWidenerFile.text = accessWidenerSource.readLines().collect(adaptAccessWidenerLine).findAll { it != null }.join("\n") + "\n"
@@ -340,6 +362,18 @@ if (project.hasProperty("smokeTest")) {
     loom.runs.matching { it.name == 'client' }.configureEach { vmArg "-Dpetsandpals.smokeTest=true" }
 }
 
+// `-PselfTest`: the client joins a server on localhost and runs selftest/SelfTest, which goes
+// through every species, skin, command and screen (CI "selftest" job, see tools/selftest).
+if (project.hasProperty("selfTest")) {
+    loom.runs.matching { it.name == 'client' }.configureEach {
+        vmArg "-Dpetsandpals.selfTest=true"
+        // Quick Play replaced --server/--port in 1.20. Before 1.19 SelfTest connects from the title
+        // screen instead: --server joins before resources finish loading there.
+        if (stonecutter.eval(mc, ">=1.20")) programArgs "--quickPlayMultiplayer", "127.0.0.1:25565"
+        else if (stonecutter.eval(mc, ">=1.19")) programArgs "--server", "127.0.0.1", "--port", "25565"
+    }
+}
+
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
     vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
     // mod-compat workflow: other mods' jars to load next to Pets&Pals (the run folder is wiped)
@@ -380,7 +414,7 @@ processResources {
             filter { it.replace('"fabric-api":', '"fabric":').replace('"cloth-config":', '"cloth-config2":') }
         }
     }
-    if (obfuscated) {
+    if (true) {
         // same per-line rewrite as the copy Loom reads (a null drops the line)
         filesMatching("pets-and-pals.accesswidener") {
             filter { adaptAccessWidenerLine(it) }

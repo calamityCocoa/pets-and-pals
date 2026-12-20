@@ -66,6 +66,8 @@ public abstract class AbstractPet extends TamableAnimal {
 
     /** "Pet Volume" config value, 0 = muted. */
     public static DoubleSupplier soundVolume = () -> 1.0;
+    /** Whether pets are babies (the "baby" skin / Menagerie toggle); set from the client config. */
+    public static java.util.function.BooleanSupplier babyMode = () -> false;
 
     /** "Lively moods" setting: idle pottering, naps, reactions and tricks (see PetLife). */
     public static java.util.function.BooleanSupplier lifelike = () -> true;
@@ -185,6 +187,8 @@ public abstract class AbstractPet extends TamableAnimal {
     public boolean isEffectiveAi() {
         return this.usesGoalMovement() || super.isEffectiveAi();
     }
+
+    // vanilla serverAiStep() is skipped for pets on the client: see mixin.client.PetServerAiStepMixin
 
     //? if >=1.21.11 {
     /** Lets travel() run for this client-only entity (no server packets are coming). */
