@@ -1,0 +1,19 @@
+name: probe-api (temporary)
+on:
+  push:
+    branches: [claude/project-thread-dszz3g]
+    paths: [.github/workflows/probe-api.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 25}
+      - run: |
+          url=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[] | select(.id=="26.4.1") | .url')
+          jar=$(curl -s "$url" | jq -r '.downloads.client.url')
+          curl -s -o client.jar "$jar"
+          unzip -l client.jar | grep -E "renderer/texture/[A-Za-z]+\.class" | awk '{print $4}'
+          mkdir c && cd c && unzip -q ../client.jar 'net/minecraft/client/renderer/rendertype/RenderTypes.class' 'net/minecraft/client/renderer/texture/*'
+          javap -cp . net.minecraft.client.renderer.rendertype.RenderTypes | grep -i entity
+          for f in net/minecraft/client/renderer/texture/*Texture*.class; do javap -cp . "${f%.class}" | grep -E "class|public .*\(" | head -8; done
