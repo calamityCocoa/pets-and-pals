@@ -122,7 +122,7 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         skin.setPose(pet.getPose());
         skin.setCustomName(pet.getCustomName());
         skin.setCustomNameVisible(pet.isCustomNameVisible());
-        if (skin instanceof Mob mob) mob.setBaby(pet.isBaby());
+        if (skin instanceof Mob mob) mob.setBaby(pet.isBaby() || AbstractPet.babyMode.getAsBoolean());
         if (skin instanceof TamableAnimal tame) tame.setInSittingPose(pet.isInSittingPose());
         // walk cycle: advance once per game tick by the pet's own stride
         Integer last = LAST_TICK.get(pet);

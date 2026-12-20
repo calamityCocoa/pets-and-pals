@@ -168,15 +168,6 @@ public abstract class AbstractPet extends TamableAnimal {
         return false;
     }
 
-    /**
-     * The baby setting only lived in the config before, so pets never actually became babies
-     * (found by the self-test). Vanilla renderers and hitboxes all read isBaby().
-     */
-    @Override
-    public boolean isBaby() {
-        return babyMode.getAsBoolean() || super.isBaby();
-    }
-
     /** Client-side pets need this true or vanilla skips all their AI. */
     @Override
     public boolean isEffectiveAi() {

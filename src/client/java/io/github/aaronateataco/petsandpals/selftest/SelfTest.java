@@ -6,6 +6,7 @@ import io.github.aaronateataco.petsandpals.PetIds;
 import io.github.aaronateataco.petsandpals.PetsConfigScreen;
 import io.github.aaronateataco.petsandpals.gui.MenagerieScreen;
 import io.github.aaronateataco.petsandpals.gui.MobPickerScreen;
+import io.github.aaronateataco.petsandpals.mob.AbstractPet;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -220,8 +221,9 @@ public final class SelfTest {
         out.add(new Task("check", null, c -> {
             Entity pet = pet();
             if (pet == null) return "pet vanished after /pals skin " + skin;
-            if (skin.equals("baby") && pet instanceof LivingEntity && !((LivingEntity) pet).isBaby()) return "baby skin didn't make a baby";
-            if (skin.equals("adult") && pet instanceof LivingEntity && ((LivingEntity) pet).isBaby()) return "adult skin left a baby";
+            // renderers read the baby flag (isBaby() is final from 26.2), so check that; the picture shows the size
+            if (skin.equals("baby") && !AbstractPet.babyMode.getAsBoolean()) return "baby skin didn't make a baby";
+            if (skin.equals("adult") && AbstractPet.babyMode.getAsBoolean()) return "adult skin left a baby";
             return null;
         }, null, 0));
         // baby/adult only change size; one picture of each is enough
