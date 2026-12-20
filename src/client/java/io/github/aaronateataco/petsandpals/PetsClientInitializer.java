@@ -133,7 +133,7 @@ public class PetsClientInitializer implements ClientModInitializer {
                 ClientCompat.tell(client.player, net.minecraft.network.chat.Component.literal("§b[Pets&Pals] §7Pet " + (on ? "§aon" : "§coff")));
             }
             while (trickKey.consumeClick()) {
-                if (client.player != null) Central.petTrick();
+                if (client.player != null && ClientCompat.screen(client) == null) Central.openPetMenu();
             }
             while (callKey.consumeClick()) {
                 if (client.player == null) continue;

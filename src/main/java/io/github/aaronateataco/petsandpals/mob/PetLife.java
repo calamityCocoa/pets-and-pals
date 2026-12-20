@@ -473,8 +473,8 @@ public final class PetLife {
         this.burst(ParticleTypes.HAPPY_VILLAGER, 10);
     }
 
-    /** Right-click petting: hearts, a happy sound and sometimes a trick. */
-    void onPetted() {
+    /** Petting: hearts, a happy sound and a little hop. Tricks are asked for from the pet's menu, never random. */
+    public void onPetted() {
         if (this.pettingCooldown == 0) {
             this.pettingCooldown = 40;
             AbstractPet.friendshipGain.accept(3);
@@ -482,8 +482,7 @@ public final class PetLife {
         this.lookAtOwnerTicks = 30;
         this.burst(ParticleTypes.HEART, 3);
         this.playHappySound();
-        if (AbstractPet.lifelike.getAsBoolean() && this.pet.getRandom().nextInt(4) == 0) this.doRandomTrick();
-        else this.hop(0.25);
+        this.hop(0.25);
     }
 
     private void tickTricks() {

@@ -310,6 +310,28 @@ public final class SelfTest {
             shot("ui-menagerie-" + tab);
         }
 
+        // a real mouse click on a Menagerie button must do something (26.4 once ignored them)
+        section("screen/menagerie-click");
+        run(c -> ClientCompat.setScreen(c, new MenagerieScreen(null)), 5);
+        run(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (screen instanceof MenagerieScreen) ((MenagerieScreen) screen).showTab("style");
+        }, 10);
+        final boolean[] babyBefore = new boolean[1];
+        run(c -> {
+            babyBefore[0] = Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby);
+            clickWidget(c, babyBefore[0] ? "Baby" : "Adult");
+        }, 5);
+        check(c -> Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0] ? null
+                : "clicking the Menagerie's Baby/Adult button did nothing");
+        run(c -> {
+            // put it back
+            if (Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0]) {
+                clickWidget(c, babyBefore[0] ? "Adult" : "Baby");
+            }
+            ClientCompat.setScreen(c, null);
+        }, 5);
+
         section("screen/mob-picker");
         run(c -> ClientCompat.setScreen(c, new MobPickerScreen(new MenagerieScreen(null))), 15);
         check(c -> ClientCompat.screen(c) instanceof MobPickerScreen ? null : "the mob picker didn't open");
@@ -544,6 +566,32 @@ public final class SelfTest {
     }
 
     /** Visible widgets that run off the screen or overlap each other. */
+    /** Presses and releases the left mouse button over the visible widget with this label. */
+    private static void clickWidget(Minecraft client, String label) {
+        Screen screen = ClientCompat.screen(client);
+        if (screen == null) return;
+        for (GuiEventListener child : screen.children()) {
+            if (!(child instanceof AbstractWidget)) continue;
+            AbstractWidget w = (AbstractWidget) child;
+            if (!ClientCompat.isVisible(w) || !label.equals(w.getMessage().getString())) continue;
+            int[] box = bounds(w);
+            if (box == null) return;
+            double x = box[0] + box[2] / 2.0;
+            double y = box[1] + box[3] / 2.0;
+            //? if >=1.21.9 {
+            net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(
+                    x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+            screen.mouseClicked(event, false);
+            screen.mouseReleased(event);
+            //?} else {
+            /*screen.mouseClicked(x, y, 0);
+            screen.mouseReleased(x, y, 0);
+            *///?}
+            return;
+        }
+        io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.warn("[selftest] no visible widget labelled {}", label);
+    }
+
     private static String layout(Minecraft client) {
         Screen screen = ClientCompat.screen(client);
         if (screen == null) return "no screen open";

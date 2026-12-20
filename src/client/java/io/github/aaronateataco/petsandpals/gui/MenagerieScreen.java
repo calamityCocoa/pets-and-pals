@@ -387,8 +387,8 @@ public class MenagerieScreen extends Screen {
             b.setMessage(this.livelyLabel());
         }).bounds(this.colX, y, this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "Your pet potters around you, naps when you stand still, says hi back when you crouch three times, "
-                        + "cheers when you level up or win a fight, and does tricks when you pet it "
-                        + "or press the Pet Trick key (set it in Controls)."))).build());
+                        + "cheers when you level up or win a fight, and does tricks when you ask from its menu "
+                        + "(crouch and right-click it)."))).build());
         y += 36;
         this.onTab(Tab.SETTINGS, Button.builder(Component.literal("Advanced settings..."), b -> {
             if (this.minecraft == null) return;
@@ -1072,7 +1072,7 @@ public class MenagerieScreen extends Screen {
                 this.contentTop + 36);
         this.label(graphics, "Tricks", this.contentTop + 46);
         this.note(graphics, "Pet it, say hi (crouch 3x), spend time", this.contentTop + 104);
-        this.note(graphics, "together. Pet Trick key: set in Controls", this.contentTop + 114);
+        this.note(graphics, "together. Crouch + right-click: pet menu", this.contentTop + 114);
     }
 
     private void drawPetsTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {

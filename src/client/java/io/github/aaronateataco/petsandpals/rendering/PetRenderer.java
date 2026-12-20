@@ -48,7 +48,7 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
         if (state.passengerOffset == null) {
             state.passengerOffset = new Vec3(0, 0, 0);
         }
-        if (ViaFabricPlusCompat.shouldUpdateThingy() && entity.isPassenger()) {
+        if (entity.isPassenger() && ViaFabricPlusCompat.shouldUpdateThingy()) {
             state.passengerOffset = new Vec3(state.passengerOffset.x, state.passengerOffset.y + 0.35, state.passengerOffset.z);
         }
     }

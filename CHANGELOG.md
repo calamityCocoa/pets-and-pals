@@ -6,6 +6,9 @@
 - No more chime when a pet hops back into view or turns back from its star form
 - Smoother movement: pets curve round instead of snapping between directions, slow down to turn before setting off, and head for you rather than copying every strafe and backstep you make
 - Pets keep watching you the whole time, and turn to face you whenever they settle
+- Your pet is its own creature now: the sprint "run alongside" mode that locked it in front of your camera and copied your movement is gone. When you sprint it just runs faster to keep up, on its own path
+- Pet menu: crouch and right-click your pet (or press the Pet Menu key) to pet it, ask for a trick, call it over or open the Menagerie. Petting no longer sets off random tricks
+- Fixed a log message ("bbbbbb") written every frame when ViaFabricPlus is installed
 
 ## 0.54.1
 - The "baby" skin now really makes the pet a baby on 1.16.5 to 1.20.6

@@ -89,6 +89,8 @@ public abstract class AbstractPet extends TamableAnimal {
 
     /** Adds an entity to the client level, wired up in Central. */
     public static java.util.function.Consumer<net.minecraft.world.entity.Entity> clientEntitySpawner = e -> {};
+    /** Opens the pet's interaction menu (wired up in Central; this class can't see client screens). */
+    public static java.util.function.Consumer<AbstractPet> openInteractMenu = pet -> {};
 
     /** @deprecated only the legacy custom mob tick logic uses this. */
     @Deprecated
@@ -234,11 +236,6 @@ public abstract class AbstractPet extends TamableAnimal {
                 this.sprintGraceTicks--;
             } else {
                 this.ownerSprintTicks = 0;
-            }
-            if (this.ownerSprintTicks == 21) {
-                io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.info(
-                        "[Pets&Pals] sprint threshold reached (firstPerson={})",
-                        firstPersonView.getAsBoolean());
             }
             if (this.tickCount % 10 == 0 && this.getOwner() instanceof Player ownerPlayer
                     && this.ownerInCombat(ownerPlayer)) {
@@ -728,7 +725,8 @@ public abstract class AbstractPet extends TamableAnimal {
     /**
      * Custom interactions.
      * - Right clicking on a pet with an empty hand will let make hearts appear above it.
-     * - Shifting and right clicking on a pet with an empty hand will pick it up.
+     * - Shifting and right clicking on a pet with an empty hand opens its interaction menu
+     *   (or picks up the old custom mobs).
      *
      * @return It's super method
      */
@@ -743,6 +741,12 @@ public abstract class AbstractPet extends TamableAnimal {
                 this.level().addParticle(ParticleTypes.HEART, this.getX(), this.getY() + this.heartHeight(), this.getZ(),
                         0.0, 0.05, 0.0);
             }
+            return InteractionResult.SUCCESS;
+        }
+
+        // crouch + right-click your pet: its interaction menu (pet it, tricks, call, Menagerie)
+        if (this.isTame() && itemStack.isEmpty() && player.isShiftKeyDown() && this.usesGoalMovement()) {
+            if (this.level().isClientSide()) openInteractMenu.accept(this);
             return InteractionResult.SUCCESS;
         }
 
