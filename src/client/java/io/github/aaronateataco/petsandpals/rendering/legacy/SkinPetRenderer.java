@@ -68,13 +68,31 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         return type;
     }
 
+    /** The look-alike for a pet whose own mob this version lacks or has switched off. */
+    static EntityType<?> standInFor(AbstractPet pet) {
+        String path = BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).getPath();
+        if (path.startsWith("client")) path = path.substring("client".length());
+        path = SPELLINGS.getOrDefault(path, path);
+        String standIn = STAND_INS.get(path);
+        return standIn == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(standIn)).orElse(null);
+    }
+
     private static LivingEntity skinFor(AbstractPet pet) {
         LivingEntity skin = SKINS.get(pet);
-        if (skin != null && skin.level() == pet.level()) return skin;
-        EntityType<?> type = vanillaTypeFor(pet);
+        // some skins are a different vanilla mob (zombie horse, glow squid)
+        EntityType<?> swap = LegacySkins.swapType(BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).getPath());
+        if (skin != null && skin.level() == pet.level() && (swap == null || skin.getType() == swap)
+                && (swap != null || skin.getType() == vanillaTypeFor(pet) || skin.getType() == standInFor(pet))) return skin;
+        EntityType<?> type = swap != null ? swap : vanillaTypeFor(pet);
         if (type == null) return null;
         try {
             Entity created = type.create(pet.level());
+            // mobs that exist only behind an experimental toggle (camel in 1.19.4, breeze in
+            // 1.20.6) can't be created: use the stand-in then (found by the self-test)
+            if (created == null) {
+                EntityType<?> standIn = standInFor(pet);
+                if (standIn != null) created = standIn.create(pet.level());
+            }
             if (!(created instanceof LivingEntity living)) return null;
             living.setSilent(true);
             living.setNoGravity(true);
@@ -107,8 +125,10 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         skin.setPose(pet.getPose());
         skin.setCustomName(pet.getCustomName());
         skin.setCustomNameVisible(pet.isCustomNameVisible());
-        if (skin instanceof Mob mob) mob.setBaby(pet.isBaby());
+        if (skin instanceof Mob mob) mob.setBaby(pet.isBaby() || AbstractPet.babyMode.getAsBoolean());
         if (skin instanceof TamableAnimal tame) tame.setInSittingPose(pet.isInSittingPose());
+        // stand-ins (a sheep standing in for a goat) keep their default look
+        if (skin.getType() != standInFor(pet)) LegacySkins.apply(skin);
         // walk cycle: advance once per game tick by the pet's own stride
         Integer last = LAST_TICK.get(pet);
         if (last == null || last != pet.tickCount) {

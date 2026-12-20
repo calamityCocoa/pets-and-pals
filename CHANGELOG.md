@@ -5,6 +5,15 @@
 - The relay (in `relay/`, running on Cloudflare's free plan) checks each player's sign-in with Mojang, only learns a hash of the server address, and stores nothing but shared pet files (for 30 days). Nothing is logged and no code is ever sent
 - Friends' pets show your own skin choice for that species for now
 
+## 0.54.1
+- The "baby" skin now really makes the pet a baby on 1.16.5 to 1.20.6
+- Naming works for axolotl, chicken, warden, witch, zombie and zombie villager pets (chicken names used to overwrite its skin)
+- On 1.16.5 to 1.20.6, skins now show: sheep colours, cat breeds, villager jobs, panda, rabbit, parrot, llama, fox, horse (including zombie and skeleton), shulker, axolotl, tropical fish, slime size, charged creeper, snow golem pumpkin, glow squid and wolf variants (1.20.6)
+- Fixed missing (pink and black) textures on 1.21.11 for witch, turtle, phantom, wandering trader, elder guardian, bat, dolphin and the chicken, cow, pig, panda, rabbit and llama variants
+- Camel on 1.19.4 and breeze on 1.20.6 no longer go invisible (they show as a llama and a blaze there)
+- Fixed a crash on 1.19.4 when a pet spawned
+- New automated self-test on CI that joins a real server on every version and checks every pet, skin, command and screen, in first person and both F5 views
+
 ## 0.54.0
 - Bake any mob into a pet: `/petpacks bake <mob>` records how a mob looks, walks and idles (vanilla or from any installed mod) into a small `.pet` file in your `pets` folder. The file is only numbers and a PNG, so it loads on every Minecraft version Pets&Pals supports, without the mob's mod. Baking needs Minecraft 1.21.11 or newer; the baked pets work everywhere
 - `pet.json` accepts `"scale": "fit"` to shrink a big model to companion size
