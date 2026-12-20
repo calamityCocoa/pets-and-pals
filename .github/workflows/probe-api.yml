@@ -1,0 +1,22 @@
+name: probe-api (temporary)
+on:
+  push:
+    branches: [claude/project-thread-fbh368]
+    paths: [.github/workflows/probe-api.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 25}
+      - run: |
+          v=26.4.1
+          url=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r ".versions[] | select(.id==\"$v\") | .url")
+          jar=$(curl -s "$url" | jq -r '.downloads.client.url')
+          curl -s -o client.jar "$jar"
+          mkdir c && cd c && unzip -q ../client.jar 'net/minecraft/client/*'
+          javap -p -cp . net.minecraft.client.Minecraft | grep -i "inputtype"
+          javap -p -cp . net.minecraft.client.InputType
+          javap -p -c -cp . net.minecraft.client.MouseHandler | awk '/private void onButton|private void onMove|void onButton/{p=1} p&&/^$/{p=0} p' | grep -i "invoke\|putfield\|getfield" | head -60
+          javap -p -c -cp . net.minecraft.client.gui.screens.Screen | awk '/mouseClicked|public void init\(|rebuildWidgets|public boolean isMouseOver/{p=1} p&&/^$/{p=0} p' | grep -i "invoke\|Method" | head -40
+          javap -p -cp . net.minecraft.client.gui.screens.Screen | head -80
