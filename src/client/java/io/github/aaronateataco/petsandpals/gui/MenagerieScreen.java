@@ -439,6 +439,23 @@ public class MenagerieScreen extends Screen {
     }
 
     /** Opens a tab by name ("pets", "style", "bond" or "settings"); used by the in-game tests. */
+    /** For the self-test: the open tab's name. */
+    public String currentTab() {
+        return this.tab.name();
+    }
+
+    /** For the self-test: the middle of a tab's header, where a click opens it. */
+    public int[] tabCenter(String name) {
+        int segW = this.colW / Tab.values().length;
+        for (Tab t : Tab.values()) {
+            if (!t.name().equalsIgnoreCase(name)) continue;
+            int sx = this.colX + t.ordinal() * segW;
+            int sw = t.ordinal() == Tab.values().length - 1 ? this.colX + this.colW - sx : segW;
+            return new int[]{sx + sw / 2, this.winY + 5 + 7};
+        }
+        return null;
+    }
+
     public void showTab(String name) {
         for (Tab t : Tab.values()) {
             if (t.name().equalsIgnoreCase(name)) this.switchTab(t);
@@ -610,7 +627,9 @@ public class MenagerieScreen extends Screen {
     //? if >=1.21.9 {
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        return this.onPress(event.x(), event.y(), event.button()) || super.mouseClicked(event, doubleClick);
+        // the drawn tabs, chips, slots and arrows think in GLFW numbers (left = 0); 26.3+ events count from 1
+        int button = event.button() == ClientCompat.LEFT_MOUSE ? 0 : Math.max(1, event.button());
+        return this.onPress(event.x(), event.y(), button) || super.mouseClicked(event, doubleClick);
     }
 
     @Override

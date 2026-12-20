@@ -324,6 +324,23 @@ public final class SelfTest {
         }, 5);
         check(c -> Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0] ? null
                 : "clicking the Menagerie's Baby/Adult button did nothing (" + clickDiag + ")");
+        // the drawn tab headers too (26.3+ once ignored every click on them)
+        run(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (!(screen instanceof MenagerieScreen)) return;
+            int[] at = ((MenagerieScreen) screen).tabCenter("settings");
+            if (at != null) clickAt(c, at[0], at[1]);
+        }, 5);
+        check(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (!(screen instanceof MenagerieScreen)) return "the Menagerie closed";
+            return "SETTINGS".equals(((MenagerieScreen) screen).currentTab()) ? null
+                    : "clicking the Menagerie's Settings tab did nothing";
+        });
+        run(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (screen instanceof MenagerieScreen) ((MenagerieScreen) screen).showTab("style");
+        }, 5);
         run(c -> {
             // put it back
             if (Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0]) {
@@ -569,6 +586,24 @@ public final class SelfTest {
     /** Presses and releases the left mouse button over the visible widget with this label. */
     private static String clickDiag = "no click";
 
+    /** A plain left click at a screen position, the way real input arrives. */
+    private static void clickAt(Minecraft client, double x, double y) {
+        Screen screen = ClientCompat.screen(client);
+        if (screen == null) return;
+        //? if >=26.4 {
+        /*client.setLastInputType(net.minecraft.client.InputType.MOUSE);
+        *///?}
+        //? if >=1.21.9 {
+        net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(
+                x, y, new net.minecraft.client.input.MouseButtonInfo(ClientCompat.LEFT_MOUSE, 0));
+        screen.mouseClicked(event, false);
+        screen.mouseReleased(event);
+        //?} else {
+        /*screen.mouseClicked(x, y, 0);
+        screen.mouseReleased(x, y, 0);
+        *///?}
+    }
+
     private static void clickWidget(Minecraft client, String label) {
         Screen screen = ClientCompat.screen(client);
         clickDiag = "no screen";
@@ -600,7 +635,7 @@ public final class SelfTest {
             *///?}
             //? if >=1.21.9 {
             net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(
-                    x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+                    x, y, new net.minecraft.client.input.MouseButtonInfo(ClientCompat.LEFT_MOUSE, 0));
             boolean before = Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby);
             boolean used = screen.mouseClicked(event, false);
             boolean afterClick = Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby);
