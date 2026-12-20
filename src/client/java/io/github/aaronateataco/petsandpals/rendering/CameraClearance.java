@@ -40,6 +40,9 @@ public final class CameraClearance {
 
     static boolean blocksView(AbstractPet pet, Vec3 camera) {
         AABB box = pet.getBoundingBox();
+        // a model that dangles below its box (ghast tentacles) blocks the view too
+        float hang = pet.modelHangBelow();
+        if (hang > 0.0F) box = box.expandTowards(0.0, -hang, 0.0);
         if (box.inflate(NEAR).contains(camera)) return true;
         LivingEntity owner = pet.getOwner();
         if (owner == null || owner.level() != pet.level()) return false;
