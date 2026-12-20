@@ -18,6 +18,13 @@ public final class CameraClearance {
     /** How close (in blocks) the camera may get to the pet's box before the pet hides. */
     private static final double NEAR = 0.35;
 
+    /**
+     * In first person a pet this close in front of the eye fills half the screen (it walks up
+     * while you stand at a wall, or comes to your feet when you crouch), so it hides sooner.
+     * Small enough that a pet a step away, or one you look down at by your feet, still shows.
+     */
+    private static final double FIRST_PERSON_NEAR = 0.8;
+
     private CameraClearance() {
     }
 
@@ -36,9 +43,26 @@ public final class CameraClearance {
         LivingEntity owner = pet.getOwner();
         if (owner == null || owner.level() != pet.level()) return false;
         Vec3 eye = owner.getEyePosition();
-        // first person: the camera is the owner's eye; only the "too close" rule above applies
-        if (eye.distanceToSqr(camera) < 0.25) return false;
+        // first person: the camera is the owner's eye; hide a pet right up in front of it
+        if (eye.distanceToSqr(camera) < 0.25) return closeInFront(box, camera, owner.getViewVector(1.0F));
         // third person (behind or in front): the pet is in the line between camera and owner
         return box.deflate(0.05).clip(camera, eye).isPresent();
+    }
+
+    /** The pet's box comes within FIRST_PERSON_NEAR of the eye, on the side the player faces. */
+    static boolean closeInFront(AABB box, Vec3 camera, Vec3 look) {
+        double nx = clamp(camera.x, box.minX, box.maxX);
+        double ny = clamp(camera.y, box.minY, box.maxY);
+        double nz = clamp(camera.z, box.minZ, box.maxZ);
+        double dx = nx - camera.x, dy = ny - camera.y, dz = nz - camera.z;
+        double distSqr = dx * dx + dy * dy + dz * dz;
+        if (distSqr > FIRST_PERSON_NEAR * FIRST_PERSON_NEAR) return false;
+        // in front: the box's centre is ahead of the eye (a pet beside or behind you can't block the view)
+        Vec3 centre = box.getCenter();
+        return (centre.x - camera.x) * look.x + (centre.y - camera.y) * look.y + (centre.z - camera.z) * look.z > 0.0;
+    }
+
+    private static double clamp(double v, double lo, double hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
     }
 }

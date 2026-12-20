@@ -29,6 +29,12 @@ public class ClientHappyGhast extends FlyingPet {
         return this.isBaby() ? 0.2375F : 0.3F;
     }
 
+    /** Its tentacles dangle below its body (and below its feet). */
+    @Override
+    public float modelHangBelow() {
+        return this.isBaby() ? 0.6F : 0.75F;
+    }
+
     @Override
     protected SoundEvent getAmbientSound() {
         return io.github.aaronateataco.petsandpals.mob.SoundCompat.happyGhast();

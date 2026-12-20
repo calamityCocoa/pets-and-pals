@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.56.1
+- Fixed: the 1.16.5 to 1.19.4 jars crashed on launch (Java 8 to 17), because the mixin config asked for Java 21. Each jar now asks only for the Java its Minecraft version runs on, and the build checks it
+- A pet that comes right up in front of you in first person (while you stand at a wall, or when you crouch) hides instead of filling half the screen
+- Walking: your pet now strolls three to five blocks ahead and just to one side, where you can actually see it, and catches up to that spot sooner. Before, its spot was so close it sat below the bottom of the screen
+- Crouch + right-click opens the pet menu whatever you're holding, and right-click petting works with a full hand too (only the old custom mobs still need an empty hand)
+- Menagerie: the ghast and happy ghast previews stand on their tentacles inside the stage instead of spilling over the Summon button, and the pet that's out says "Following you" even if the catalog lists it as coming soon
+
 ## 0.56.0
 - Ghast and happy ghast pets are now companion-sized (about a block and a bit) instead of four blocks across
 - Pets get out of your view: a pet hides while the camera is inside it or right up against it, and in third person while it is between the camera and you. It shows again as soon as the view is clear

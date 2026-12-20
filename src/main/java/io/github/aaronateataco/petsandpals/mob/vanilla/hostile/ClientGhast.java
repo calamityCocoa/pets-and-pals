@@ -31,6 +31,12 @@ public class ClientGhast extends FlyingPet {
         return 0.3F;
     }
 
+    /** Its tentacles dangle below its body (and below its feet). */
+    @Override
+    public float modelHangBelow() {
+        return 0.75F;
+    }
+
     @Override
     protected SoundEvent getAmbientSound() {
         return SoundEvents.GHAST_AMBIENT;
