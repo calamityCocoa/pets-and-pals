@@ -27,6 +27,8 @@ public class PetsClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        // pottering and naps would move the pet between screenshots; tricks are still tried below
+        io.github.aaronateataco.petsandpals.mob.AbstractPet.lifelike = () -> false;
         try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
             // wait for the world and player, plus a moment for chunks to draw (the chunk-render
             // wait helper was renamed between Fabric API versions, so plain ticks keep this portable)
@@ -46,6 +48,18 @@ public class PetsClientGameTest implements FabricClientGameTest {
             // the pet walks with you: after a few seconds it is near the player
             double settled = context.computeOnClient(PetsClientGameTest::petDistance);
             check(settled < 12, "pet should stay near the player, but is " + settled + " blocks away");
+
+            // every trick runs without crashing, and the sit trick wears off by itself
+            context.runOnClient(client -> {
+                for (io.github.aaronateataco.petsandpals.mob.PetLife.Trick trick
+                        : io.github.aaronateataco.petsandpals.mob.PetLife.Trick.values()) {
+                    if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) p.life().doTrick(trick);
+                }
+            });
+            context.waitTicks(80);
+            boolean stillSitting = context.computeOnClient(client ->
+                    pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p && p.isOrderedToSit());
+            check(!stillSitting, "the sit trick should end by itself");
 
             // "Call Pet to You": send the pet far away, press the key, it is back at your side
             context.runOnClient(client -> {

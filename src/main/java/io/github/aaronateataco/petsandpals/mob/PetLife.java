@@ -1,0 +1,427 @@
+package io.github.aaronateataco.petsandpals.mob;
+
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+
+/**
+ * The pet's "personality": small, purely cosmetic reactions that make it feel alive.
+ * <ul>
+ *     <li>Idle pottering: when you stand still it strolls around you and sniffs the ground.</li>
+ *     <li>Naps: stand still for two minutes (or sleep) and it sits down; move and it hops up.</li>
+ *     <li>Eye contact: look at it up close for a moment and it looks back and hops.</li>
+ *     <li>Say hi: crouch a few times quickly near it and it greets you back.</li>
+ *     <li>Cheers: when you level up, or when a fight ends, it celebrates.</li>
+ *     <li>Worry: when you get hurt it turns to look at you.</li>
+ *     <li>Shake-off: climbing out of water sprays a few droplets.</li>
+ *     <li>Hello: it greets you when it first appears.</li>
+ *     <li>Tricks: the "Pet Trick" key or petting it can make it spin, hop or sit.</li>
+ * </ul>
+ * Everything happens on the client only and gives no gameplay advantage.
+ */
+public final class PetLife {
+
+    /** Ticks the owner has to stand still before the pet starts pottering about. */
+    static final int POTTER_AFTER = 100;
+    /** Ticks the owner has to stand still before the pet sits down for a nap. */
+    static final int NAP_AFTER = 2400;
+
+    public enum Trick { HOP, SPIN, SIT }
+
+    private final AbstractPet pet;
+
+    private int ownerStillTicks = 0;
+    private double lastOwnerX, lastOwnerZ;
+    private boolean napping = false;
+    private boolean ownerWasSleeping = false;
+
+    private int eyeContactTicks = 0;
+    private int eyeContactCooldown = 200;
+
+    private boolean ownerWasCrouching = false;
+    private int crouchCount = 0;
+    private int crouchWindow = 0;
+    private int greetCooldown = 0;
+
+    private int lastOwnerLevel = -1;
+    private int lastOwnerHurtTime = 0;
+    private boolean wasInWater = false;
+    private boolean greeted = false;
+
+    /** While above zero, the pet keeps its eyes on the owner. */
+    private int lookAtOwnerTicks = 0;
+    private int spinTicks = 0;
+    private int trickSitTicks = 0;
+    private int pendingHops = 0;
+    private int hopDelay = 0;
+
+    PetLife(AbstractPet pet) {
+        this.pet = pet;
+    }
+
+    /** True while the owner has been still long enough for idle pottering. */
+    boolean ownerIdle() {
+        return this.ownerStillTicks >= POTTER_AFTER && !this.napping;
+    }
+
+    /**
+     * Runs after the goals pick their targets and before the look control applies them, so
+     * the pet can hold the owner's gaze without the random look-around goal stealing it.
+     */
+    void beforeControls(LivingEntity owner) {
+        if (owner != null && this.lookAtOwnerTicks > 0) {
+            this.pet.getLookControl().setLookAt(owner.getX(), owner.getEyeY(), owner.getZ());
+        }
+    }
+
+    /** Runs once per tick, after the vanilla entity tick. */
+    void tick(LivingEntity owner) {
+        if (owner == null || owner.level() != this.pet.level()) {
+            if (this.napping || this.trickSitTicks > 0) this.standUp(false);
+            return;
+        }
+        if (!AbstractPet.lifelike.getAsBoolean()) {
+            // moods off: no naps or reactions, but tricks you ask for still play out
+            if (this.napping) this.standUp(false);
+            this.tickTricks();
+            return;
+        }
+        if (this.lookAtOwnerTicks > 0) this.lookAtOwnerTicks--;
+        if (this.eyeContactCooldown > 0) this.eyeContactCooldown--;
+        if (this.greetCooldown > 0) this.greetCooldown--;
+
+        double distSqr = this.pet.distanceToSqr(owner);
+
+        // hello when the pet first pops in next to you
+        if (!this.greeted && this.pet.tickCount > 15) {
+            this.greeted = true;
+            if (distSqr < 64.0) this.celebrate(1, false);
+        }
+
+        this.tickStillness(owner);
+        this.tickEyeContact(owner, distSqr);
+        if (owner instanceof Player player) {
+            this.tickCrouchGreeting(player, distSqr);
+            this.tickLevelUp(player);
+        }
+        this.tickOwnerHurt(owner);
+        this.tickShakeOff();
+        this.tickTricks();
+    }
+
+    // --- stillness, pottering and naps ---
+
+    private void tickStillness(LivingEntity owner) {
+        double dx = owner.getX() - this.lastOwnerX;
+        double dz = owner.getZ() - this.lastOwnerZ;
+        this.lastOwnerX = owner.getX();
+        this.lastOwnerZ = owner.getZ();
+        boolean moved = dx * dx + dz * dz > 0.0004 || owner.isShiftKeyDown();
+        boolean sleeping = owner.isSleeping();
+        boolean wokeUp = this.ownerWasSleeping && !sleeping;
+        this.ownerWasSleeping = sleeping;
+        if (wokeUp || (moved && !sleeping)) {
+            this.ownerStillTicks = 0;
+            if (this.napping) this.standUp(true);
+            return;
+        }
+        this.ownerStillTicks++;
+        boolean napTime = sleeping || this.ownerStillTicks >= NAP_AFTER;
+        if (napTime && !this.napping && this.pet.onGround() && !this.pet.isInWater()
+                && this.pet.distanceToSqr(owner) < 64.0 && this.pet.followYOffset() <= 0.0F) {
+            this.napping = true;
+            this.pet.getNavigation().stop();
+            this.pet.setOrderedToSit(true);
+            this.pet.setInSittingPose(true);
+        }
+    }
+
+    private void standUp(boolean hop) {
+        this.napping = false;
+        this.trickSitTicks = 0;
+        this.pet.setOrderedToSit(false);
+        this.pet.setInSittingPose(false);
+        if (hop) this.hop(0.3);
+    }
+
+    // --- eye contact ---
+
+    private void tickEyeContact(LivingEntity owner, double distSqr) {
+        if (distSqr > 36.0 || this.eyeContactCooldown > 0) {
+            this.eyeContactTicks = 0;
+            return;
+        }
+        Vec3 eye = owner.getEyePosition(1.0F);
+        Vec3 view = owner.getViewVector(1.0F);
+        double tx = this.pet.getX() - eye.x;
+        double ty = this.pet.getY() + this.pet.getBbHeight() * 0.6 - eye.y;
+        double tz = this.pet.getZ() - eye.z;
+        if (isLookingAt(view.x, view.y, view.z, tx, ty, tz, 0.97)) {
+            this.eyeContactTicks++;
+            if (this.eyeContactTicks == 10) this.lookAtOwnerTicks = 40;
+            if (this.eyeContactTicks >= 25) {
+                this.eyeContactTicks = 0;
+                this.eyeContactCooldown = 600;
+                this.lookAtOwnerTicks = 40;
+                this.celebrate(1, true);
+            }
+        } else {
+            this.eyeContactTicks = 0;
+        }
+    }
+
+    /**
+     * Whether a viewer looking along (vx, vy, vz) is looking at something at offset (tx, ty, tz),
+     * i.e. the cosine of the angle between them is at least {@code minCos}.
+     */
+    public static boolean isLookingAt(double vx, double vy, double vz, double tx, double ty, double tz, double minCos) {
+        double vLen = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        double tLen = Math.sqrt(tx * tx + ty * ty + tz * tz);
+        if (vLen < 1.0E-6 || tLen < 1.0E-6) return false;
+        return (vx * tx + vy * ty + vz * tz) / (vLen * tLen) >= minCos;
+    }
+
+    // --- crouch to say hi ---
+
+    private void tickCrouchGreeting(Player owner, double distSqr) {
+        boolean crouching = owner.isShiftKeyDown();
+        if (crouching && !this.ownerWasCrouching) {
+            this.crouchCount++;
+            this.crouchWindow = 30;
+        }
+        this.ownerWasCrouching = crouching;
+        if (this.crouchWindow > 0 && --this.crouchWindow == 0) this.crouchCount = 0;
+        if (countsAsGreeting(this.crouchCount) && this.greetCooldown == 0 && distSqr < 100.0) {
+            this.crouchCount = 0;
+            this.greetCooldown = 60;
+            this.lookAtOwnerTicks = 40;
+            this.celebrate(2, true);
+        }
+    }
+
+    /** Three quick crouches in a row are the universal Minecraft "hi". */
+    public static boolean countsAsGreeting(int quickCrouches) {
+        return quickCrouches >= 3;
+    }
+
+    // --- level ups and the end of a fight ---
+
+    private void tickLevelUp(Player owner) {
+        int level = owner.experienceLevel;
+        if (this.lastOwnerLevel >= 0 && level > this.lastOwnerLevel) {
+            this.lookAtOwnerTicks = 40;
+            this.celebrate(3, false);
+            this.burst(ParticleTypes.HAPPY_VILLAGER, 8);
+        }
+        this.lastOwnerLevel = level;
+    }
+
+    /** Called by the pet when a fight around the owner is over. */
+    void onFightOver() {
+        if (!AbstractPet.lifelike.getAsBoolean()) return;
+        this.celebrate(2, false);
+        this.burst(ParticleTypes.HAPPY_VILLAGER, 6);
+    }
+
+    // --- worry ---
+
+    private void tickOwnerHurt(LivingEntity owner) {
+        int hurt = owner.hurtTime;
+        if (hurt > this.lastOwnerHurtTime && hurt > 0) {
+            this.lookAtOwnerTicks = Math.max(this.lookAtOwnerTicks, 50);
+            if (this.napping) this.standUp(true);
+        }
+        this.lastOwnerHurtTime = hurt;
+    }
+
+    // --- shake off water ---
+
+    private void tickShakeOff() {
+        boolean inWater = this.pet.isInWater();
+        if (this.wasInWater && !inWater && this.pet.followYOffset() <= 0.0F) {
+            this.burst(ParticleTypes.SPLASH, 12);
+        }
+        this.wasInWater = inWater;
+    }
+
+    // --- tricks ---
+
+    /** Performs a trick now: the "Pet Trick" key, or now and then when you pet it. */
+    public void doTrick(Trick trick) {
+        if (!this.pet.isAlive()) return;
+        switch (trick) {
+            case SPIN:
+                this.spinTicks = 20;
+                this.hop(0.25);
+                break;
+            case SIT:
+                if (this.pet.followYOffset() > 0.0F || !this.pet.onGround()) {
+                    this.celebrate(2, true);
+                    break;
+                }
+                this.trickSitTicks = 50;
+                this.pet.getNavigation().stop();
+                this.pet.setOrderedToSit(true);
+                this.pet.setInSittingPose(true);
+                this.burst(ParticleTypes.HEART, 2);
+                break;
+            default:
+                this.celebrate(2, true);
+                break;
+        }
+    }
+
+    /** A random trick. */
+    public void doRandomTrick() {
+        Trick[] all = Trick.values();
+        this.doTrick(all[this.pet.getRandom().nextInt(all.length)]);
+    }
+
+    /** Right-click petting: hearts, a happy sound and sometimes a trick. */
+    void onPetted() {
+        this.lookAtOwnerTicks = 30;
+        this.burst(ParticleTypes.HEART, 3);
+        this.playHappySound();
+        if (AbstractPet.lifelike.getAsBoolean() && this.pet.getRandom().nextInt(4) == 0) this.doRandomTrick();
+        else this.hop(0.25);
+    }
+
+    private void tickTricks() {
+        if (this.spinTicks > 0) {
+            this.spinTicks--;
+            float yaw = this.pet.getYRot() + 18.0F;
+            this.pet.setYRot(yaw);
+            this.pet.setYHeadRot(yaw);
+            this.pet.yBodyRot = yaw;
+        }
+        if (this.trickSitTicks > 0 && --this.trickSitTicks == 0 && !this.napping) {
+            this.standUp(true);
+        }
+        if (this.pendingHops > 0 && --this.hopDelay <= 0) {
+            if (this.hop(0.32)) {
+                this.pendingHops--;
+                this.hopDelay = 8;
+            }
+        }
+    }
+
+    // --- shared bits ---
+
+    /** A burst of happy hops and hearts. */
+    private void celebrate(int hops, boolean hearts) {
+        if (this.napping) this.standUp(false);
+        this.pendingHops = Math.max(this.pendingHops, hops);
+        this.hopDelay = 0;
+        if (hearts) this.burst(ParticleTypes.HEART, 2 + hops);
+        this.playHappySound();
+    }
+
+    /** Hops if on the ground (flyers bob up instead); returns whether it hopped. */
+    private boolean hop(double strength) {
+        Vec3 motion = this.pet.getDeltaMovement();
+        if (this.pet.followYOffset() > 0.0F || this.pet.isInWater()) {
+            this.pet.setDeltaMovement(motion.x, Math.max(motion.y, strength * 0.5), motion.z);
+            return true;
+        }
+        if (!this.pet.onGround()) return false;
+        this.pet.setDeltaMovement(motion.x, strength, motion.z);
+        return true;
+    }
+
+    private void burst(ParticleOptions particle, int count) {
+        double w = this.pet.getBbWidth();
+        double h = this.pet.getBbHeight();
+        for (int i = 0; i < count; i++) {
+            double ox = (this.pet.getRandom().nextDouble() - 0.5) * w * 1.6;
+            double oz = (this.pet.getRandom().nextDouble() - 0.5) * w * 1.6;
+            double oy = h * (0.6 + this.pet.getRandom().nextDouble() * 0.6);
+            this.pet.level().addParticle(particle, this.pet.getX() + ox, this.pet.getY() + oy, this.pet.getZ() + oz,
+                    0.0, 0.05, 0.0);
+        }
+    }
+
+    private void playHappySound() {
+        float volume = (float) AbstractPet.soundVolume.getAsDouble();
+        if (volume <= 0.0F || this.pet.getAmbientSound() == null) return;
+        float pitch = 1.15F + this.pet.getRandom().nextFloat() * 0.2F;
+        this.pet.level().playLocalSound(this.pet, this.pet.getAmbientSound(), SoundSource.NEUTRAL, volume, pitch);
+    }
+
+    /**
+     * Idle pottering: while the owner stands still, the pet strolls to a nearby spot around
+     * them now and then and sniffs the ground there.
+     */
+    static final class PotterGoal extends Goal {
+        private final AbstractPet pet;
+        private int ticks;
+        private int sniffTicks;
+        private int cooldown = 60;
+
+        PotterGoal(AbstractPet pet) {
+            this.pet = pet;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (this.cooldown > 0) {
+                this.cooldown--;
+                return false;
+            }
+            LivingEntity owner = this.pet.getOwner();
+            if (owner == null || !AbstractPet.lifelike.getAsBoolean() || !this.pet.life().ownerIdle()
+                    || this.pet.isOrderedToSit() || this.pet.isPerched() || this.pet.isOrbMode()
+                    || this.pet.distanceToSqr(owner) > 49.0 || this.pet.getRandom().nextInt(60) != 0) {
+                return false;
+            }
+            double angle = this.pet.getRandom().nextDouble() * Math.PI * 2.0;
+            double radius = 1.5 + this.pet.getRandom().nextDouble() * (this.pet.stopDistance() + 1.5);
+            double x = owner.getX() + Mth.cos((float) angle) * radius;
+            double z = owner.getZ() + Mth.sin((float) angle) * radius;
+            double y = owner.getY() + this.pet.followYOffset();
+            try {
+                return this.pet.getNavigation().moveTo(x, y, z, 0.6);
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        @Override
+        public void start() {
+            this.ticks = 0;
+            this.sniffTicks = 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            LivingEntity owner = this.pet.getOwner();
+            return owner != null && this.ticks < 160 && this.pet.life().ownerIdle()
+                    && (this.sniffTicks == 0 || this.sniffTicks < 40);
+        }
+
+        @Override
+        public void tick() {
+            this.ticks++;
+            if (this.pet.getNavigation().isDone()) {
+                this.sniffTicks++;
+                // nose to the ground, a little in front
+                double yaw = Math.toRadians(this.pet.getYRot());
+                this.pet.getLookControl().setLookAt(
+                        this.pet.getX() - Math.sin(yaw), this.pet.getY() - 0.5, this.pet.getZ() + Math.cos(yaw));
+            }
+        }
+
+        @Override
+        public void stop() {
+            this.pet.getNavigation().stop();
+            this.cooldown = 80 + this.pet.getRandom().nextInt(160);
+        }
+    }
+}

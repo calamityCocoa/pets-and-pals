@@ -189,6 +189,8 @@ public class PetsConfig implements ConfigData {
      * {@code /pals ...}. Turn off on servers whose own {@code /pet} commands they'd hide.
      */
     public Boolean shortCommands = true;
+    /** "Lively moods": idle pottering, naps, reactions (hi, eye contact, cheers) and tricks. */
+    public Boolean lifelike = true;
 
     public static final String FILE_NAME = "pets-and-pals";
     static final String LEGACY_FILE_NAME = "petsconfig";

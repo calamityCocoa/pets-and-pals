@@ -346,10 +346,10 @@ public class MenagerieScreen extends Screen {
 
         // --- Settings tab ---
         y = this.contentTop + 12;
-        this.onTab(Tab.SETTINGS, new PercentSlider(this.colX, y, this.colW, 20, "Speed", 0.25, 3.0,
+        // speed and volume share a row so "Lively moods" fits without growing the window
+        this.onTab(Tab.SETTINGS, new PercentSlider(this.colX, y, colHalf, 20, "Speed", 0.25, 3.0,
                 CONFIG.petSpeed, value -> CONFIG.petSpeed = (float) value));
-        y += 22;
-        this.onTab(Tab.SETTINGS, new PercentSlider(this.colX, y, this.colW, 20, "Volume", 0.0, 1.0,
+        this.onTab(Tab.SETTINGS, new PercentSlider(this.colX + this.colW - colHalf, y, colHalf, 20, "Volume", 0.0, 1.0,
                 CONFIG.petVolume == null ? 1.0f : CONFIG.petVolume, value -> CONFIG.petVolume = (float) value));
         y += 22;
         this.onTab(Tab.SETTINGS, Button.builder(this.realPetLabel(), b -> {
@@ -358,6 +358,15 @@ public class MenagerieScreen extends Screen {
         }).bounds(this.colX, y, this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "How your pet acts when one of your real tamed pets (wolves, cats, other pet mods) is near: "
                         + "say hi with hearts, or step out of the way until it leaves."))).build());
+        y += 22;
+        this.onTab(Tab.SETTINGS, Button.builder(this.livelyLabel(), b -> {
+            CONFIG.lifelike = Boolean.FALSE.equals(CONFIG.lifelike);
+            this.saveConfig();
+            b.setMessage(this.livelyLabel());
+        }).bounds(this.colX, y, this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Your pet potters around you, naps when you stand still, says hi back when you crouch three times, "
+                        + "cheers when you level up or win a fight, and does tricks when you pet it "
+                        + "or press the Pet Trick key (set it in Controls)."))).build());
         y += 36;
         this.onTab(Tab.SETTINGS, Button.builder(Component.literal("Advanced settings..."), b -> {
             if (this.minecraft == null) return;
@@ -853,6 +862,10 @@ public class MenagerieScreen extends Screen {
             this.raftPreview = raft;
         }
         return this.raftPreview;
+    }
+
+    private Component livelyLabel() {
+        return Component.literal(Boolean.FALSE.equals(CONFIG.lifelike) ? "Lively moods: OFF" : "Lively moods: ON");
     }
 
     private Component realPetLabel() {

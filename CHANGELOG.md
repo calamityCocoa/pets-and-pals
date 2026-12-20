@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.52.0
+- Lively moods (on by default, Menagerie > Settings): your pet now has a little personality
+  - Stand still and it potters around you, sniffing the ground; stand still for two minutes, or go to bed, and it sits down for a nap until you move
+  - Look at it up close for a moment and it looks back at you and hops
+  - Crouch three times quickly and it says hi back with hearts
+  - It cheers when you level up and when a fight with monsters is over
+  - It turns to look at you when you get hurt, shakes off water when it climbs out, and says hello when it first appears
+- Tricks: petting your pet (right-click) sometimes makes it spin, hop or sit, and the new "Pet Trick" key (unbound, set it in Controls) does one on demand
+- Petting hearts now float up around the pet instead of flying off
+- Speed and Volume share one row in Menagerie > Settings
+
 ## 0.51.0
 - Pets&Pals now also runs on NeoForge for Minecraft 26.1.2, 26.2, 26.3 and 26.4.1 (jars ending in `-neoforge.jar`). It needs Cloth Config and YACL; the Config button in NeoForge's mod list opens the Menagerie
 - The Menagerie no longer crashes when opened before a world has loaded on NeoForge (it skips the item icons there)

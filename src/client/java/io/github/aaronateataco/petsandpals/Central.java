@@ -739,6 +739,7 @@ public class Central implements ClientModInitializer {
         if (CONFIG.petVolume == null) CONFIG.petVolume = 1.0f;
         AbstractPet.speedMultiplier = () -> CONFIG.petSpeed;
         AbstractPet.soundVolume = () -> CONFIG.petVolume;
+        AbstractPet.lifelike = () -> !Boolean.FALSE.equals(CONFIG.lifelike);
         if (CONFIG.raftWood == null) CONFIG.raftWood = "spruce";
         // cushions are a backport here - bare deck by default, unlike 26.3+
         if (CONFIG.cushionColor == null) CONFIG.cushionColor = "none";
@@ -1692,6 +1693,20 @@ public class Central implements ClientModInitializer {
         if (!Boolean.TRUE.equals(CONFIG.petOn) || Minecraft.getInstance().level == null) return;
         despawnPet();
         summonPet();
+    }
+
+    /**
+     * Makes the pet do a random trick (spin, hop or sit). Used by the "Pet Trick" key.
+     * Returns false when there's no pet out to do it.
+     */
+    public static boolean petTrick() {
+        for (Entity entity : summonedEntity) {
+            if (entity instanceof AbstractPet pet && !entity.isRemoved()) {
+                pet.life().doRandomTrick();
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Turns the pet on or off and saves it; returns whether it's on now. Used by the toggle key. */
