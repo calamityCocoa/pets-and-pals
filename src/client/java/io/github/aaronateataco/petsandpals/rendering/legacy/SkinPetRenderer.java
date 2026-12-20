@@ -68,18 +68,6 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         return type;
     }
 
-    private static final Map<AbstractPet, EntityType<?>> OWN_TYPE = new WeakHashMap<>();
-
-    /** The pet's own vanilla mob type (not a stand-in), cached per pet. */
-    private static EntityType<?> vanillaTypeOf(AbstractPet pet) {
-        return OWN_TYPE.computeIfAbsent(pet, p -> {
-            String path = BuiltInRegistries.ENTITY_TYPE.getKey(p.getType()).getPath();
-            if (path.startsWith("client")) path = path.substring("client".length());
-            path = SPELLINGS.getOrDefault(path, path);
-            return BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(path)).orElse(null);
-        });
-    }
-
     /** The look-alike for a pet whose own mob this version lacks or has switched off. */
     static EntityType<?> standInFor(AbstractPet pet) {
         String path = BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).getPath();
@@ -91,8 +79,11 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
 
     private static LivingEntity skinFor(AbstractPet pet) {
         LivingEntity skin = SKINS.get(pet);
-        if (skin != null && skin.level() == pet.level()) return skin;
-        EntityType<?> type = vanillaTypeFor(pet);
+        // some skins are a different vanilla mob (zombie horse, glow squid)
+        EntityType<?> swap = LegacySkins.swapType(BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).getPath());
+        if (skin != null && skin.level() == pet.level() && (swap == null || skin.getType() == swap)
+                && (swap != null || skin.getType() == vanillaTypeFor(pet) || skin.getType() == standInFor(pet))) return skin;
+        EntityType<?> type = swap != null ? swap : vanillaTypeFor(pet);
         if (type == null) return null;
         try {
             Entity created = type.create(pet.level());
@@ -137,7 +128,7 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         if (skin instanceof Mob mob) mob.setBaby(pet.isBaby() || AbstractPet.babyMode.getAsBoolean());
         if (skin instanceof TamableAnimal tame) tame.setInSittingPose(pet.isInSittingPose());
         // stand-ins (a sheep standing in for a goat) keep their default look
-        if (skin.getType() == vanillaTypeOf(pet)) LegacySkins.apply(skin);
+        if (skin.getType() != standInFor(pet)) LegacySkins.apply(skin);
         // walk cycle: advance once per game tick by the pet's own stride
         Integer last = LAST_TICK.get(pet);
         if (last == null || last != pet.tickCount) {

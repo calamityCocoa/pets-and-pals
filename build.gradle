@@ -51,6 +51,9 @@ if (stonecutter.eval(mc, "<26.1")) {
     olderRenames[/textures\/entity\/wandering_trader\/wandering_trader\.png/] = 'textures/entity/wandering_trader.png'
     olderRenames[/textures\/entity\/phantom\/phantom\.png/] = 'textures/entity/phantom.png'
     olderRenames[/textures\/entity\/turtle\/turtle\.png/] = 'textures/entity/turtle/big_sea_turtle.png'
+    // variant textures were <variant>_<mob>.png (chicken, cow, pig, panda) or bare <variant>.png (rabbit, llama)
+    olderRenames[/textures\/entity\/(chicken|cow|pig|panda)\/\1_(\w+)\.png/] = 'textures/entity/$1/$2_$1.png'
+    olderRenames[/textures\/entity\/(rabbit|llama)\/\1_(\w+)\.png/] = 'textures/entity/$1/$2.png'
 }
 if (stonecutter.eval(mc, "<1.21.11")) {
     // 1.21.11 renamed ResourceLocation to Identifier.
@@ -277,9 +280,14 @@ def adaptAccessWidenerLine = { String line ->
     if (stonecutter.eval(mc, "<1.20") && line.contains("EASTER_EGG_LOGO")) return null
     if (stonecutter.eval(mc, "<1.19.4") && line.contains("/LogoRenderer ")) return null
     if (stonecutter.eval(mc, "<1.17") && line.contains(" entityStorage ")) return null // 1.16 has no entity sections
+    // entries only the legacy renderer (rendering/legacy, before 1.21.2) uses
+    if (line.contains("# legacy") && stonecutter.eval(mc, ">=1.21.2")) return null
+    line = line.replace(" # legacy skins", "")
+    if (stonecutter.eval(mc, "<1.17") && line.contains("/axolotl/")) return null
     return line
 }
-if (obfuscated) {
+// always written (not only when obfuscated) so the per-version filters apply everywhere
+if (true) {
     accessWidenerFile = file("build/generated/pets-and-pals.accesswidener")
     accessWidenerFile.parentFile.mkdirs()
     accessWidenerFile.text = accessWidenerSource.readLines().collect(adaptAccessWidenerLine).findAll { it != null }.join("\n") + "\n"
@@ -399,7 +407,7 @@ processResources {
             filter { it.replace('"fabric-api":', '"fabric":').replace('"cloth-config":', '"cloth-config2":') }
         }
     }
-    if (obfuscated) {
+    if (true) {
         // same per-line rewrite as the copy Loom reads (a null drops the line)
         filesMatching("pets-and-pals.accesswidener") {
             filter { adaptAccessWidenerLine(it) }
