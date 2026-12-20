@@ -223,7 +223,7 @@ public final class PetLife {
         }
         int holiday = holidayOn(java.time.LocalDate.now());
         if (holiday == HALLOWEEN) this.burst(ParticleTypes.SOUL, 3);
-        else if (holiday == CHRISTMAS) this.burst(ParticleTypes.ITEM_SNOWBALL, 6);
+        else if (holiday == CHRISTMAS) this.burst(ParticleTypes.END_ROD, 5); // twinkling lights (26.4 has no snowball particle)
         else if (holiday == NEW_YEAR) this.burst(ParticleTypes.FIREWORK, 8);
     }
 
