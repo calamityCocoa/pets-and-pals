@@ -7,7 +7,8 @@
   - Crouch three times quickly and it says hi back with hearts
   - It cheers when you level up and when a fight with monsters is over
   - It turns to look at you when you get hurt, shakes off water when it climbs out, and says hello when it first appears
-- Tricks: petting your pet (right-click) sometimes makes it spin, hop or sit, and the new "Pet Trick" key (unbound, set it in Controls) does one on demand
+- Friendship: each pet has its own bond that grows when you pet it, say hi, make eye contact and spend time together. It goes New friend, Pal, Buddy, Best friend, Soulmate, and each level is celebrated and unlocks a trick
+- Tricks: Hop, Sit (Pal), Spin (Buddy) and Dance (Best friend). Ask for one from the new Bond tab in the Menagerie, with the new "Pet Trick" key (unbound, set it in Controls), or pet your pet and it sometimes does one by itself
 - Petting hearts now float up around the pet instead of flying off
 - Speed and Volume share one row in Menagerie > Settings
 

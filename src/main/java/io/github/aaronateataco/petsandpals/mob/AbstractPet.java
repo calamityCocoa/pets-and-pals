@@ -71,6 +71,12 @@ public abstract class AbstractPet extends TamableAnimal {
     /** "Lively moods" setting: idle pottering, naps, reactions and tricks (see PetLife). */
     public static java.util.function.BooleanSupplier lifelike = () -> true;
 
+    /** Adds friendship points to the active pet, wired up by Friendship on the client. */
+    public static java.util.function.IntConsumer friendshipGain = n -> {};
+
+    /** The active pet's friendship level (0-4), wired up by Friendship on the client. */
+    public static java.util.function.IntSupplier friendshipLevel = () -> 0;
+
     /** True while in first person, wired up in Central. */
     public static java.util.function.BooleanSupplier firstPersonView = () -> true;
 

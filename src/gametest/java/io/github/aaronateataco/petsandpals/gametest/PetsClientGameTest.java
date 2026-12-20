@@ -182,7 +182,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.waitTicks(80);
 
         context.getInput().setCursorPos(420, 330);
-        for (String tab : List.of("pets", "style", "settings")) {
+        for (String tab : List.of("pets", "style", "bond", "settings")) {
             context.setScreen(() -> new MenagerieScreen(null));
             context.runOnClient(client -> {
                 if (io.github.aaronateataco.petsandpals.ClientCompat.screen(client) instanceof MenagerieScreen menagerie) {
@@ -226,7 +226,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(shot);
         List<String> problems = new ArrayList<>(context.computeOnClient(PetsClientGameTest::layoutProblems));
         // the other tabs have their own buttons: they must fit too
-        for (String tab : List.of("style", "settings")) {
+        for (String tab : List.of("style", "bond", "settings")) {
             context.runOnClient(client -> {
                 if (io.github.aaronateataco.petsandpals.ClientCompat.screen(client) instanceof MenagerieScreen menagerie) {
                     menagerie.showTab(tab);

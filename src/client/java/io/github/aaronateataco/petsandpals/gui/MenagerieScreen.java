@@ -3,6 +3,7 @@ package io.github.aaronateataco.petsandpals.gui;
 import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.Central;
+import io.github.aaronateataco.petsandpals.Friendship;
 import io.github.aaronateataco.petsandpals.PetsConfig;
 import io.github.aaronateataco.petsandpals.PetsConfigScreen;
 import io.github.aaronateataco.petsandpals.api.PetSpecies;
@@ -61,7 +62,7 @@ public class MenagerieScreen extends Screen {
     private static final int C_TEXT = 0xFF404040;
     private static final int C_TEXT_SOFT = 0xFF707070;
 
-    private enum Tab { PETS("Pets"), STYLE("Style"), SETTINGS("Settings");
+    private enum Tab { PETS("Pets"), STYLE("Style"), BOND("Bond"), SETTINGS("Settings");
         final String label;
         Tab(String label) { this.label = label; }
     }
@@ -344,6 +345,25 @@ public class MenagerieScreen extends Screen {
             b.setMessage(this.cushionLabel());
         }).bounds(this.colX + this.colW - colHalf, y, colHalf, 20).build());
 
+        // --- Bond tab: friendship and the trick board ---
+        int level = Friendship.levelFor(Friendship.points(CONFIG.activePet));
+        y = this.contentTop + 56;
+        io.github.aaronateataco.petsandpals.mob.PetLife.Trick[] tricks = io.github.aaronateataco.petsandpals.mob.PetLife.Trick.values();
+        for (int i = 0; i < tricks.length; i++) {
+            io.github.aaronateataco.petsandpals.mob.PetLife.Trick trick = tricks[i];
+            boolean open = trick.unlocked(level);
+            int bx = i % 2 == 0 ? this.colX : this.colX + this.colW - colHalf;
+            int by = y + (i / 2) * 22;
+            Button trickButton = this.onTab(Tab.BOND, Button.builder(Component.literal(trick.label), b -> {
+                // close first so the trick plays out in the world, not behind the menu
+                this.onClose();
+                Central.petTrick(trick);
+            }).bounds(bx, by, colHalf, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(open
+                    ? "Ask your pet to " + trick.label.toLowerCase(java.util.Locale.ROOT)
+                    : "Unlocks when your pet is your " + Friendship.levelName(trick.minLevel)))).build());
+            trickButton.active = open && Boolean.TRUE.equals(CONFIG.petOn);
+        }
+
         // --- Settings tab ---
         y = this.contentTop + 12;
         // speed and volume share a row so "Lively moods" fits without growing the window
@@ -405,7 +425,7 @@ public class MenagerieScreen extends Screen {
         this.updateSummonState();
     }
 
-    /** Opens a tab by name ("pets", "style" or "settings"); used by the in-game tests. */
+    /** Opens a tab by name ("pets", "style", "bond" or "settings"); used by the in-game tests. */
     public void showTab(String name) {
         for (Tab t : Tab.values()) {
             if (t.name().equalsIgnoreCase(name)) this.switchTab(t);
@@ -1021,12 +1041,36 @@ public class MenagerieScreen extends Screen {
                     this.footerText(graphics, "Summon this pet to restyle it", C_TEXT_SOFT, this.colX);
                 }
             }
+            case BOND -> this.drawBondTab(graphics);
             case SETTINGS -> {
                 this.label(graphics, "Behaviour", this.contentTop + 2);
                 this.label(graphics, "More", this.contentTop + 82);
                 this.note(graphics, "Names and skins are saved per pet", this.contentTop + 118);
             }
         }
+    }
+
+    /** Friendship level, a progress bar to the next level, and how to grow it. */
+    private void drawBondTab(GuiGraphicsExtractor graphics) {
+        int points = Friendship.points(CONFIG.activePet);
+        int level = Friendship.levelFor(points);
+        int next = Friendship.nextThreshold(level);
+        this.label(graphics, "Your " + Central.activePetDisplayName() + " is your", this.contentTop + 2);
+        graphics.text(this.font, Component.literal(Friendship.levelName(level)), this.colX, this.contentTop + 14,
+                0xFFC0398F, false);
+        // progress bar to the next level
+        int barY = this.contentTop + 26;
+        this.trough(graphics, this.colX, barY, this.colW, 8);
+        int floor = Friendship.nextThreshold(level - 1 < 0 ? -1 : level - 1);
+        if (level == 0) floor = 0;
+        double frac = next < 0 ? 1.0 : (points - floor) / (double) Math.max(1, next - floor);
+        int fill = (int) ((this.colW - 2) * Math.max(0.0, Math.min(1.0, frac)));
+        if (fill > 0) graphics.fill(this.colX + 1, barY + 1, this.colX + 1 + fill, barY + 7, 0xFFE0559F);
+        this.note(graphics, next < 0 ? "Inseparable!" : points + " / " + next + " to " + Friendship.levelName(level + 1),
+                this.contentTop + 36);
+        this.label(graphics, "Tricks", this.contentTop + 46);
+        this.note(graphics, "Pet it, say hi (crouch 3x), spend time", this.contentTop + 104);
+        this.note(graphics, "together. Pet Trick key: set in Controls", this.contentTop + 114);
     }
 
     private void drawPetsTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {

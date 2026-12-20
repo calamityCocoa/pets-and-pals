@@ -740,6 +740,8 @@ public class Central implements ClientModInitializer {
         AbstractPet.speedMultiplier = () -> CONFIG.petSpeed;
         AbstractPet.soundVolume = () -> CONFIG.petVolume;
         AbstractPet.lifelike = () -> !Boolean.FALSE.equals(CONFIG.lifelike);
+        if (CONFIG.friendship == null) CONFIG.friendship = "";
+        Friendship.install();
         if (CONFIG.raftWood == null) CONFIG.raftWood = "spruce";
         // cushions are a backport here - bare deck by default, unlike 26.3+
         if (CONFIG.cushionColor == null) CONFIG.cushionColor = "none";
@@ -1700,9 +1702,15 @@ public class Central implements ClientModInitializer {
      * Returns false when there's no pet out to do it.
      */
     public static boolean petTrick() {
+        return petTrick(null);
+    }
+
+    /** Makes the pet do one trick (null = a random unlocked one); false when no pet is out. */
+    public static boolean petTrick(io.github.aaronateataco.petsandpals.mob.PetLife.Trick trick) {
         for (Entity entity : summonedEntity) {
             if (entity instanceof AbstractPet pet && !entity.isRemoved()) {
-                pet.life().doRandomTrick();
+                if (trick == null) pet.life().doRandomTrick();
+                else pet.life().doTrick(trick);
                 return true;
             }
         }

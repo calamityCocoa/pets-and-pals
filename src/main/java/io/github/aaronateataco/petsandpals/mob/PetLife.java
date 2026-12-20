@@ -33,7 +33,30 @@ public final class PetLife {
     /** Ticks the owner has to stand still before the pet sits down for a nap. */
     static final int NAP_AFTER = 2400;
 
-    public enum Trick { HOP, SPIN, SIT }
+    /** Tricks, each unlocked at a friendship level (see Friendship on the client). */
+    public enum Trick {
+        HOP("Hop", 0), SIT("Sit", 1), SPIN("Spin", 2), DANCE("Dance", 3);
+
+        public final String label;
+        public final int minLevel;
+
+        Trick(String label, int minLevel) {
+            this.label = label;
+            this.minLevel = minLevel;
+        }
+
+        public boolean unlocked(int level) {
+            return level >= this.minLevel;
+        }
+
+        /** The trick a level unlocks, or null. */
+        public static String unlockedAt(int level) {
+            for (Trick t : values()) {
+                if (t.minLevel == level && level > 0) return t.label;
+            }
+            return null;
+        }
+    }
 
     private final AbstractPet pet;
 
@@ -61,6 +84,9 @@ public final class PetLife {
     private int trickSitTicks = 0;
     private int pendingHops = 0;
     private int hopDelay = 0;
+    private int pettingCooldown = 0;
+    private int togetherTicks = 0;
+    private int greetBondCooldown = 0;
 
     PetLife(AbstractPet pet) {
         this.pet = pet;
@@ -86,6 +112,13 @@ public final class PetLife {
         if (owner == null || owner.level() != this.pet.level()) {
             if (this.napping || this.trickSitTicks > 0) this.standUp(false);
             return;
+        }
+        // a point of friendship for every minute spent together
+        if (this.pettingCooldown > 0) this.pettingCooldown--;
+        if (this.greetBondCooldown > 0) this.greetBondCooldown--;
+        if (this.pet.distanceToSqr(owner) < 256.0 && ++this.togetherTicks >= 1200) {
+            this.togetherTicks = 0;
+            AbstractPet.friendshipGain.accept(1);
         }
         if (!AbstractPet.lifelike.getAsBoolean()) {
             // moods off: no naps or reactions, but tricks you ask for still play out
@@ -171,6 +204,7 @@ public final class PetLife {
                 this.eyeContactCooldown = 600;
                 this.lookAtOwnerTicks = 40;
                 this.celebrate(1, true);
+                AbstractPet.friendshipGain.accept(1);
             }
         } else {
             this.eyeContactTicks = 0;
@@ -203,6 +237,11 @@ public final class PetLife {
             this.greetCooldown = 60;
             this.lookAtOwnerTicks = 40;
             this.celebrate(2, true);
+            if (this.greetBondCooldown == 0) {
+                // saying hi counts once a minute, so crouch-spamming can't farm friendship
+                this.greetBondCooldown = 1200;
+                AbstractPet.friendshipGain.accept(2);
+            }
         }
     }
 
@@ -261,6 +300,14 @@ public final class PetLife {
                 this.spinTicks = 20;
                 this.hop(0.25);
                 break;
+            case DANCE:
+                // two full turns while bouncing, with music notes
+                this.spinTicks = 40;
+                this.pendingHops = 3;
+                this.hopDelay = 0;
+                this.burst(ParticleTypes.NOTE, 4);
+                this.playHappySound();
+                break;
             case SIT:
                 if (this.pet.followYOffset() > 0.0F || !this.pet.onGround()) {
                     this.celebrate(2, true);
@@ -278,14 +325,29 @@ public final class PetLife {
         }
     }
 
-    /** A random trick. */
+    /** A random trick out of the ones your friendship level has unlocked. */
     public void doRandomTrick() {
-        Trick[] all = Trick.values();
-        this.doTrick(all[this.pet.getRandom().nextInt(all.length)]);
+        int level = AbstractPet.friendshipLevel.getAsInt();
+        java.util.List<Trick> open = new java.util.ArrayList<>();
+        for (Trick t : Trick.values()) {
+            if (t.unlocked(level)) open.add(t);
+        }
+        this.doTrick(open.get(this.pet.getRandom().nextInt(open.size())));
+    }
+
+    /** A new friendship level: a big happy celebration. */
+    public void celebrateBond() {
+        this.lookAtOwnerTicks = 60;
+        this.celebrate(3, true);
+        this.burst(ParticleTypes.HAPPY_VILLAGER, 10);
     }
 
     /** Right-click petting: hearts, a happy sound and sometimes a trick. */
     void onPetted() {
+        if (this.pettingCooldown == 0) {
+            this.pettingCooldown = 40;
+            AbstractPet.friendshipGain.accept(3);
+        }
         this.lookAtOwnerTicks = 30;
         this.burst(ParticleTypes.HEART, 3);
         this.playHappySound();
@@ -296,6 +358,7 @@ public final class PetLife {
     private void tickTricks() {
         if (this.spinTicks > 0) {
             this.spinTicks--;
+            if (this.spinTicks % 10 == 5 && this.pendingHops > 0) this.burst(ParticleTypes.NOTE, 1);
             float yaw = this.pet.getYRot() + 18.0F;
             this.pet.setYRot(yaw);
             this.pet.setYHeadRot(yaw);
