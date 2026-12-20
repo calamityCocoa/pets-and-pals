@@ -870,14 +870,29 @@ public class MenagerieScreen extends Screen {
 
     /** The spawn egg for a species, or a name tag for pets the game has no egg for. */
     private ItemStack icon(Entry entry) {
-        return this.icons.computeIfAbsent(entry.name(), id -> {
-            if (!entry.isAddon()) {
-                var egg = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(
-                        net.minecraft.resources.Identifier.withDefaultNamespace(id.toLowerCase(Locale.ROOT) + "_spawn_egg"));
-                if (egg.isPresent() && egg.get() != Items.AIR) return new ItemStack(egg.get());
-            }
-            return new ItemStack(Items.NAME_TAG);
-        });
+        ItemStack cached = this.icons.get(entry.name());
+        if (cached != null) return cached;
+        ItemStack icon = stackOf(Items.NAME_TAG);
+        if (!entry.isAddon()) {
+            var egg = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(
+                    net.minecraft.resources.Identifier.withDefaultNamespace(entry.name().toLowerCase(Locale.ROOT) + "_spawn_egg"));
+            if (egg.isPresent() && egg.get() != Items.AIR) icon = stackOf(egg.get());
+        }
+        if (!icon.isEmpty()) this.icons.put(entry.name(), icon);
+        return icon;
+    }
+
+    /**
+     * An item stack, or an empty one where none can be made yet: NeoForge binds item components
+     * only once a world's registries load, so from the title screen (its mod list's Config
+     * button) {@code new ItemStack} throws. The Menagerie then just draws no item icons.
+     */
+    private static ItemStack stackOf(net.minecraft.world.level.ItemLike item) {
+        try {
+            return new ItemStack(item);
+        } catch (NullPointerException e) {
+            return ItemStack.EMPTY;
+        }
     }
 
     // clicking a species applies it right away
@@ -1453,9 +1468,9 @@ public class MenagerieScreen extends Screen {
      *  dangle animation, and the close fade - always last so nothing else covers them. */
     private void renderOverlays(@NotNull GuiGraphicsExtractor graphics, float partialTick) {
         if (this.naming) {
-            graphics.item(new ItemStack(Items.NAME_TAG), this.tagDrawX(), this.tagDrawY());
+            graphics.item(stackOf(Items.NAME_TAG), this.tagDrawX(), this.tagDrawY());
             if (CONFIG.isBaby && !CONFIG.babyLocked) {
-                graphics.item(new ItemStack(ClientCompat.GOLDEN_DANDELION),
+                graphics.item(stackOf(ClientCompat.GOLDEN_DANDELION),
                         this.dandelionDrawX(), this.dandelionDrawY());
             }
         }
