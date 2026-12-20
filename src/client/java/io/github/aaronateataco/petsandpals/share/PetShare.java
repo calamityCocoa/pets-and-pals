@@ -118,6 +118,7 @@ public final class PetShare {
     /** Called every client tick. Does its work once a second. */
     public static void tick(Minecraft minecraft, int tick) {
         end();
+        SKINS.keySet().removeIf(Entity::isRemoved);
         if (tick % 20 != 0) return;
         boolean wanted = enabled() && minecraft.level != null && minecraft.player != null && minecraft.getCurrentServer() != null;
         String wantedRoom = wanted ? roomFor(minecraft.getCurrentServer().ip) : null;
@@ -412,8 +413,12 @@ public final class PetShare {
     // While a friend's pet is turned into a render state, and again while that state is drawn,
     // the config field briefly holds the friend's choice instead. Client thread only.
 
-    /** Friend's pet -> {config field name or null, skin}. */
-    private static final Map<Entity, String[]> SKINS = new java.util.WeakHashMap<>();
+    /**
+     * Friend's pet -> {config field name or null, skin}. By identity: Entity's equals and
+     * hashCode follow its id, which changes when the pet is added to the level. Removed pets
+     * are dropped every tick.
+     */
+    private static final Map<Entity, String[]> SKINS = new java.util.IdentityHashMap<>();
     /** Render state -> the same, for the draw step. */
     private static final Map<Object, String[]> STATE_SKINS = new java.util.WeakHashMap<>();
     /** {field, the player's own value} while a swap is in effect, else null. */
