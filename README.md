@@ -127,9 +127,9 @@ This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Conf
 
 ## Privacy & Compliance
 Pets&Pals is a purely client-side, cosmetic mod:
-- **No data collection.** The mod has no telemetry, no analytics, no network calls of its own, and stores nothing but your local settings file. Pet packs are read from your own `pets` folder, as data only. There is no personal data to process, so there is nothing to consent to under GDPR or similar privacy laws.
+- **No data collection.** The mod has no telemetry or analytics, and stores nothing but your local settings file and your `pets` folder. Pet packs are read from your own `pets` folder, as data only. The one network feature, **Share my pet online**, is off until you turn it on. When it's on, the Pets&Pals relay gets your Minecraft name and UUID (checked with Mojang), a hash of the server address (never the address), your pet's species and name, and any pet-pack file under 1 MB that your pet uses. Pets are forgotten when you leave, shared files are deleted after 30 days, and nothing is logged. See `relay/README.md`.
 - **Minecraft EULA & Usage Guidelines.** The mod is free, gives no gameplay advantage (pets are visual companions with no combat, mining, or movement benefits to the player), sells nothing, and ships no Mojang assets - it only references the game's own resources at runtime, as mods are permitted to do.
-- **Server rules.** Because pets exist only on your client and are invisible to servers and other players, they don't affect server gameplay. As with any client mod, individual servers set their own allowed-modifications policies - if a server has a strict mods list, check it before playing.
+- **Server rules.** Because pets exist only on your client and are invisible to servers (and to other players, unless you both turn on Share my pet online), they don't affect server gameplay. As with any client mod, individual servers set their own allowed-modifications policies - if a server has a strict mods list, check it before playing.
 
 ## FAQ
 **Is this mod paid/are some features paid?**

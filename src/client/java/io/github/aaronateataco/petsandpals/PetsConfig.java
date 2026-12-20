@@ -191,6 +191,10 @@ public class PetsConfig implements ConfigData {
     public Boolean shortCommands = true;
     /** "Lively moods": idle pottering, naps, reactions (hi, eye contact, cheers) and tricks. */
     public Boolean lifelike = true;
+    /** "Share my pet": show your pet to, and see the pets of, players on the same server who turned it on too. Off by default. */
+    public Boolean sharePet = false;
+    /** The pet-sharing relay to use; blank means the public one. */
+    public String relayUrl = "";
     /** Friendship points per pet, as {@code "fox=120;cat=30"} (see Friendship). */
     public String friendship = "";
 

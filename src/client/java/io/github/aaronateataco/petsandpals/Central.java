@@ -1924,6 +1924,9 @@ public class Central implements ClientModInitializer {
             ClientLevel world = minecraft.level;
             petSkin = (int) (Math.random() * (double) 3.0F);
             io.github.aaronateataco.petsandpals.compat.RealPetCompanions.tick(client, this.i);
+            //? if >=1.21.2 {
+            io.github.aaronateataco.petsandpals.share.PetShare.tick(client, this.i);
+            //?}
             // a dimension change swaps the level without a JOIN event; a pet left in the old
             // level is never ticked again, so drop it and let a fresh one be summoned here
             summonedEntity.removeIf(e -> e.isRemoved() || e.level() != world);
@@ -2192,6 +2195,9 @@ public class Central implements ClientModInitializer {
         // Leaving a world: the pet entities hold their level, so keeping them in the static
         // fields kept the whole previous world in memory on the title screen.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(Central::forgetPets));
+        //? if >=1.21.2 {
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(io.github.aaronateataco.petsandpals.share.PetShare::disconnect));
+        //?}
     }
 
     void createPetsList() {

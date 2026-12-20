@@ -1,0 +1,18 @@
+# Pets&Pals pet-sharing relay. Deploy steps: see README.md in this folder.
+name = "pets-and-pals-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+# free plan: Durable Objects must use SQLite storage
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[[kv_namespaces]]
+binding = "PET_BLOBS"
+# wrangler fills this in on the first deploy (or paste the id from `npx wrangler kv namespace create PET_BLOBS`)

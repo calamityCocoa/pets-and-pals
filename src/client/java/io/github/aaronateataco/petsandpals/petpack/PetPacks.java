@@ -125,6 +125,19 @@ public final class PetPacks {
         return loaded;
     }
 
+    /**
+     * Reads one pack a friend shared (from {@code pets/shared/}) so their pet can be drawn. Its
+     * pets aren't added to the Menagerie: they're the friend's, not yours.
+     */
+    public static synchronized void loadShared(Path file) {
+        List<String> warnings = new ArrayList<>();
+        try (SafePackReader pack = SafePackReader.open(file)) {
+            for (PackPetDef pet : PetPackParser.parse(pack, file.getFileName().toString(), warnings)) PETS.put(pet.id, pet);
+        } catch (IOException | RuntimeException e) {
+            PetsInitializer.LOGGER.info("[Pet packs] A shared pet can't be read ({})", e.getClass().getSimpleName());
+        }
+    }
+
     private static boolean register(PackPetDef pet) {
         PETS.put(pet.id, pet); // a reload replaces the model and texture in place
         if (PetsAndPalsApi.getSpecies(pet.id) != null) return true;

@@ -1,0 +1,47 @@
+// node test/run.mjs (with `npx wrangler dev -c test/wrangler.test.toml --port 8799` running)
+import { createHash } from "node:crypto";
+const base = "127.0.0.1:8799";
+const room = "b".repeat(64);
+const open = (user, sid = "0123456789abcdef") => new Promise((resolve, reject) => {
+  const ws = new WebSocket(`ws://${base}/room/${room}?user=${user}&sid=${sid}`);
+  ws.binaryType = "arraybuffer";
+  ws.inbox = [];
+  ws.onmessage = e => ws.inbox.push(JSON.parse(e.data));
+  ws.onopen = () => resolve(ws);
+  ws.onerror = reject;
+});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let failures = 0;
+const check = (ok, what) => { console.log((ok ? "PASS " : "FAIL ") + what); if (!ok) failures++; };
+
+const alex = await open("Alex");
+await wait(200);
+check(alex.inbox[0]?.t === "hello" && alex.inbox[0].name === "Alex", "sign-in gives hello");
+alex.send(JSON.stringify({ t: "pet", pet: { species: "fox", skin: "snow", name: "Fen\u00a7c\u0000ny", evil: "<script>" } }));
+await wait(200);
+const steve = await open("Steve");
+await wait(300);
+const seen = steve.inbox.find(m => m.t === "pet");
+check(seen && seen.pet.species === "fox" && seen.pet.name === "Fenny" && !("evil" in seen.pet), "newcomer sees cleaned pet");
+steve.send(JSON.stringify({ t: "pet", pet: { species: "../../etc" } }));
+await wait(300);
+check(alex.inbox.some(m => m.t === "pet" && m.name === "Steve" && m.pet === null), "bad species becomes no pet");
+const bytes = new TextEncoder().encode("PK fake pet");
+steve.send(bytes);
+await wait(400);
+const stored = steve.inbox.find(m => m.t === "stored");
+const hash = createHash("sha256").update(bytes).digest("hex");
+check(stored && stored.hash === hash, "upload returns its sha256");
+const blob = await fetch(`http://${base}/blob/${hash}`).then(r => r.arrayBuffer());
+check(Buffer.from(blob).toString() === "PK fake pet", "blob downloads");
+steve.send(bytes);
+await wait(300);
+check(steve.inbox.some(m => m.t === "error" && m.error === "slow down"), "second upload within a minute refused");
+steve.close();
+await wait(400);
+check(alex.inbox.some(m => m.t === "gone" && m.name === undefined), "leaving tells others");
+const refused = await open("Eve", "deadbeefdeadbeef").then(() => false, () => true);
+check(refused, "failed sign-in refused");
+alex.close();
+console.log(failures === 0 ? "ALL PASSED" : failures + " FAILED");
+process.exit(failures ? 1 : 0);
