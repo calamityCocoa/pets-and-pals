@@ -588,7 +588,11 @@ public final class SelfTest {
             /*boolean active = w.active;
             *///?}
             clickDiag = "at " + x + "," + y + " active=" + active + " over=" + w.isMouseOver(x, y)
-                    + " childAt=" + screen.getChildAt(x, y).map(o -> o.getClass().getSimpleName()).orElse("none")
+                    + " childAt=" + screen.getChildAt(x, y).map(o -> o == w ? "self"
+                            : o.getClass().getSimpleName() + (o instanceof AbstractWidget && ((AbstractWidget) o).getMessage() != null
+                                    ? "'" + ((AbstractWidget) o).getMessage().getString() + "'@" + java.util.Arrays.toString(bounds((AbstractWidget) o))
+                                    + " visible=" + ClientCompat.isVisible((AbstractWidget) o) : "")).orElse("none")
+                    + " index=" + screen.children().indexOf(w) + "/" + screen.children().size()
                     + " focused=" + (screen.getFocused() == null ? "none" : screen.getFocused().getClass().getSimpleName());
             //? if >=26.4 {
             /*// a real click marks the last input as the mouse first; widgets ignore it otherwise
@@ -597,9 +601,13 @@ public final class SelfTest {
             //? if >=1.21.9 {
             net.minecraft.client.input.MouseButtonEvent event = new net.minecraft.client.input.MouseButtonEvent(
                     x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+            boolean before = Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby);
             boolean used = screen.mouseClicked(event, false);
+            boolean afterClick = Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby);
             screen.mouseReleased(event);
-            clickDiag += " used=" + used;
+            clickDiag += " used=" + used + " flippedOnClick=" + (before != afterClick)
+                    + " flippedAfterRelease=" + (before != Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby))
+                    + " label=" + w.getMessage().getString();
             //?} else {
             /*boolean used = screen.mouseClicked(x, y, 0);
             screen.mouseReleased(x, y, 0);
