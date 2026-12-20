@@ -31,9 +31,9 @@ public class ClientHappyGhastRenderer extends PetRenderer<@NotNull ClientHappyGh
 
     @Override
     protected void scale(HappyGhastRenderState state, @NotNull PoseStack poseStack) {
-        if (CONFIG.isBaby) {
-            poseStack.scale(0.2375F, 0.2375F, 0.2375F);
-        }
+        // full size is four blocks across, far too big to have at your side
+        float scale = CONFIG.isBaby ? 0.2375F : 0.3F;
+        poseStack.scale(scale, scale, scale);
     }
 
     @Override

@@ -2,7 +2,7 @@ package io.github.aaronateataco.petsandpals.mob;
 
 import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.mob.ai.PetFollowOwnerGoal;
-import io.github.aaronateataco.petsandpals.mob.ai.PetLookAtPlayerGoal;
+import io.github.aaronateataco.petsandpals.mob.ai.PetWatchOwnerGoal;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,7 +29,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -99,6 +98,8 @@ public abstract class AbstractPet extends TamableAnimal {
     private int sprintGraceTicks = 0;
     private boolean orbMode = false;
     private boolean rafted = false;
+    // set each frame by the renderer: true while the pet would block the camera's view
+    private boolean cameraHidden = false;
     private int outOfViewTicks = 0;
     private int stuckScore = 0;
     private double lastTrackedDistanceSqr = 0.0;
@@ -200,8 +201,8 @@ public abstract class AbstractPet extends TamableAnimal {
         this.goalSelector.addGoal(1, new PetLife.FetchGoal(this));
         this.goalSelector.addGoal(2, new PetFollowOwnerGoal(this, 1.0, this.stopDistance() + 2.0f, this.stopDistance()));
         this.goalSelector.addGoal(3, new PetLife.PotterGoal(this));
-        this.goalSelector.addGoal(3, new PetLookAtPlayerGoal(this, 8.0F));
-        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+        // keeps an eye on the owner at all times and turns to face them when settled
+        this.goalSelector.addGoal(4, new PetWatchOwnerGoal(this, 24.0F));
     }
 
     @Override
@@ -324,7 +325,11 @@ public abstract class AbstractPet extends TamableAnimal {
             this.goalSelector.tick();
             this.life.beforeControls(this.getOwner());
             this.getNavigation().tick();
+            float yawBeforeMove = this.getYRot();
+            // read before ticking: the move control drops back to WAIT once it has applied a target
+            boolean steering = this.getMoveControl().hasWanted();
             this.getMoveControl().tick();
+            if (steering) this.easeTurn(yawBeforeMove);
             this.getLookControl().tick();
             this.getJumpControl().tick();
 
@@ -394,6 +399,47 @@ public abstract class AbstractPet extends TamableAnimal {
         if (!perched) {
             this.setDeltaMovement(Vec3.ZERO);
         }
+    }
+
+    /**
+     * Vanilla move control swings the body up to 90 degrees a tick toward its target, so
+     * the pet snapped between headings like it was steered with arrow keys. This caps the
+     * turn rate so the pet curves round instead, and slows it while it is still facing
+     * well away from where it's heading, the way an animal turns before it sets off.
+     */
+    private void easeTurn(float yawBefore) {
+        boolean pacing = this.ownerSprintTicks > 20;
+        float maxTurn = pacing ? 22.0F : 11.0F;
+        float turned = Mth.wrapDegrees(this.getYRot() - yawBefore);
+        if (Math.abs(turned) > maxTurn) {
+            float yaw = yawBefore + Math.signum(turned) * maxTurn;
+            this.setYRot(yaw);
+            this.yBodyRot = yaw;
+        }
+        double dx = this.getMoveControl().getWantedX() - this.getX();
+        double dz = this.getMoveControl().getWantedZ() - this.getZ();
+        if (dx * dx + dz * dz < 1.0e-4) return;
+        float wantedYaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        float off = Math.abs(Mth.wrapDegrees(wantedYaw - this.getYRot()));
+        if (!pacing && off > 45.0F) {
+            // 45 degrees off: full speed; 135+ off: nearly turning on the spot
+            float slow = PetMath.clamp(1.0F - (off - 45.0F) / 100.0F, 0.15F, 1.0F);
+            this.setSpeed(this.getSpeed() * slow);
+        }
+    }
+
+    /** Extra size for the drawn model, for mobs far too big to follow you around at full size. */
+    public float renderScale() {
+        return 1.0F;
+    }
+
+    /** True while the pet is hidden because it would block the camera (see the renderers). */
+    public boolean isCameraHidden() {
+        return this.cameraHidden;
+    }
+
+    public void setCameraHidden(boolean cameraHidden) {
+        this.cameraHidden = cameraHidden;
     }
 
     /** Follow height above the owner's feet; 0 for ground pets. */
@@ -530,11 +576,7 @@ public abstract class AbstractPet extends TamableAnimal {
                     0.0, 0.02, 0.0
             );
         }
-        float volume = (float) soundVolume.getAsDouble();
-        if (volume > 0.0f) {
-            this.level().playLocalSound(this, io.github.aaronateataco.petsandpals.mob.SoundCompat.chime(),
-                    SoundSource.NEUTRAL, volume * 0.7f, 1.4f);
-        }
+        // no sound: hops back into view happen often, and a chime every time got grating
     }
 
     /** Whether the pet's hitbox fits (no collisions) at the given position. */

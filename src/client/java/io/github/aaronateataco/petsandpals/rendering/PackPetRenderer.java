@@ -9,6 +9,7 @@ import io.github.aaronateataco.petsandpals.petpack.PackMesh;
 import io.github.aaronateataco.petsandpals.petpack.PackPetDef;
 import io.github.aaronateataco.petsandpals.petpack.PetPacks;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -41,6 +42,12 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
     @Override
     public @NotNull State createRenderState() {
         return new State();
+    }
+
+    @Override
+    public boolean shouldRender(@NotNull MimicPet pet, @NotNull Frustum frustum, double camX, double camY, double camZ) {
+        if (CameraClearance.hideFor(pet, camX, camY, camZ)) return false;
+        return super.shouldRender(pet, frustum, camX, camY, camZ);
     }
 
     @Override

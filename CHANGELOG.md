@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.56.0
+- Ghast and happy ghast pets are now companion-sized (about a block and a bit) instead of four blocks across
+- Pets get out of your view: a pet hides while the camera is inside it or right up against it, and in third person while it is between the camera and you. It shows again as soon as the view is clear
+- No more chime when a pet hops back into view or turns back from its star form
+- Smoother movement: pets curve round instead of snapping between directions, slow down to turn before setting off, and head for you rather than copying every strafe and backstep you make
+- Pets keep watching you the whole time, and turn to face you whenever they settle
+
 ## 0.54.0
 - Bake any mob into a pet: `/petpacks bake <mob>` records how a mob looks, walks and idles (vanilla or from any installed mod) into a small `.pet` file in your `pets` folder. The file is only numbers and a PNG, so it loads on every Minecraft version Pets&Pals supports, without the mob's mod. Baking needs Minecraft 1.21.11 or newer; the baked pets work everywhere
 - `pet.json` accepts `"scale": "fit"` to shrink a big model to companion size

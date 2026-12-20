@@ -122,7 +122,8 @@ public class MimicPet extends GroundPet {
         *///?} else {
         skin.lerpHeadTo(this.getYHeadRot(), 3);
         //?}
-        skin.setInvisible(this.isInvisible());
+        // the skin is a real mob with its own renderer, so the camera rule reaches it this way
+        skin.setInvisible(this.isInvisible() || this.isCameraHidden());
         if (!java.util.Objects.equals(skin.getCustomName(), this.getCustomName())) {
             skin.setCustomName(this.getCustomName());
         }

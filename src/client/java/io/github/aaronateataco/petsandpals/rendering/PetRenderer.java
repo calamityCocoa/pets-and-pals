@@ -2,6 +2,7 @@ package io.github.aaronateataco.petsandpals.rendering;
 
 import io.github.aaronateataco.petsandpals.compat.ViaFabricPlusCompat;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -23,6 +24,14 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
     @Override
     protected float getShadowRadius(U state) {
         return 0.0F;
+    }
+
+    // hide the pet while it would block the camera, like third-person games fade a
+    // character that the camera has swung into
+    @Override
+    public boolean shouldRender(D entity, Frustum frustum, double camX, double camY, double camZ) {
+        if (CameraClearance.hideFor(entity, camX, camY, camZ)) return false;
+        return super.shouldRender(entity, frustum, camX, camY, camZ);
     }
 
     @Override

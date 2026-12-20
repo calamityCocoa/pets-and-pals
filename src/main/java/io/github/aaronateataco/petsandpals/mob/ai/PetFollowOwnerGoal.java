@@ -156,7 +156,7 @@ public class PetFollowOwnerGoal extends Goal {
             // the point itself is eased so camera wiggle doesn't zigzag the pet
             Vec3 rawAnchor = this.alongsideAnchor();
             this.smoothedAnchor = this.smoothedAnchor == null
-                    ? rawAnchor : this.smoothedAnchor.lerp(rawAnchor, 0.25);
+                    ? rawAnchor : this.smoothedAnchor.lerp(rawAnchor, 0.15);
             Vec3 steer = this.smoothedAnchor;
             double steerLag = Math.hypot(steer.x - this.pet.getX(), steer.z - this.pet.getZ());
             // shorter lead when already in formation, or the pet overshoots and jitters
@@ -292,30 +292,15 @@ public class PetFollowOwnerGoal extends Goal {
         }
     }
 
-    /** Leads the owner's position using travel direction and crosshair, so long
-     *  catch-up paths route toward where the owner is heading instead of always
-     *  chasing wherever they already were half a second ago. */
+    /**
+     * Where a normal (not sprint-pacing) follow heads: simply toward the owner. This used
+     * to lead the owner along their movement direction, which made the pet copy every
+     * strafe and backpedal as if it was wired to the movement keys. Heading for the owner
+     * and letting the eased turning in AbstractPet curve the path reads as an animal
+     * keeping up with you instead.
+     */
     private Vec3 predictedOwnerTarget(double distance) {
-        if (distance < this.startDistance + 2.0) {
-            return this.owner.position(); // close range: don't overshoot past them
-        }
-        // smoothed velocity, not raw - the raw value has enough per-tick noise
-        // (bobbing, edge collisions) to flip the predicted direction back and forth
-        // by a few degrees every tick, which showed up as the pet's heading zigzagging
-        // diagonally left-right instead of holding a straight line while following
-        Vec3 vel = this.smoothedOwnerVelocity;
-        double speed = vel.length();
-        if (speed <= 0.02) {
-            return this.owner.position(); // standing still: nothing to predict
-        }
-        // mostly actual travel direction (handles strafing/backpedaling correctly),
-        // blended with a bit of crosshair direction so the pet starts curving
-        // toward a turn before the owner's velocity has caught up to it
-        Vec3 look = Vec3.directionFromRotation(0.0F, this.owner.getYRot());
-        look = new Vec3(look.x, 0.0, look.z).normalize();
-        Vec3 direction = vel.normalize().scale(0.75).add(look.scale(0.25)).normalize();
-        double leadDistance = PetMath.clamp(distance * 0.5, 0.0, 6.0);
-        return this.owner.position().add(direction.scale(leadDistance));
+        return this.owner.position();
     }
 
     // direct move-control steering with water and step/gap handling
