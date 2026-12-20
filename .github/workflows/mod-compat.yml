@@ -1,0 +1,61 @@
+name: mod-compat
+# Plays Pets&Pals next to popular mob mods in the client game test: their mobs as pets via
+# /petentity (installed in mods/), and other mods' jars read as pet packs (in pets/).
+# Run by hand, or when this workflow or the pack/pet code changes.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/mod-compat.yml, src/client/java/io/github/aaronateataco/petsandpals/petpack/**, src/client/java/io/github/aaronateataco/petsandpals/api/EntityPets.java, src/main/java/io/github/aaronateataco/petsandpals/mob/MimicPet.java]
+jobs:
+  compat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mc: '1.21.11', mods: 'friends-and-foes', namespaces: 'friendsandfoes'}
+          - {mc: '26.2', mods: 'naturalist', namespaces: 'naturalist'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {java-version: '25', distribution: 'microsoft'}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: install a software renderer and virtual display
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mesa-vulkan-drivers xvfb
+      - name: download the mods and their required dependencies
+        run: |
+          run=versions/${{ matrix.mc }}/build/run/clientGameTest
+          mkdir -p $run/mods $run/pets
+          ua="pets-and-pals-ci (github.com/calamityCocoa/pets-and-pals)"
+          fetch() { # slug, target dir, depth
+            local q="loaders=%5B%22fabric%22%5D&game_versions=%5B%22${{ matrix.mc }}%22%5D"
+            local v=$(curl -s -A "$ua" "https://api.modrinth.com/v2/project/$1/version?$q" | jq '.[0]')
+            if [ "$v" = "null" ]; then echo "MOD $1: no fabric ${{ matrix.mc }} version"; return; fi
+            echo "MOD $1 -> $(echo "$v" | jq -r .version_number)"
+            curl -sL -A "$ua" -o "$2/$1.jar" "$(echo "$v" | jq -r '.files[0].url')"
+            [ "$3" -gt 2 ] && return
+            for dep in $(echo "$v" | jq -r '.dependencies[] | select(.dependency_type=="required") | .project_id'); do
+              case "$dep" in P7dR8mSH|mOgUt4GM|1eAoo2KR) continue;; esac # Fabric API, Mod Menu, YACL: already in the dev run
+              fetch "$dep" "$2" $(( $3 + 1 ))
+            done
+          }
+          for m in ${{ matrix.mods }}; do fetch "$m" $run/mods 1; done
+          for p in cobblemon ghost; do
+            url=$(curl -s -A "$ua" "https://api.modrinth.com/v2/project/$p/version" | jq -r '.[0].files[0].url')
+            curl -sL -A "$ua" -o "$run/pets/$p.jar" "$url"
+          done
+          ls -la $run/mods $run/pets
+      - run: chmod +x ./gradlew && for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
+      - name: run the game with the mods
+        env:
+          PETS_COMPAT_NAMESPACES: ${{ matrix.namespaces }}
+          PETS_COMPAT_PETS: petpack:cobblemon/charmander,petpack:cobblemon/pikachu,petpack:cobblemon/squirtle,petpack:ghost/ghost,petpack:ghost/kodama_0
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :${{ matrix.mc }}:runClientGameTest --stacktrace 2>&1 | tee run.log; grep -h "pets-and-pals-compat\|Pet packs\]" run.log versions/${{ matrix.mc }}/build/run/clientGameTest/logs/latest.log 2>/dev/null | sort -u | head -80
+      - name: print compat screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for f in versions/${{ matrix.mc }}/build/run/clientGameTest/screenshots/*compat*.png versions/${{ matrix.mc }}/build/run/clientGameTest/screenshots/*pack*.png; do
+            echo "=== SCREENSHOT ${{ matrix.mc }}/$(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
+          done

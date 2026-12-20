@@ -161,6 +161,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.takeScreenshot("readme-pet-" + species);
         }
         packPetShot(context);
+        compatShots(context);
         context.runOnClient(client -> {
             Central.CONFIG.activePet = "fox";
             Central.summonPet();
@@ -222,6 +223,77 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.waitTicks(160);
         posePetForReadme(context);
         context.takeScreenshot("readme-pet-pack-critter");
+    }
+
+    /**
+     * Mod compatibility run (the mod-compat workflow): PETS_COMPAT_NAMESPACES lists mods whose
+     * mobs to adopt with /petentity, PETS_COMPAT_PETS lists pet-pack pets to summon. Each is
+     * summoned, checked and photographed; a line per pet says how it went.
+     */
+    private static void compatShots(ClientGameTestContext context) {
+        String namespaces = System.getenv("PETS_COMPAT_NAMESPACES");
+        String packPets = System.getenv("PETS_COMPAT_PETS");
+        if ((namespaces == null || namespaces.isEmpty()) && (packPets == null || packPets.isEmpty())) return;
+        List<String> ids = new java.util.ArrayList<>();
+        if (namespaces != null && !namespaces.isEmpty()) {
+            List<String> wanted = java.util.Arrays.asList(namespaces.split(","));
+            ids.addAll(context.computeOnClient(client -> {
+                List<String> found = new java.util.ArrayList<>();
+                for (String id : io.github.aaronateataco.petsandpals.api.EntityPets.candidateIds()) {
+                    if (wanted.contains(id.substring(0, id.indexOf(':')))) found.add(id);
+                }
+                return found;
+            }));
+            System.out.println("[pets-and-pals-compat] mobs found: " + ids);
+        }
+        if (packPets != null && !packPets.isEmpty()) {
+            context.runOnClient(client -> io.github.aaronateataco.petsandpals.petpack.PetPacks.loadAll());
+            ids.addAll(java.util.Arrays.asList(packPets.split(",")));
+        }
+        int shots = 0;
+        for (String id : ids) {
+            String result = context.computeOnClient(client -> {
+                try {
+                    if (id.startsWith("petpack:")) {
+                        if (io.github.aaronateataco.petsandpals.petpack.PetPacks.get(id) == null) return "not loaded";
+                        Central.CONFIG.activePet = id;
+                        Central.summonPet();
+                        return "ok";
+                    }
+                    return io.github.aaronateataco.petsandpals.api.EntityPets.adopt(id) != null ? "ok" : "can't be a pet";
+                } catch (Throwable e) {
+                    return "crashed: " + e;
+                }
+            });
+            if (!"ok".equals(result)) {
+                System.out.println("[pets-and-pals-compat] " + id + " FAIL " + result);
+                continue;
+            }
+            boolean appeared = false;
+            for (int tick = 0; tick < 100 && !appeared; tick += 5) {
+                context.waitTicks(5);
+                appeared = context.computeOnClient(client -> pet() != null);
+            }
+            context.waitTicks(60);
+            String look = context.computeOnClient(client -> {
+                Entity pet = pet();
+                if (pet == null) return "no pet";
+                if (pet instanceof io.github.aaronateataco.petsandpals.mob.MimicPet mimic) {
+                    if (mimic.packId() != null) {
+                        io.github.aaronateataco.petsandpals.petpack.PackPetDef def = io.github.aaronateataco.petsandpals.petpack.PetPacks.get(mimic.packId());
+                        return def != null && def.loadedOrNull() != null ? "pack model" : "pack failed: " + (def == null ? "?" : def.failure());
+                    }
+                    if (mimic.skinFailed()) return "skin failed";
+                    return mimic.skin() != null ? "skin " + mimic.skin().getType() : "no skin yet";
+                }
+                return pet.getType().toString();
+            });
+            System.out.println("[pets-and-pals-compat] " + id + (appeared ? " OK " : " FAIL ") + look);
+            if (shots++ < 10) {
+                posePetForReadme(context);
+                context.takeScreenshot("compat-" + id.replace(':', '_').replace('/', '_'));
+            }
+        }
     }
 
     private static final String CRITTER_MODEL = "{\"format_version\":\"1.12.0\",\"minecraft:geometry\":[{\"description\":"
