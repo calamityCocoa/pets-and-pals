@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.55.0
+- Share my pet online (Menagerie > Settings, off by default, Minecraft 1.21.11 and newer): players on the same server who both turn it on see each other's pets, named as their owners named them. Pet-pack and baked pets travel too, as data-only files under 1 MB that your game opens with the same safe reader as your `pets` folder
+- The relay (in `relay/`, running on Cloudflare's free plan) checks each player's sign-in with Mojang, only learns a hash of the server address, and stores nothing but shared pet files (for 30 days). Nothing is logged and no code is ever sent
+- Friends' pets show your own skin choice for that species for now
+
 ## 0.54.0
 - Bake any mob into a pet: `/petpacks bake <mob>` records how a mob looks, walks and idles (vanilla or from any installed mod) into a small `.pet` file in your `pets` folder. The file is only numbers and a PNG, so it loads on every Minecraft version Pets&Pals supports, without the mob's mod. Baking needs Minecraft 1.21.11 or newer; the baked pets work everywhere
 - `pet.json` accepts `"scale": "fit"` to shrink a big model to companion size
