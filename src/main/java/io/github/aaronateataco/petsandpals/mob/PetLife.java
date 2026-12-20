@@ -23,6 +23,9 @@ import java.util.EnumSet;
  *     <li>Shake-off: climbing out of water sprays a few droplets.</li>
  *     <li>Hello: it greets you when it first appears.</li>
  *     <li>Tricks: the "Pet Trick" key or petting it can make it spin, hop or sit.</li>
+ *     <li>Fetch: drop an item near it and it trots over, sniffs it and comes back happy.</li>
+ *     <li>Weather: in the rain it sticks close and shakes the water off now and then.</li>
+ *     <li>Sounds: happy chirps when pleased, low sleepy sighs while napping.</li>
  * </ul>
  * Everything happens on the client only and gives no gameplay advantage.
  */
@@ -87,6 +90,8 @@ public final class PetLife {
     private int pettingCooldown = 0;
     private int togetherTicks = 0;
     private int greetBondCooldown = 0;
+    private boolean rainy = false;
+    private int shakeTimer = 200;
 
     PetLife(AbstractPet pet) {
         this.pet = pet;
@@ -146,7 +151,34 @@ public final class PetLife {
         }
         this.tickOwnerHurt(owner);
         this.tickShakeOff();
+        this.tickWeather();
         this.tickTricks();
+        if (this.napping && this.pet.getRandom().nextInt(700) == 0) this.playSound(0.6F, 0.7F);
+    }
+
+    /** True while it's raining on the pet: it skips pottering and stays by your side. */
+    boolean rainy() {
+        return this.rainy;
+    }
+
+    // --- weather ---
+
+    private void tickWeather() {
+        if (this.pet.tickCount % 20 == 0) {
+            this.rainy = this.pet.level().isRainingAt(this.pet.blockPosition().above());
+        }
+        if (!this.rainy || this.pet.isInWater() || this.pet.followYOffset() > 0.0F) return;
+        if (--this.shakeTimer <= 0) {
+            this.shakeTimer = 200 + this.pet.getRandom().nextInt(300);
+            // shake the rain off: a little shiver of droplets
+            this.burst(ParticleTypes.SPLASH, 10);
+            this.hop(0.12);
+        }
+    }
+
+    /** A thrown item: fetch goal pays a visit, then the pet is pleased with itself. */
+    void onFetched() {
+        this.celebrate(1, false);
     }
 
     // --- stillness, pottering and naps ---
@@ -411,9 +443,12 @@ public final class PetLife {
     }
 
     private void playHappySound() {
-        float volume = (float) AbstractPet.soundVolume.getAsDouble();
+        this.playSound(1.0F, 1.15F + this.pet.getRandom().nextFloat() * 0.2F);
+    }
+
+    private void playSound(float volumeScale, float pitch) {
+        float volume = (float) AbstractPet.soundVolume.getAsDouble() * volumeScale;
         if (volume <= 0.0F || this.pet.getAmbientSound() == null) return;
-        float pitch = 1.15F + this.pet.getRandom().nextFloat() * 0.2F;
         this.pet.level().playLocalSound(this.pet, this.pet.getAmbientSound(), SoundSource.NEUTRAL, volume, pitch);
     }
 
@@ -440,6 +475,7 @@ public final class PetLife {
             }
             LivingEntity owner = this.pet.getOwner();
             if (owner == null || !AbstractPet.lifelike.getAsBoolean() || !this.pet.life().ownerIdle()
+                    || this.pet.life().rainy()
                     || this.pet.isOrderedToSit() || this.pet.isPerched() || this.pet.isOrbMode()
                     || this.pet.distanceToSqr(owner) > 49.0 || this.pet.getRandom().nextInt(60) != 0) {
                 return false;
@@ -485,6 +521,89 @@ public final class PetLife {
         public void stop() {
             this.pet.getNavigation().stop();
             this.cooldown = 80 + this.pet.getRandom().nextInt(160);
+        }
+    }
+
+    /**
+     * Fetch: when the owner drops or throws an item nearby, the pet trots over, sniffs it,
+     * and comes back pleased. It never picks anything up; it only looks.
+     */
+    static final class FetchGoal extends Goal {
+        private final AbstractPet pet;
+        private net.minecraft.world.entity.item.ItemEntity item;
+        private int ticks;
+        private int sniffTicks;
+        private int cooldown = 40;
+
+        FetchGoal(AbstractPet pet) {
+            this.pet = pet;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (this.cooldown > 0) {
+                this.cooldown--;
+                return false;
+            }
+            if (this.pet.tickCount % 10 != 0) return false;
+            LivingEntity owner = this.pet.getOwner();
+            if (owner == null || !AbstractPet.lifelike.getAsBoolean() || this.pet.isOrderedToSit()
+                    || this.pet.isPerched() || this.pet.isOrbMode() || this.pet.followYOffset() > 0.0F) {
+                return false;
+            }
+            for (net.minecraft.world.entity.item.ItemEntity found : this.pet.level().getEntitiesOfClass(
+                    net.minecraft.world.entity.item.ItemEntity.class, owner.getBoundingBox().inflate(8.0))) {
+                // freshly dropped, and not somewhere the pet would have to swim or climb for
+                if (found.tickCount < 30 && found.distanceToSqr(owner) > 2.0 && !found.isInWater()
+                        && Math.abs(found.getY() - this.pet.getY()) < 3.0) {
+                    try {
+                        if (this.pet.getNavigation().moveTo(found, 1.1)) {
+                            this.item = found;
+                            return true;
+                        }
+                    } catch (RuntimeException e) {
+                        return false;
+                    }
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public void start() {
+            this.ticks = 0;
+            this.sniffTicks = 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.item != null && !this.item.isRemoved() && this.ticks < 120 && this.sniffTicks < 30
+                    && this.pet.getOwner() != null && this.pet.distanceToSqr(this.pet.getOwner()) < 400.0;
+        }
+
+        @Override
+        public void tick() {
+            this.ticks++;
+            this.pet.getLookControl().setLookAt(this.item.getX(), this.item.getY(), this.item.getZ());
+            if (this.pet.distanceToSqr(this.item) < 2.25) {
+                this.pet.getNavigation().stop();
+                this.sniffTicks++;
+                if (this.sniffTicks == 29) this.pet.life().onFetched();
+            } else if (this.ticks % 10 == 0) {
+                try {
+                    this.pet.getNavigation().moveTo(this.item, 1.1);
+                } catch (RuntimeException ignored) {
+                    // no path this time; the goal times out by itself
+                }
+            }
+        }
+
+        @Override
+        public void stop() {
+            this.item = null;
+            this.pet.getNavigation().stop();
+            this.cooldown = 100;
         }
     }
 }

@@ -196,6 +196,8 @@ public abstract class AbstractPet extends TamableAnimal {
     private void registerDefaultPetGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
+        // above following: a dropped item is worth a detour (it gives up past 20 blocks)
+        this.goalSelector.addGoal(1, new PetLife.FetchGoal(this));
         this.goalSelector.addGoal(2, new PetFollowOwnerGoal(this, 1.0, this.stopDistance() + 2.0f, this.stopDistance()));
         this.goalSelector.addGoal(3, new PetLife.PotterGoal(this));
         this.goalSelector.addGoal(3, new PetLookAtPlayerGoal(this, 8.0F));
