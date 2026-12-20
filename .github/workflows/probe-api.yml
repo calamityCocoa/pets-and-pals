@@ -1,0 +1,24 @@
+name: probe-api (temporary)
+on:
+  push:
+    branches: [claude/project-thread-fbh368]
+    paths: [.github/workflows/probe-api.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 25}
+      - run: |
+          for v in 26.3 26.4.1; do
+            echo "===== $v"
+            url=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r ".versions[] | select(.id==\"$v\") | .url")
+            jar=$(curl -s "$url" | jq -r '.downloads.client.url')
+            curl -s -o client-$v.jar "$jar"
+            rm -rf c && mkdir c && cd c && unzip -q ../client-$v.jar 'net/minecraft/client/gui/*'
+            javap -p -c -cp . net.minecraft.client.gui.components.AbstractWidget | awk '/public boolean mouseClicked|public boolean mouseReleased|public boolean isMouseOver|protected boolean isValidClickButton|public void onClick|public void onRelease|public boolean isActive/{p=1} p&&/^$/{p=0} p'
+            javap -p -c -cp . net.minecraft.client.gui.components.events.ContainerEventHandler | awk '/mouseClicked|mouseReleased/{p=1} p&&/^$/{p=0} p'
+            javap -p -c -cp . net.minecraft.client.gui.components.AbstractButton | awk '/mouseClicked|onClick|onPress|mouseReleased|onRelease/{p=1} p&&/^$/{p=0} p'
+            javap -p -cp . net.minecraft.client.gui.components.AbstractWidget | grep -i "visible\|active"
+            cd ..
+          done
