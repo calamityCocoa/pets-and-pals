@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['1.16.5', '1.17.1', '1.18.2', '1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
+        mc: ['1.16.5', '1.17.1', '1.18.2', '1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.4.1-neoforge']
     name: build (${{ matrix.mc }})
     continue-on-error: false
     steps:
@@ -118,6 +118,45 @@ jobs:
           path: |
             selftest-out/${{ matrix.mc }}
             !selftest-out/server-*
+
+  startup_test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # NeoForge 26.4.1's client finds no graphics device on the runners' software renderer (its
+    # Vulkan backend skips llvmpipe and OpenGL finds no GLX visual), so that one can't fail the run
+    continue-on-error: ${{ matrix.mc == '26.4.1-neoforge' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # NeoForge only: the Fabric versions all run the full selftest job above
+        mc: ['26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.4.1-neoforge']
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: setup jdk
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: setup gradle (caches dependencies between runs)
+        uses: gradle/actions/setup-gradle@v4
+      - name: install a software renderer and virtual display
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libgl1-mesa-dri mesa-vulkan-drivers xvfb
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: resolve plugins (retries flaky plugin-portal lookups)
+        run: for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
+      - name: start the game
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 ./gradlew ":${{ matrix.mc }}:runClient" -PsmokeTest --stacktrace | tee run.log
+          grep -q "PETS_SMOKE_OK" run.log
+      - name: print screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for f in versions/${{ matrix.mc }}/run/screenshots/*.png; do
+            echo "=== SCREENSHOT ${{ matrix.mc }}/$(basename "$f") ==="; base64 -w 0 "$f"; echo; echo "=== END ==="
+          done
 
   client_game_test:
     runs-on: ubuntu-24.04

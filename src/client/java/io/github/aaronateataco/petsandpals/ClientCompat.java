@@ -50,7 +50,10 @@ public final class ClientCompat {
     public static <T extends net.minecraft.world.entity.Entity> void registerRenderer(
             net.minecraft.world.entity.EntityType<? extends T> type,
             net.minecraft.client.renderer.entity.EntityRendererProvider<T> provider) {
-        //? if >=26.4 {
+        //? if >=26.4 && neoforge {
+        /*// NeoForge keeps that registry frozen outside its own RegisterEvent
+        io.github.aaronateataco.petsandpals.neoforge.shim.EntityRendererRegistry.register(type, provider);
+        *///?} else if >=26.4 {
         /*net.minecraft.core.Registry.register(
                 net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
                 net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type),

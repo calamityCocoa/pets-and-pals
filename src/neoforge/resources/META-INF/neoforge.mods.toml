@@ -1,0 +1,47 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All-Rights-Reserved"
+issueTrackerURL = "https://github.com/calamityCocoa/pets-and-pals/issues"
+
+[[mods]]
+modId = "pets_and_pals"
+version = "${version}"
+displayName = "Pets&Pals"
+displayURL = "https://modrinth.com/mod/pets-and-pals"
+iconFile = "assets/pets-and-pals/icon.png"
+authors = "calamityCocoa, The Pets Team (original Pets Mod), downloadableduck (original Pets Mod)"
+description = '''Client-side pets with real presence. Any vanilla mob, any server.'''
+
+[[mixins]]
+config = "pets-and-pals.client.mixins.json"
+
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
+[[dependencies.pets_and_pals]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge_range}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.pets_and_pals]]
+modId = "minecraft"
+type = "required"
+versionRange = "${mc_range}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.pets_and_pals]]
+modId = "cloth_config"
+type = "required"
+versionRange = "*"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.pets_and_pals]]
+modId = "yet_another_config_lib_v3"
+type = "required"
+versionRange = "*"
+ordering = "NONE"
+side = "CLIENT"

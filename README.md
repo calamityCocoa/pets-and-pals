@@ -26,7 +26,7 @@ Every version ever published is on the [releases page](https://github.com/calami
 
 ## Supported Minecraft versions
 
-Pets&Pals runs on Fabric. Each Minecraft version gets its own jar, built from the same code.
+Pets&Pals runs on Fabric, and on NeoForge for Minecraft 26.1 to 26.4. Each Minecraft version and loader gets its own jar, built from the same code.
 
 | Minecraft | Jar ends in | Java | Notes |
 |---|---|---|---|
@@ -38,8 +38,12 @@ Pets&Pals runs on Fabric. Each Minecraft version gets its own jar, built from th
 | 1.20.6 | `+mc1.20.6.jar` | 21 | Menagerie included; only mobs that exist in 1.20.6 |
 | 1.19.4 | `+mc1.19.4.jar` | 17 | Menagerie included; only mobs that exist in 1.19.4 |
 | 1.18.2 | `+mc1.18.2.jar` | 17 | Only mobs that exist in 1.18.2; settings use Cloth Config, so YACL isn't needed |
+| 1.17.1 | `+mc1.17.1.jar` | 16 | Only mobs that exist in 1.17.1; settings use Cloth Config |
+| 1.16.5 | `+mc1.16.5.jar` | 8 | Only mobs that exist in 1.16.5; settings use Cloth Config |
 
-Missing your version? Open an issue and say which one. Ports for 1.17.1 and 1.16.5 are planned.
+**NeoForge:** use the jar ending in `+mc<version>-neoforge.jar` (26.1.2, 26.2, 26.3 or 26.4.1). It needs [Cloth Config API](https://modrinth.com/mod/cloth-config) and [YACL](https://modrinth.com/mod/yacl) for NeoForge; Fabric API and Mod Menu aren't needed (NeoForge's own mod list has the Config button). Addons made for the Fabric version don't load on NeoForge yet.
+
+Missing your version or loader? Open an issue and say which one.
 
 ## Screenshots
 
@@ -51,6 +55,15 @@ These come straight from the mod's automated in-game tests, which start a real M
 |---|---|
 | ![The Menagerie's Style tab](docs/screenshots/menagerie-style.png) | ![The Menagerie's Settings tab](docs/screenshots/menagerie-settings.png) |
 | **Style**: name tag, skin, age and your pet's raft, previewed live on the stage | **Settings**: speed, volume, how it treats your real pets, and any mob as a pet |
+
+The four built-in pets:
+
+| | |
+|---|---|
+| ![A fox pet in a meadow](docs/screenshots/pet-fox.png) | ![A cat pet in a meadow](docs/screenshots/pet-cat.png) |
+| **Fox** | **Cat** |
+| ![A bee pet in a meadow](docs/screenshots/pet-bee.png) | ![A copper golem pet in a meadow](docs/screenshots/pet-copper-golem.png) |
+| **Bee** | **Copper golem** |
 
 ## Features
 - Almost EVERY vanilla Minecraft mob
@@ -99,7 +112,7 @@ Pets&Pals is built to share the stage with other pet mods, like [Mochi Pets](htt
 New work goes into `alpha`, moves to `beta` once it is solid, and is merged into `main` to ship. The old unmerged Shop line (0.40.1, formerly the `26.1` branch) is kept as the tag `archive/26.1-shop`.
 
 ## Requirements
-This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Config API](https://modrinth.com/mod/cloth-config), [YACL](https://modrinth.com/mod/yacl) (YetAnotherConfigLib) and [Mod Menu](https://modrinth.com/mod/modmenu). It's a lot, I know, but hopefully you already have most of them installed! (On Minecraft 1.18.2, YACL isn't needed.)
+This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Config API](https://modrinth.com/mod/cloth-config), [YACL](https://modrinth.com/mod/yacl) (YetAnotherConfigLib) and [Mod Menu](https://modrinth.com/mod/modmenu). It's a lot, I know, but hopefully you already have most of them installed! (On Minecraft 1.18.2 and older, YACL isn't needed. On NeoForge you only need Cloth Config and YACL.)
 
 ## Privacy & Compliance
 Pets&Pals is a purely client-side, cosmetic mod:
