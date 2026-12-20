@@ -29,6 +29,7 @@ import java.util.zip.ZipFile;
 public final class SafePackReader implements AutoCloseable {
 
     private final ZipFile zip;
+    private Path path;
     private final List<String> names;
     private final Map<String, ZipEntry> entries = new LinkedHashMap<>();
     private long bytesRead = 0;
@@ -56,11 +57,18 @@ public final class SafePackReader implements AutoCloseable {
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException("not a regular file");
         ZipFile zip = new ZipFile(file.toFile());
         try {
-            return new SafePackReader(zip);
+            SafePackReader reader = new SafePackReader(zip);
+            reader.path = file;
+            return reader;
         } catch (IOException | RuntimeException e) {
             zip.close();
             throw e;
         }
+    }
+
+    /** The pack file. */
+    public Path path() {
+        return this.path;
     }
 
     /** Every JSON and PNG entry with a safe name, in zip order. */

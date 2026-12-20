@@ -52,6 +52,18 @@ public final class PetPacks {
         return id == null ? null : PETS.get(id);
     }
 
+    /** The pet's data and texture in the player's chosen skin, or null if it can't be drawn. Render thread. */
+    public static PackPetDef.Loaded data(PackPetDef pet) {
+        return pet == null ? null : pet.load();
+    }
+
+    /** The texture to draw {@code pet} with, honouring the skin picked with /petskin or the Menagerie. */
+    public static net.minecraft.resources.Identifier texture(PackPetDef pet, PackPetDef.Loaded data) {
+        PetSpecies species = PetsAndPalsApi.getSpecies(pet.id);
+        String skin = species != null ? PetsAndPalsApi.selectedSkin(species) : null;
+        return PackTextures.get(pet, data, skin);
+    }
+
     /** The pack a pack pet came from, for the Menagerie's origin line. */
     public static String packName(String id) {
         PackPetDef pet = get(id);
@@ -92,6 +104,9 @@ public final class PetPacks {
             String fileName = file.getFileName().toString();
             try (SafePackReader pack = SafePackReader.open(file)) {
                 List<PackPetDef> pets = PetPackParser.parse(pack, fileName, WARNINGS);
+                if (pets.size() > 3 && !fileName.toLowerCase(Locale.ROOT).endsWith(".pet")) {
+                    PetsInitializer.LOGGER.info("[Pet packs] {}: {} pets found", fileName, pets.size());
+                }
                 if (pets.isEmpty()) {
                     WARNINGS.add(fileName + ": no pets found (it needs Bedrock/GeckoLib models or a pet.json)");
                     continue;
@@ -119,9 +134,13 @@ public final class PetPacks {
         try {
             PetsAndPalsApi.registerSpecies(PetSpecies.builder(id)
                     .displayName(Component.literal(pet.displayName))
+                    .skins(pet.skinNames())
                     .habitat(habitat)
                     .factory(level -> {
                         PackPetDef current = PETS.get(id);
+                        if (current != null && current.load() == null && current.failure() != null) {
+                            PetsInitializer.LOGGER.warn("[Pet packs] {}: {}", id, current.failure());
+                        }
                         float w = current != null ? current.hitboxWidth() : 0.6F;
                         float h = current != null ? current.hitboxHeight() : 0.8F;
                         return MimicPet.createPack(PetsInitializer.MIMIC_PET, level, id, w, h);
@@ -182,12 +201,15 @@ public final class PetPacks {
             if (PACKS.isEmpty()) source.sendFeedback(Component.literal("\u00a77No packs loaded."));
             for (String pack : PACKS) source.sendFeedback(Component.literal("\u00a7a- " + pack));
         }
+        List<String> problems = new ArrayList<>();
         synchronized (WARNINGS) {
-            int shown = 0;
-            for (String warning : WARNINGS) {
-                if (shown++ >= 8) break;
-                source.sendFeedback(Component.literal("\u00a7e! " + PetPackParser.cleanName(warning, "?")));
-            }
+            problems.addAll(WARNINGS);
+        }
+        for (PackPetDef pet : PETS.values()) {
+            if (pet.failure() != null) problems.add(pet.packName + ": " + pet.displayName + ": " + pet.failure());
+        }
+        for (int i = 0; i < Math.min(8, problems.size()); i++) {
+            source.sendFeedback(Component.literal("\u00a7e! " + PetPackParser.cleanName(problems.get(i), "?")));
         }
     }
 }

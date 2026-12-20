@@ -57,6 +57,47 @@ class PetPackTest {
         return file;
     }
 
+    static final String ANIMATION = "{\"format_version\":\"1.8.0\",\"animations\":{"
+            + "\"animation.otter.idle\":{\"loop\":true,\"bones\":{\"head\":{\"rotation\":[\"math.sin(query.anim_time * 90) * 10\", 0, 0]}}},"
+            + "\"animation.otter.walk\":{\"loop\":true,\"animation_length\":1.0,\"bones\":{\"left_leg\":{\"rotation\":{\"0.0\":[0,0,0],\"0.5\":[30,0,0],\"1.0\":[0,0,0]}},"
+            + "\"body\":{\"position\":{\"0.5\":{\"post\":[0,1,0]}}}}}}}";
+
+    @Test
+    void molangIsArithmeticOnly() throws Exception {
+        Molang.Context context = new Molang.Context();
+        context.animTime = 1.0F;
+        assertEquals(10.0F, Molang.parse("math.sin(query.anim_time * 90) * 10").eval(context), 0.001F);
+        assertEquals(3.0F, Molang.parse("q.anim_time > 0.5 ? 3 : 4").eval(context), 0.001F);
+        assertEquals(0.0F, Molang.parse("variable.anything + query.is_on_fire").eval(context), 0.001F);
+        assertEquals(0.0F, Molang.parse("1 / 0").eval(context), 0.001F);
+        assertEquals(7.0F, Molang.parse("v.x = 2; return 7;").eval(context), 0.001F);
+        StringBuilder deep = new StringBuilder();
+        for (int i = 0; i < 100; i++) deep.append('(');
+        assertThrows(Molang.InvalidExpressionException.class, () -> Molang.parse(deep.toString()));
+        assertThrows(Molang.InvalidExpressionException.class, () -> Molang.parse("1 +"));
+        StringBuilder longText = new StringBuilder();
+        for (int i = 0; i < 600; i++) longText.append('1');
+        assertThrows(Molang.InvalidExpressionException.class, () -> Molang.parse(longText.toString()));
+    }
+
+    @Test
+    void animationsPlayWalkAndIdle() throws Exception {
+        PackAnimations animations = PackAnimations.parse(ANIMATION.getBytes(StandardCharsets.UTF_8));
+        assertNotNull(animations);
+        assertEquals("animation.otter.walk", animations.walk("land").name);
+        assertEquals("animation.otter.idle", animations.idle("land").name);
+        GeoModel model = GeoParser.parse(CUBE_MODEL.getBytes(StandardCharsets.UTF_8));
+        float[] rotation = new float[model.bones.size() * 3], position = new float[model.bones.size() * 3];
+        PackAnimations.apply(animations.walk("land"), model, 0.25F, 5, 1.0F, rotation, position);
+        assertEquals(-Math.toRadians(15), rotation[2 * 3], 0.001F, "left_leg halfway to 30 degrees, X flipped for GeckoLib space");
+        assertEquals(1.0F, position[1], 0.001F, "a single keyframe holds its value");
+        PackMesh mesh = new PackMesh(model, animations, "land");
+        float[] still = mesh.pose(0, 0, 0, 0).clone();
+        float[] walking = mesh.pose(0, 1, 5, 0).clone();
+        assertFalse(java.util.Arrays.equals(still, walking));
+        assertNull(PackAnimations.parse("{\"animations\":5}".getBytes(StandardCharsets.UTF_8)));
+    }
+
     @Test
     void pngHeaderLimits() {
         assertNotNull(PngInfo.check(png(64, 32)));
@@ -156,14 +197,21 @@ class PetPackTest {
         Path file = zip("Critters 1.2.jar",
                 "assets/critters/geo/otter.geo.json", CUBE_MODEL,
                 "assets/critters/geo/armor/otter_hat.geo.json", CUBE_MODEL,
+                "assets/critters/bedrock/berries/apple.geo.json", CUBE_MODEL,
+                "assets/critters/textures/berries/apple.png", png(16, 16),
                 "assets/critters/textures/entity/otter.png", png(32, 32),
-                "assets/critters/textures/entity/otter_glow.png", png(32, 32));
+                "assets/critters/textures/entity/otter_glow.png", png(32, 32),
+                "assets/critters/textures/entity/otter_shiny.png", png(32, 32),
+                "assets/critters/animations/otter.animation.json", ANIMATION);
         List<String> warnings = new ArrayList<>();
         try (SafePackReader pack = SafePackReader.open(file)) {
             List<PackPetDef> pets = PetPackParser.parse(pack, "Critters 1.2.jar", warnings);
             assertEquals(1, pets.size(), warnings.toString());
             assertEquals("petpack:critters_1.2/otter", pets.get(0).id);
             assertEquals("Otter", pets.get(0).displayName);
+            assertEquals(java.util.Arrays.asList("shiny"), pets.get(0).skinNames(), "_glow is a layer, _shiny a skin");
+            assertNotNull(pets.get(0).load(), String.valueOf(pets.get(0).failure()));
+            assertNotNull(pets.get(0).load().animations, "otter.animation.json is paired");
         }
     }
 
@@ -178,6 +226,7 @@ class PetPackTest {
             List<PackPetDef> pets = PetPackParser.parse(pack, "desert.pet", warnings);
             assertEquals(1, pets.size());
             PackPetDef pet = pets.get(0);
+            assertNotNull(pet.load());
             assertEquals("petpack:desert/fennec_fox", pet.id);
             assertEquals("Sandy", pet.displayName);
             assertEquals("Desert Friends", pet.packName);

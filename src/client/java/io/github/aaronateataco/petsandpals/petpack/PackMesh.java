@@ -13,15 +13,26 @@ public final class PackMesh {
     public static final int VERTEX_FLOATS = 8;
 
     private final GeoModel model;
+    private final PackAnimations.Animation walk, idle;
     private final int[] roles;
     private final float[] anim;
+    private final float[] offsets;
     private final float[][] matrices;
     private float[] vertices;
 
     public PackMesh(GeoModel model) {
+        this(model, null, "land");
+    }
+
+    /** @param animations the pet's animations, or null for procedural motion from bone names */
+    public PackMesh(GeoModel model, PackAnimations animations, String habitat) {
         this.model = model;
+        this.walk = animations != null ? animations.walk(habitat) : null;
+        this.idle = animations != null ? animations.idle(habitat) : null;
         this.roles = PackPose.roles(model);
+        if (this.walk != null || this.idle != null) PackPose.headOnly(this.roles);
         this.anim = new float[model.bones.size() * 3];
+        this.offsets = new float[model.bones.size() * 3];
         this.matrices = new float[model.bones.size()][];
         this.vertices = new float[model.quadCount() * 4 * VERTEX_FLOATS];
     }
@@ -34,12 +45,22 @@ public final class PackMesh {
     /** Poses the model and returns the vertex buffer (reused between calls). */
     public float[] pose(float limbSwing, float limbAmount, float age, float headYawDelta) {
         PackPose.apply(this.roles, limbSwing, limbAmount, age, headYawDelta, this.anim);
+        java.util.Arrays.fill(this.offsets, 0.0F);
+        if (this.walk != null || this.idle != null) {
+            float walkWeight = this.idle == null ? 1.0F : this.walk == null ? 0.0F : Math.max(0.0F, Math.min(1.0F, limbAmount * 2.5F));
+            float seconds = age / 20.0F;
+            PackAnimations.apply(this.idle, this.model, seconds, age, 1.0F - walkWeight, this.anim, this.offsets);
+            PackAnimations.apply(this.walk, this.model, seconds, age, walkWeight, this.anim, this.offsets);
+        }
         List<GeoModel.Bone> bones = this.model.bones;
         float invW = 1.0F / this.model.textureWidth, invH = 1.0F / this.model.textureHeight;
         int out = 0;
         for (int i = 0; i < bones.size(); i++) {
             GeoModel.Bone bone = bones.get(i);
             float[] local = boneMatrix(bone, this.anim[i * 3] + bone.rotX, this.anim[i * 3 + 1] + bone.rotY, this.anim[i * 3 + 2] + bone.rotZ);
+            local[3] += this.offsets[i * 3];
+            local[7] += this.offsets[i * 3 + 1];
+            local[11] += this.offsets[i * 3 + 2];
             float[] m = bone.parent >= 0 ? multiply(this.matrices[bone.parent], local) : local;
             this.matrices[i] = m;
             float[] q = bone.quads;

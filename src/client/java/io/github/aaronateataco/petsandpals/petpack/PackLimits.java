@@ -10,8 +10,10 @@ public final class PackLimits {
 
     /** Packs read from the pets folder. */
     public static final int MAX_PACKS = 128;
+    /** Skins one pet may have. */
+    public static final int MAX_SKINS = 16;
     /** Pets one pack may define. */
-    public static final int MAX_PETS_PER_PACK = 64;
+    public static final int MAX_PETS_PER_PACK = 2048;
     /** Zip entries looked at (names only) before giving up on a pack. */
     public static final int MAX_ENTRIES_SCANNED = 100_000;
     /** Longest entry name accepted. */

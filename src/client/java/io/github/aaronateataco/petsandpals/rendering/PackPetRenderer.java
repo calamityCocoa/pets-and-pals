@@ -7,7 +7,6 @@ import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.mob.MimicPet;
 import io.github.aaronateataco.petsandpals.petpack.PackMesh;
 import io.github.aaronateataco.petsandpals.petpack.PackPetDef;
-import io.github.aaronateataco.petsandpals.petpack.PackTextures;
 import io.github.aaronateataco.petsandpals.petpack.PetPacks;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -28,7 +27,7 @@ import java.util.WeakHashMap;
  */
 public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRenderer.@NotNull State> {
 
-    private static final Map<PackPetDef, PackMesh> MESHES = new WeakHashMap<>();
+    private static final Map<PackPetDef.Loaded, PackMesh> MESHES = new WeakHashMap<>();
 
     public PackPetRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -59,9 +58,10 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
     public void submit(@NotNull State state, @NotNull PoseStack poseStack,
                        @NotNull SubmitNodeCollector collector, @NotNull CameraRenderState camera) {
         PackPetDef pet = PetPacks.get(state.packId);
-        if (pet == null) return; // "any mob" pet: its skin draws itself, name tag included
+        PackPetDef.Loaded data = PetPacks.data(pet);
+        if (data == null) return; // "any mob" pet (its skin draws itself, name tag included), or a failed pack pet
         super.submit(state, poseStack, collector, camera);
-        PackMesh mesh = MESHES.computeIfAbsent(pet, def -> new PackMesh(def.model));
+        PackMesh mesh = MESHES.computeIfAbsent(data, d -> new PackMesh(d.model, d.animations, pet.habitat));
         float[] vertices = mesh.pose(state.limbSwing, state.limbAmount, state.age, state.headYawDelta).clone();
         int light = state.lightCoords;
         poseStack.pushPose();
@@ -69,9 +69,9 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
         float scale = pet.scale / 16.0F;
         poseStack.scale(scale, scale, scale);
         //? if >=26.1 {
-        net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutout(PackTextures.get(pet));
+        net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutout(PetPacks.texture(pet, data));
         //?} else {
-        /*net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutoutNoCull(PackTextures.get(pet));
+        /*net.minecraft.client.renderer.rendertype.RenderType type = RenderTypes.entityCutoutNoCull(PetPacks.texture(pet, data));
         *///?}
         collector.submitCustomGeometry(poseStack, type, (pose, consumer) -> emit(pose, consumer, vertices, light));
         poseStack.popPose();

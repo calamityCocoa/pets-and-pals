@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.aaronateataco.petsandpals.mob.MimicPet;
 import io.github.aaronateataco.petsandpals.petpack.PackMesh;
 import io.github.aaronateataco.petsandpals.petpack.PackPetDef;
-import io.github.aaronateataco.petsandpals.petpack.PackTextures;
 import io.github.aaronateataco.petsandpals.petpack.PetPacks;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,7 +20,7 @@ import java.util.WeakHashMap;
 
 /** {@link io.github.aaronateataco.petsandpals.rendering.PackPetRenderer} for versions before render states (1.21.2). */
 public class LegacyPackPetRenderer extends EntityRenderer<MimicPet> {
-    private static final Map<PackPetDef, PackMesh> MESHES = new WeakHashMap<>();
+    private static final Map<PackPetDef.Loaded, PackMesh> MESHES = new WeakHashMap<>();
 
     public LegacyPackPetRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -31,7 +30,8 @@ public class LegacyPackPetRenderer extends EntityRenderer<MimicPet> {
     @Override
     public void render(MimicPet entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         PackPetDef pet = PetPacks.get(entity.packId());
-        if (pet == null) return; // "any mob" pet: its skin draws itself
+        PackPetDef.Loaded data = PetPacks.data(pet);
+        if (data == null) return; // "any mob" pet (its skin draws itself), or a pack pet that failed to load
         super.render(entity, yaw, partialTick, poseStack, buffers, light);
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         float headYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot) - bodyYaw);
@@ -42,14 +42,14 @@ public class LegacyPackPetRenderer extends EntityRenderer<MimicPet> {
         /*float limbSwing = entity.animationPosition - entity.animationSpeed * (1.0F - partialTick);
         float limbAmount = Mth.lerp(partialTick, entity.animationSpeedOld, entity.animationSpeed);
         *///?}
-        PackMesh mesh = MESHES.computeIfAbsent(pet, def -> new PackMesh(def.model));
+        PackMesh mesh = MESHES.computeIfAbsent(data, d -> new PackMesh(d.model, d.animations, pet.habitat));
         float[] v = mesh.pose(limbSwing, limbAmount, entity.tickCount + partialTick, headYaw);
 
         poseStack.pushPose();
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - bodyYaw));
         float scale = pet.scale / 16.0F;
         poseStack.scale(scale, scale, scale);
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(PackTextures.get(pet)));
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(PetPacks.texture(pet, data)));
         PoseStack.Pose pose = poseStack.last();
         for (int i = 0; i < v.length; i += PackMesh.VERTEX_FLOATS) {
             consumer.vertex(pose.pose(), v[i], v[i + 1], v[i + 2])
@@ -70,6 +70,7 @@ public class LegacyPackPetRenderer extends EntityRenderer<MimicPet> {
     @Override
     public ResourceLocation getTextureLocation(MimicPet entity) {
         PackPetDef pet = PetPacks.get(entity.packId());
-        return pet != null ? PackTextures.get(pet) : TextureAtlas.LOCATION_BLOCKS;
+        PackPetDef.Loaded data = PetPacks.data(pet);
+        return data != null ? PetPacks.texture(pet, data) : TextureAtlas.LOCATION_BLOCKS;
     }
 }

@@ -35,6 +35,13 @@ public final class PackPose {
         return roles;
     }
 
+    /** Keeps only the head turning, for models that bring their own animations. */
+    public static void headOnly(int[] roles) {
+        for (int i = 0; i < roles.length; i += 2) {
+            if (roles[i] != HEAD) roles[i] = NONE;
+        }
+    }
+
     /**
      * Fills {@code out} (3 floats per bone: extra X, Y, Z rotation in radians).
      *

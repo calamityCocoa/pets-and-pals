@@ -31,6 +31,8 @@ model, export the geometry (`.geo.json`) and the texture (`.png`), and zip them 
       "name": "Fennec Fox",
       "model": "fennec.geo.json",
       "texture": "fennec.png",
+      "animation": "fennec.animation.json",
+      "skins": { "snow": "fennec_snow.png" },
       "scale": 1.0,
       "habitat": "land"
     }
@@ -40,8 +42,16 @@ model, export the geometry (`.geo.json`) and the texture (`.png`), and zip them 
 
 - `model` and `texture` are paths inside the zip. Both are required.
 - `scale` can be from 0.1 to 4. `habitat` is `land`, `sky` or `sea` (the Menagerie tab).
-- Bones named like `head`, `left_leg`, `arm`, `tail` and `wing` are animated automatically:
-  legs and arms swing as the pet walks, the head turns, tails sway and wings flap.
+- `animation` (optional) is a Bedrock/GeckoLib `.animation.json`. Pets&Pals plays an animation
+  with `walk` in its name while the pet moves (`fly` or `swim` for sky and sea pets) and one with
+  `idle` while it stands. Keyframes and simple Molang (`math.sin(query.anim_time * 90) * 5`) work.
+- `skins` (optional) are extra textures you can pick with `/petskin` or in the Menagerie.
+- Without an animation, bones named like `head`, `left_leg`, `arm`, `tail` and `wing` animate
+  by themselves: legs and arms swing as the pet walks, the head turns, tails sway and wings flap.
+
+In a mod's jar (no `pet.json`), `<model>.animation.json` is used as the animation and textures
+named `<model>_<word>.png` become skins (Cobblemon's shiny textures, for example). Pets are read
+only when you first use them, so even a jar with a thousand models loads instantly.
 
 ## Safety
 
@@ -57,6 +67,9 @@ Packs can come from anywhere, so Pets&Pals treats them as untrusted data:
 - **Images are checked before decoding.** A PNG's header must say 1024×1024 or smaller.
 - **Models are validated.** JSON nesting is limited to 32 levels, a model to 256 bones and
   2048 cubes, and every number must be finite and in range. Bone parent loops are broken.
+- **Animations are arithmetic only.** Molang is read by a small parser that only knows numbers,
+  `+ - * /`, comparisons and a few `math.*` functions. Expressions are capped at 512 characters and
+  32 levels of nesting, and anything else (variables, queries) reads as 0.
 - **Names are cleaned.** Formatting codes and control characters are removed, and names are
   limited to 48 characters.
 

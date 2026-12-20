@@ -5,13 +5,20 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
- * Finds the pets in a pack. A pack with a {@code pet.json} manifest at its root lists its
- * pets there; any other zip (a mod's jar, say) is searched for Bedrock/GeckoLib entity models
- * with a matching texture.
+ * Finds the pets in a pack, from file names alone. A pack with a {@code pet.json} manifest
+ * at its root lists its pets there; any other zip (a mod's jar, say) is searched for
+ * Bedrock/GeckoLib entity models with a texture of the same name. Textures named
+ * {@code <model>_<word>.png} become skins (Cobblemon's {@code _shiny}, for example), and
+ * {@code <model>.animation.json} supplies animations.
  *
  * <pre>{@code
  * {
@@ -19,6 +26,8 @@ import java.util.Locale;
  *   "pets": [
  *     { "id": "fennec", "name": "Fennec Fox",
  *       "model": "models/fennec.geo.json", "texture": "textures/fennec.png",
+ *       "animation": "animations/fennec.animation.json",
+ *       "skins": { "snow": "textures/fennec_snow.png" },
  *       "scale": 1.0, "habitat": "land" }
  *   ]
  * }
@@ -30,8 +39,11 @@ public final class PetPackParser {
     public static final String MANIFEST = "pet.json";
     public static final String NAMESPACE = "petpack";
 
-    /** Words in a model's path that mean it isn't a mob (armour, items, blocks...). */
-    private static final String[] NOT_MOBS = {"armor", "armour", "item", "block", "weapon", "tool", "projectile", "particle", "gui"};
+    /** Words in a model's path that mean it isn't a mob (armour, items, blocks, berries...). */
+    private static final String[] NOT_MOBS = {"armor", "armour", "item", "block", "weapon", "tool", "projectile",
+            "particle", "gui", "berries", "poke_ball", "pokeball", "fossil", "/misc/", "effect", "/npcs/"};
+    /** Texture suffixes that are layers, not skins. */
+    private static final String[] LAYERS = {"glow", "emissive", "overlay", "eyes", "_e.", "light", "saddle", "armor"};
 
     public static List<PackPetDef> parse(SafePackReader pack, String fileName, List<String> warnings) {
         String packSlug = slug(stripExtension(fileName));
@@ -48,11 +60,12 @@ public final class PetPackParser {
                     list = single;
                 }
                 if (list != null && list.isJsonArray()) {
+                    Set<String> ids = new HashSet<>();
                     for (JsonElement element : list.getAsJsonArray()) {
                         if (pets.size() >= PackLimits.MAX_PETS_PER_PACK) break;
                         if (!element.isJsonObject()) continue;
                         PackPetDef pet = fromManifest(pack, element.getAsJsonObject(), packSlug, packName, warnings);
-                        if (pet != null && !containsId(pets, pet.id)) pets.add(pet);
+                        if (pet != null && ids.add(pet.id)) pets.add(pet);
                     }
                 }
             } catch (GeoParser.InvalidModelException e) {
@@ -60,14 +73,46 @@ public final class PetPackParser {
             }
             return pets;
         }
+        // index textures and animations by file name once (a big mod has tens of thousands of files)
+        Map<String, List<String>> textures = new HashMap<>();
+        Map<String, String> animations = new HashMap<>();
         for (String name : pack.names()) {
-            if (pets.size() >= PackLimits.MAX_PETS_PER_PACK) break;
+            String lower = name.toLowerCase(Locale.ROOT);
+            String file = lower.substring(lower.lastIndexOf('/') + 1);
+            if (lower.endsWith(".png")) {
+                textures.computeIfAbsent(file.substring(0, file.length() - 4), k -> new ArrayList<>()).add(name);
+            } else if (file.endsWith(".animation.json") || file.endsWith(".animations.json")) {
+                String base = file.substring(0, file.indexOf(".animation"));
+                animations.putIfAbsent(base, name);
+            } else if (lower.contains("/animations/") && file.endsWith(".json")) {
+                animations.putIfAbsent(file.substring(0, file.length() - 5), name);
+            }
+        }
+        Set<String> ids = new HashSet<>();
+        for (String name : pack.names()) {
+            if (pets.size() >= PackLimits.MAX_PETS_PER_PACK) {
+                warnings.add(packName + ": only the first " + PackLimits.MAX_PETS_PER_PACK + " pets are listed");
+                break;
+            }
             if (!isModelPath(name)) continue;
             String base = modelBaseName(name);
-            String texture = findTexture(pack.names(), base);
+            String lowerBase = base.toLowerCase(Locale.ROOT);
+            String texture = bestTexture(textures.get(lowerBase));
             if (texture == null) continue;
-            PackPetDef pet = build(pack, name, texture, packSlug + "/" + slug(base), prettify(base), packName, 1.0F, "land", warnings);
-            if (pet != null && !containsId(pets, pet.id)) pets.add(pet);
+            Map<String, String> skins = new LinkedHashMap<>();
+            for (Map.Entry<String, List<String>> entry : textures.entrySet()) {
+                String key = entry.getKey();
+                if (skins.size() >= PackLimits.MAX_SKINS) break;
+                if (!key.startsWith(lowerBase + "_") || isLayer(key)) continue;
+                String skin = key.substring(lowerBase.length() + 1);
+                if (skin.isEmpty() || skin.length() > 24) continue;
+                String path = bestTexture(entry.getValue());
+                if (path != null) skins.put(slug(skin), path);
+            }
+            String id = NAMESPACE + ":" + packSlug + "/" + slug(base);
+            if (!ids.add(id)) continue;
+            pets.add(new PackPetDef(id, prettify(base), packName, pack.path(), name, texture,
+                    animations.get(lowerBase), skins, 1.0F, "land"));
         }
         return pets;
     }
@@ -81,6 +126,22 @@ public final class PetPackParser {
         }
         String rawId = GeoParser.stringOr(json, "id", modelBaseName(model));
         String name = cleanName(GeoParser.stringOr(json, "name", null), prettify(rawId));
+        if (!usable(pack, model) || !usable(pack, texture)) {
+            warnings.add(packName + ": " + name + " points at a missing or unsafe file");
+            return null;
+        }
+        String animation = GeoParser.stringOr(json, "animation", null);
+        if (animation != null && !usable(pack, animation)) animation = null;
+        Map<String, String> skins = new LinkedHashMap<>();
+        JsonElement skinsJson = json.get("skins");
+        if (skinsJson != null && skinsJson.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> skin : skinsJson.getAsJsonObject().entrySet()) {
+                if (skins.size() >= PackLimits.MAX_SKINS) break;
+                if (!skin.getValue().isJsonPrimitive()) continue;
+                String path = skin.getValue().getAsString();
+                if (usable(pack, path)) skins.put(slug(skin.getKey()), path);
+            }
+        }
         float scale = 1.0F;
         JsonElement scaleJson = json.get("scale");
         if (scaleJson != null && scaleJson.isJsonPrimitive() && scaleJson.getAsJsonPrimitive().isNumber()) {
@@ -89,38 +150,27 @@ public final class PetPackParser {
         }
         String habitat = GeoParser.stringOr(json, "habitat", "land").toLowerCase(Locale.ROOT);
         if (!habitat.equals("sky") && !habitat.equals("sea")) habitat = "land";
-        return build(pack, model, texture, packSlug + "/" + slug(rawId), name, packName, scale, habitat, warnings);
+        return new PackPetDef(NAMESPACE + ":" + packSlug + "/" + slug(rawId), name, packName, pack.path(),
+                model, texture, animation, skins, scale, habitat);
     }
 
-    private static PackPetDef build(SafePackReader pack, String modelPath, String texturePath, String idPath, String name,
-                                    String packName, float scale, String habitat, List<String> warnings) {
-        if (!SafePackReader.isSafeName(modelPath) || !SafePackReader.isSafeName(texturePath)) {
-            warnings.add(packName + ": " + name + " points at an unsafe path");
-            return null;
-        }
-        byte[] png = pack.read(texturePath);
-        PngInfo info = PngInfo.check(png);
-        if (info == null) {
-            warnings.add(packName + ": " + texturePath + " isn't a PNG up to " + PackLimits.MAX_TEXTURE_SIZE + "x" + PackLimits.MAX_TEXTURE_SIZE);
-            return null;
-        }
-        byte[] json = pack.read(modelPath);
-        if (json == null) {
-            warnings.add(packName + ": " + modelPath + " is missing or too large");
-            return null;
-        }
-        try {
-            GeoModel model = GeoParser.parse(json, info.width, info.height);
-            return new PackPetDef(NAMESPACE + ":" + idPath, name, packName, model, png, scale, habitat);
-        } catch (GeoParser.InvalidModelException e) {
-            warnings.add(packName + ": " + modelPath + " isn't a usable model (" + e.getMessage() + ")");
-            return null;
-        }
+    private static boolean usable(SafePackReader pack, String path) {
+        return SafePackReader.isSafeName(path) && pack.has(path);
     }
 
-    private static boolean containsId(List<PackPetDef> pets, String id) {
-        for (PackPetDef pet : pets) if (pet.id.equals(id)) return true;
+    private static boolean isLayer(String textureName) {
+        for (String word : LAYERS) if (textureName.contains(word)) return true;
         return false;
+    }
+
+    /** Of several textures with one name, prefer an entity texture folder. */
+    private static String bestTexture(List<String> paths) {
+        if (paths == null || paths.isEmpty()) return null;
+        for (String path : paths) {
+            String lower = path.toLowerCase(Locale.ROOT);
+            if (lower.contains("/entity/") || lower.contains("/entities/") || lower.contains("/pokemon/")) return path;
+        }
+        return paths.get(0);
     }
 
     static boolean isModelPath(String name) {
@@ -137,29 +187,6 @@ public final class PetPackParser {
         if (lower.endsWith(".geo.json")) return file.substring(0, file.length() - 9);
         if (lower.endsWith(".json")) return file.substring(0, file.length() - 5);
         return file;
-    }
-
-    /** The texture for a model: same file name, preferring entity texture folders. */
-    static String findTexture(List<String> names, String base) {
-        String lowerBase = base.toLowerCase(Locale.ROOT);
-        String best = null;
-        int bestScore = 0;
-        for (String name : names) {
-            String lower = name.toLowerCase(Locale.ROOT);
-            if (!lower.endsWith(".png")) continue;
-            String file = lower.substring(lower.lastIndexOf('/') + 1, lower.length() - 4);
-            int score = 0;
-            if (file.equals(lowerBase)) score = 4;
-            else if (file.startsWith(lowerBase + "_") || file.startsWith(lowerBase + "-")) score = 2;
-            if (score == 0) continue;
-            if (lower.contains("/entity/") || lower.contains("/entities/")) score += 2;
-            if (lower.contains("_glow") || lower.contains("_emissive") || lower.contains("_overlay")) score -= 3;
-            if (score > bestScore) {
-                bestScore = score;
-                best = name;
-            }
-        }
-        return best;
     }
 
     static String stripExtension(String fileName) {
