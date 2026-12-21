@@ -29,10 +29,9 @@ class FriendshipTest {
     }
 
     @Test
-    void everyLevelUpToBestFriendUnlocksATrick() {
+    void everyLevelUpUnlocksATrick() {
         assertTrue(PetLife.Trick.HOP.unlocked(0));
         assertFalse(PetLife.Trick.DANCE.unlocked(2));
-        for (int level = 1; level <= 3; level++) assertNotNull(PetLife.Trick.unlockedAt(level));
-        assertNull(PetLife.Trick.unlockedAt(4));
+        for (int level = 1; level <= 4; level++) assertNotNull(PetLife.Trick.unlockedAt(level));
     }
 }

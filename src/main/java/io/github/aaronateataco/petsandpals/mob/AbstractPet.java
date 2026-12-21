@@ -648,15 +648,20 @@ public abstract class AbstractPet extends TamableAnimal {
             if (!(mob instanceof Enemy) || !mob.isAlive()) continue;
             double distSqr = mob.distanceToSqr(owner);
             boolean sameLevel = Math.abs(mob.getY() - owner.getY()) < 4.0;
-            if (FightSense.fightingMob(hurt, owner.swinging, aiming, mob.isAggressive() && sameLevel, distSqr)) return true;
+            if (FightSense.fightingMob(hurt, swinging(owner), aiming, mob.isAggressive() && sameLevel, distSqr)) return true;
         }
         for (Player other : this.level().players()) {
             if (other == owner || other.isSpectator()) continue;
-            if (FightSense.fightingPlayer(hurt, owner.swinging, aiming, other.swinging, other.hurtTime > 0, other.distanceToSqr(owner))) {
+            if (FightSense.fightingPlayer(hurt, swinging(owner), aiming, swinging(other), other.hurtTime > 0, other.distanceToSqr(owner))) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Mid-swing. (The "swinging" field itself is gone from 26.3.) */
+    private static boolean swinging(LivingEntity entity) {
+        return entity.getAttackAnim(1.0F) > 0.0F;
     }
 
     /** Block this pet emerges from in the spawn animation; null = no animation. */
