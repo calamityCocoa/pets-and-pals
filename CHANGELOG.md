@@ -3,6 +3,9 @@
 ## 0.57.0
 - Your pet stays with you: it used to vanish into its star whenever you held a sword or axe, stood within 16 blocks of another player, or had any monster within 12 blocks. Now it only tucks away for a real fight (something hurts you, a mob comes for you, or you attack)
 - Body language for every pet: it breathes, leans into turns, squashes when it lands, tilts when it's curious, wiggles when it's pleased and really shakes itself when it's wet. "Any mob" pets don't have this yet
+- Six more pets are ready in the Menagerie: wolf, rabbit, parrot, axolotl, chicken and panda. Wolves dig up bones, rabbits leap for joy, pandas sneeze, parrots party to jukeboxes and axolotls play dead when you're nearly dead
+- Fixed: the parrot didn't move or flap, the rabbit rested so long between hops that it fell behind (and hopped on the spot while standing still), and the panda had no sitting pose
+- Pets whose model can't sit now hunker down for the Sit trick and naps
 - New trick for Soulmates: Flip. That level used to unlock nothing
 - It gets excited when you open a chest it hasn't seen before, or find diamonds, emeralds, an elytra and other treasure
 - Hold its favourite food and it watches you hopefully; right-click to give it a nibble (your food isn't used up). Sweet berries for foxes, fish for cats, flowers for bees, honeycomb for copper golems

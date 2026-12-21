@@ -387,6 +387,7 @@ public abstract class AbstractPet extends TamableAnimal {
             }
             boolean planted = this.onGround() || this.isInWater() || this.followYOffset() > 0.0F
                     || this.isPassenger() || this.perched || this.orbMode || this.rafted;
+            this.body.setSettled(this.isInSittingPose() && !this.hasSittingPose());
             this.body.tick(lifelike.getAsBoolean(), planted, this.getDeltaMovement().y,
                     Mth.wrapDegrees(this.yBodyRot - this.lastBodyYaw), this.life.isNapping());
             this.lastBodyYaw = this.yBodyRot;
@@ -401,6 +402,11 @@ public abstract class AbstractPet extends TamableAnimal {
     /** The pet's personality: reactions, naps and tricks. */
     public PetLife life() {
         return this.life;
+    }
+
+    /** Whether the model has a sitting pose of its own; other pets hunker down instead. */
+    protected boolean hasSittingPose() {
+        return false;
     }
 
     /** The pet's body language: breathing, leaning, shaking itself dry, flips. */

@@ -59,7 +59,12 @@ public class ClientRabbitRenderer extends PetRenderer<@NotNull ClientRabbit, @No
     public void extractRenderState(ClientRabbit rabbit, RabbitRenderState state, float f) {
         super.extractRenderState(rabbit, state, f);
         //? if >=26.1 {
-        state.hopAnimationState.start(0);
-        //?}
+        // only while it's off the ground: it used to hop on the spot forever
+        if (rabbit.onGround()) state.hopAnimationState.stop();
+        else state.hopAnimationState.start(0);
+        //?} else {
+        /*state.jumpCompletion = rabbit.onGround() ? 0.0F
+                : Math.max(0.1F, Math.min(0.9F, 0.5F - (float) rabbit.getDeltaMovement().y));
+        *///?}
     }
 }

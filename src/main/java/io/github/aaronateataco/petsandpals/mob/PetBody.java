@@ -20,6 +20,8 @@ public final class PetBody {
     private float lean, leanO;
     private float droop, droopO;
     private boolean drooping;
+    private float settle, settleO;
+    private boolean settled;
     private boolean wasOnGround = true;
     private double lastFallSpeed;
     private boolean asleep, lively = true;
@@ -43,6 +45,7 @@ public final class PetBody {
         this.stretchO = this.stretch;
         this.leanO = this.lean;
         this.droopO = this.droop;
+        this.settleO = this.settle;
         if (this.shake > 0) this.shake--;
         if (this.wiggle > 0) this.wiggle--;
         if (this.nibble > 0) this.nibble--;
@@ -60,6 +63,7 @@ public final class PetBody {
         this.lastFallSpeed = Math.max(0.0, -motionY);
 
         this.lean += (clamp(yawChange * 0.7F, -10.0F, 10.0F) - this.lean) * 0.25F;
+        this.settle += ((this.settled ? 1.0F : 0.0F) - this.settle) * 0.3F;
         this.droop += ((this.drooping ? 1.0F : 0.0F) - this.droop) * 0.12F;
     }
 
@@ -94,21 +98,32 @@ public final class PetBody {
         this.drooping = drooping;
     }
 
+    /** Hunkers down low: how pets whose model has no sitting pose sit and nap. */
+    void setSettled(boolean settled) {
+        this.settled = settled;
+    }
+
+    /** How sad it looks, 0 to 1. */
+    public float droopAmount(float partial) {
+        return this.lively ? lerp(partial, this.droopO, this.droop) : 0.0F;
+    }
+
     public boolean isFlipping() {
         return this.flip > 0;
     }
 
     /** Height multiplier; the width changes the other way so the pet keeps its volume. */
     public float heightScale(float partial) {
-        if (!this.lively) return 1.0F;
+        float low = 1.0F - 0.22F * lerp(partial, this.settleO, this.settle); // sitting is a trick too
+        if (!this.lively) return low;
         float breath = this.asleep
                 ? (float) Math.sin((this.age + partial) * 0.07F) * 0.03F
                 : (float) Math.sin((this.age + partial) * 0.12F) * 0.012F;
-        return 1.0F + breath + lerp(partial, this.stretchO, this.stretch) - 0.08F * lerp(partial, this.droopO, this.droop);
+        return low + breath + lerp(partial, this.stretchO, this.stretch) - 0.08F * lerp(partial, this.droopO, this.droop);
     }
 
     public float widthScale(float partial) {
-        return 1.0F / (float) Math.sqrt(this.heightScale(partial));
+        return clamp(1.0F / (float) Math.sqrt(this.heightScale(partial)), 0.8F, 1.1F);
     }
 
     /** Degrees the body rolls to its right. */

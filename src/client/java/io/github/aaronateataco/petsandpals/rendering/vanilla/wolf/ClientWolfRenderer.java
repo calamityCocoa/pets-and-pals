@@ -63,5 +63,7 @@ public class ClientWolfRenderer extends PetRenderer<@NotNull ClientWolf, @NotNul
     public void extractRenderState(ClientWolf wolf, WolfRenderState state, float f) {
         super.extractRenderState(wolf, state, f);
         state.isSitting = wolf.isPassenger() || wolf.isInSittingPose();
+        // a happy tail is held high, a worried one hangs
+        state.tailAngle = (0.55F - 0.4F * wolf.body().droopAmount(f)) * (float) Math.PI;
     }
 }

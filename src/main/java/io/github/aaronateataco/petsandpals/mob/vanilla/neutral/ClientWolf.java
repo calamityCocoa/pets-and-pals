@@ -15,6 +15,11 @@ public class ClientWolf extends GroundPet {
     }
 
     @Override
+    protected boolean hasSittingPose() {
+        return true;
+    }
+
+    @Override
     protected int stopDistance() {
         return 2;
     }

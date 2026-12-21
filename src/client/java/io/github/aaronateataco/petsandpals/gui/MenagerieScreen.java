@@ -202,7 +202,8 @@ public class MenagerieScreen extends Screen {
     // public builds only unlock the polished pets for now; a .pnp_testing file in
     // the game dir (dev instances have one) opens the whole catalog
     private static final java.util.Set<String> PUBLIC_PETS = java.util.Set.of(
-            "copper_golem", "fox", "cat", "bee");
+            "copper_golem", "fox", "cat", "bee",
+            "wolf", "rabbit", "parrot", "axolotl", "chicken", "panda");
     private final boolean testingCatalog;
 
     private static final java.util.Set<String> SKY_PETS = java.util.Set.of(

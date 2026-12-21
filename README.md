@@ -4,7 +4,7 @@
 [![Latest beta](https://img.shields.io/github/v/release/calamityCocoa/pets-and-pals?include_prereleases&filter=*-beta&label=beta&color=dbab09)](https://github.com/calamityCocoa/pets-and-pals/releases?q=beta&expanded=true)
 [![Latest alpha](https://img.shields.io/github/v/release/calamityCocoa/pets-and-pals?include_prereleases&filter=*-alpha&label=alpha&color=e36209)](https://github.com/calamityCocoa/pets-and-pals/releases?q=alpha&expanded=true)
 
-**Pets&Pals** brings your own client-side companions into your game — pets with real presence that walk at your side, react to the world, and follow you anywhere. A fox, a cat, a bee and a copper golem are ready to go, any other mob in your game can be adopted as an experimental pet, and you can add your own with pet packs. And it works no matter whether you are on a multiplayer server or your own singleplayer world.
+**Pets&Pals** brings your own client-side companions into your game — pets with real presence that walk at your side, react to the world, and follow you anywhere. Ten pets are ready to go (fox, cat, wolf, rabbit, panda, chicken, parrot, axolotl, bee and copper golem), any other mob in your game can be adopted as an experimental pet, and you can add your own with pet packs. And it works no matter whether you are on a multiplayer server or your own singleplayer world.
 
 Pets&Pals comes with its own configuration screen **and** custom commands to easily toggle between pets, change whether the mod is enabled at all, and switch up the appearance of your pets with **skins** and **names**.
 
@@ -56,7 +56,7 @@ These come straight from the mod's automated in-game tests, which start a real M
 | ![The Menagerie's Style tab](docs/screenshots/menagerie-style.png) | ![The Menagerie's Settings tab](docs/screenshots/menagerie-settings.png) |
 | **Style**: name tag, skin, age and your pet's raft, previewed live on the stage | **Settings**: speed, volume, how it treats your real pets, and any mob as a pet |
 
-The four built-in pets:
+Four of the built-in pets:
 
 | | |
 |---|---|
@@ -66,7 +66,7 @@ The four built-in pets:
 | **Bee** | **Copper golem** |
 
 ## Features
-- Four polished pets (fox, cat, bee, copper golem), with more on the way
+- Ten polished pets, with more on the way
 - Any other mob, from the game or your other mods, as an experimental pet ("Any mob..." in the Menagerie)
 - Your own pets from pet packs
 - Moods, body language, friendship and tricks

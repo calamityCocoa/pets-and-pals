@@ -48,4 +48,12 @@ public class ClientChickenRenderer extends PetRenderer<@NotNull ClientChicken, @
             poseStack.scale(0.5f, 0.5f, 0.5f);
         }
     }
+
+    @Override
+    public void extractRenderState(ClientChicken pet, ChickenRenderState state, float f) {
+        super.extractRenderState(pet, state, f);
+        // wings beat while it's in the air
+        state.flap = (pet.tickCount + f) * 1.5F;
+        state.flapSpeed = pet.onGround() ? 0.0F : 1.0F;
+    }
 }

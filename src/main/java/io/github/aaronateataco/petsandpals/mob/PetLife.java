@@ -27,7 +27,8 @@ import java.util.EnumSet;
  *     <li>Weather: in the rain it sticks close and shakes the water off now and then.</li>
  *     <li>Sounds: happy chirps when pleased, low sleepy sighs while napping.</li>
  *     <li>Little secrets: chickens lay an egg now and then, cats leave a gift when you wake up,
- *     foxes pounce after a sniff, bees get dusted with pollen among flowers, a pet named "Disco"
+ *     foxes pounce after a sniff, wolves dig up bones, rabbits leap for joy, pandas sneeze,
+ *     bees get dusted with pollen among flowers, a pet named "Disco"
  *     dances, and holidays (Halloween, Christmas, New Year) bring their own sparkle.</li>
  *     <li>Treasure: it gets excited when you open a chest it hasn't seen, or find something precious.</li>
  *     <li>Treats: it watches you when you hold its favourite food, and nibbles it when offered.</li>
@@ -266,6 +267,13 @@ public final class PetLife {
         if (this.pet.hasCustomName() && "disco".equalsIgnoreCase(this.pet.getCustomName().getString().trim())) {
             this.doTrick(Trick.DANCE);
         }
+        // pandas startle themselves with a sneeze
+        if ("panda".equals(kind) && !this.napping && this.pet.getRandom().nextInt(3) == 0) {
+            this.burst(ParticleTypes.SNEEZE, 1);
+            this.pet.level().playLocalSound(this.pet, net.minecraft.sounds.SoundEvents.PANDA_SNEEZE, SoundSource.NEUTRAL,
+                    (float) AbstractPet.soundVolume.getAsDouble(), 1.0F);
+            this.hop(0.2);
+        }
         int holiday = holidayOn(java.time.LocalDate.now());
         if (holiday == HALLOWEEN) this.burst(ParticleTypes.SOUL, 3);
         else if (holiday == CHRISTMAS) this.burst(ParticleTypes.END_ROD, 5); // twinkling lights (26.4 has no snowball particle)
@@ -311,9 +319,36 @@ public final class PetLife {
         AbstractPet.clientEntitySpawner.accept(keepsake);
     }
 
-    /** Foxes pounce after a good sniff, nose-first like they do in the snow. */
-    void maybePounce() {
-        if (!"fox".equals(this.species()) || !this.pet.onGround() || this.pet.getRandom().nextInt(2) != 0) return;
+    /** What a good sniff at the ground leads to: wolves dig, rabbits leap for joy, foxes pounce. */
+    void afterSniff() {
+        if (!this.pet.onGround() || this.pet.getRandom().nextInt(2) != 0) return;
+        if ("wolf".equals(this.species())) {
+            this.dig();
+        } else if ("rabbit".equals(this.species())) {
+            this.hop(0.5);
+            this.spinTicks = 10;
+            this.playHappySound();
+        } else {
+            this.maybePounce();
+        }
+    }
+
+    /** Wolves scrabble at the ground and now and then turn up a bone (only for show, like all its finds). */
+    private void dig() {
+        net.minecraft.world.level.block.state.BlockState ground =
+                this.pet.level().getBlockState(this.pet.blockPosition().below());
+        if (ground.isAir()) return;
+        this.pet.body().nibble();
+        this.burst(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), 14);
+        if (this.pet.getRandom().nextInt(3) == 0) {
+            this.dropKeepsake(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE));
+            this.celebrate(1, false);
+        }
+    }
+
+    /** Foxes pounce nose-first like they do in the snow. */
+    private void maybePounce() {
+        if (!"fox".equals(this.species())) return;
         double yaw = Math.toRadians(this.pet.getYRot());
         this.pet.setDeltaMovement(-Math.sin(yaw) * 0.25, 0.55, Math.cos(yaw) * 0.25);
         this.playSound(0.8F, 1.3F);
@@ -891,7 +926,7 @@ public final class PetLife {
         public void stop() {
             this.pet.getNavigation().stop();
             this.cooldown = 80 + this.pet.getRandom().nextInt(160);
-            if (this.sniffTicks >= 40) this.pet.life().maybePounce();
+            if (this.sniffTicks >= 40) this.pet.life().afterSniff();
         }
     }
 

@@ -47,4 +47,24 @@ public class ClientPandaRenderer extends PetRenderer<@NotNull ClientPanda, @NotN
     public PandaRenderState createRenderState() {
         return new PandaRenderState();
     }
+
+    /** The panda model sits by tipping the whole body back, which the renderer has to do (as vanilla's does). */
+    @Override
+    protected void setupRotations(PandaRenderState state, @NotNull PoseStack poseStack, float f, float g) {
+        super.setupRotations(state, poseStack, f, g);
+        if (state.sitAmount > 0.0F) {
+            poseStack.translate(0.0F, 0.8F * state.sitAmount, 0.0F);
+            io.github.aaronateataco.petsandpals.ClientCompat.rotate(poseStack,
+                    com.mojang.math.Axis.XP.rotationDegrees(state.xRot + 90.0F * state.sitAmount));
+            poseStack.translate(0.0F, -state.sitAmount, 0.0F);
+        }
+    }
+
+    @Override
+    public void extractRenderState(ClientPanda pet, PandaRenderState state, float f) {
+        super.extractRenderState(pet, state, f);
+        boolean sitting = pet.isPassenger() || pet.isInSittingPose();
+        state.isSitting = sitting;
+        state.sitAmount = sitting ? 1.0F : 0.0F;
+    }
 }

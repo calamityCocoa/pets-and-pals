@@ -25,6 +25,9 @@ import java.util.List;
  */
 public class PetsClientGameTest implements FabricClientGameTest {
 
+    private static final List<String> PUBLIC_PETS = List.of("fox", "cat", "bee", "copper_golem",
+            "wolf", "rabbit", "parrot", "axolotl", "chicken", "panda");
+
     @Override
     public void runTest(ClientGameTestContext context) {
         // pottering and naps would move the pet between screenshots; tricks are still tried below
@@ -35,7 +38,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.waitFor(client -> client.level != null && client.player != null, 600);
             context.waitTicks(60);
 
-            // a fox, switched on: one of the four pets public builds offer
+            // a fox, switched on: one of the pets public builds offer
             context.runOnClient(client -> {
                 Central.CONFIG.activePet = "fox";
                 Central.CONFIG.petOn = true;
@@ -89,7 +92,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
             check(context.computeOnClient(client -> Boolean.TRUE.equals(Central.CONFIG.petOn)), "toggle key should turn the pet back on");
 
             // every public pet shows up on the Menagerie's preview stage
-            for (String species : List.of("fox", "cat", "bee", "copper_golem")) {
+            for (String species : PUBLIC_PETS) {
                 context.runOnClient(client -> {
                     Central.CONFIG.activePet = species;
                     Central.summonPet();
@@ -215,7 +218,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         posePetForReadme(context);
         context.takeScreenshot("readme-pet-in-world");
         // one shot per public pet, for the Modrinth gallery
-        for (String species : List.of("fox", "cat", "bee", "copper_golem")) {
+        for (String species : PUBLIC_PETS) {
             context.runOnClient(client -> {
                 Central.CONFIG.activePet = species;
                 Central.summonPet();
@@ -234,6 +237,15 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.waitTicks(7);
             context.takeScreenshot("flip-" + species);
             context.waitTicks(20);
+            context.runOnClient(client -> {
+                if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) {
+                    p.life().doTrick(io.github.aaronateataco.petsandpals.mob.PetLife.Trick.SIT);
+                }
+            });
+            posePetForReadme(context);
+            context.waitTicks(15);
+            context.takeScreenshot("sit-" + species);
+            context.waitTicks(40);
         }
         packPetShot(context);
         bakedPetShot(context, "minecraft:pig");
