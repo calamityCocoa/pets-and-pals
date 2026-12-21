@@ -15,6 +15,9 @@ import org.jetbrains.annotations.NotNull;
  * is to provide a {@code state.isUpsideDown} check for all mobs.
  */
 public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderState, K extends EntityModel<? super U>> extends MobRenderer<@NotNull D, @NotNull U, @NotNull K> {
+    /** Each state's body language for the frame it was read in (states may be reused or new per frame). */
+    private final java.util.Map<Object, BodyPose> bodyPoses = new java.util.WeakHashMap<>();
+
     public PetRenderer(EntityRendererProvider.Context context, K model, float shadow) {
         super(context, model, shadow);
     }
@@ -45,6 +48,9 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
     public void extractRenderState(D entity, U state, float f) {
         super.extractRenderState(entity, state, f);
         io.github.aaronateataco.petsandpals.share.PetShare.rememberState(entity, state);
+        if (entity instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet pet) {
+            this.bodyPoses.put(state, BodyPose.of(pet, f));
+        }
         state.isUpsideDown = entity.getPlainTextName().equals("Grumm") || entity.getPlainTextName().equals("Dinnerbone");
         if (state.passengerOffset == null) {
             state.passengerOffset = new Vec3(0, 0, 0);
@@ -52,6 +58,14 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
         if (entity.isPassenger() && ViaFabricPlusCompat.shouldUpdateThingy()) {
             state.passengerOffset = new Vec3(state.passengerOffset.x, state.passengerOffset.y + 0.35, state.passengerOffset.z);
         }
+    }
+
+    /** Body language goes here, not in submit, so the name tag stays level above the pet. */
+    @Override
+    protected void setupRotations(U state, com.mojang.blaze3d.vertex.PoseStack poseStack, float bodyRot, float scale) {
+        super.setupRotations(state, poseStack, bodyRot, scale);
+        BodyPose pose = this.bodyPoses.get(state);
+        if (pose != null) pose.apply(poseStack);
     }
 
     /** A friend's shared pet is drawn with the skin they picked, not this player's (see PetShare). */

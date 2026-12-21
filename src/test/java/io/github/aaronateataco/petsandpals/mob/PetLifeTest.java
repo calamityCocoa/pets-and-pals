@@ -37,4 +37,12 @@ class PetLifeTest {
         org.junit.jupiter.api.Assertions.assertEquals(PetLife.NEW_YEAR, PetLife.holidayOn(java.time.LocalDate.of(2027, 1, 1)));
         org.junit.jupiter.api.Assertions.assertEquals(PetLife.NO_HOLIDAY, PetLife.holidayOn(java.time.LocalDate.of(2026, 12, 20)));
     }
+
+    @Test
+    void worriesOnlyWhenNearlyDead() {
+        assertFalse(PetLife.isBadlyHurt(20, 20));
+        assertFalse(PetLife.isBadlyHurt(7, 20));
+        assertTrue(PetLife.isBadlyHurt(6, 20));
+        assertFalse(PetLife.isBadlyHurt(0, 20));
+    }
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.57.0
+- Your pet stays with you: it used to vanish into its star whenever you held a sword or axe, stood within 16 blocks of another player, or had any monster within 12 blocks. Now it only tucks away for a real fight (something hurts you, a mob comes for you, or you attack)
+- Body language for every pet: it breathes, leans into turns, squashes when it lands, tilts when it's curious, wiggles when it's pleased and really shakes itself when it's wet. "Any mob" pets don't have this yet
+- New trick for Soulmates: Flip. That level used to unlock nothing
+- It gets excited when you open a chest it hasn't seen before, or find diamonds, emeralds, an elytra and other treasure
+- Hold its favourite food and it watches you hopefully; right-click to give it a nibble (your food isn't used up). Sweet berries for foxes, fish for cats, flowers for bees, honeycomb for copper golems
+- Put a disc in a jukebox nearby and it dances until the disc comes out
+- When you're nearly dead it droops and keeps its eyes on you. If you die it sits by you, and it's overjoyed when you're back
+- Fixed: with Share my pet online, time a friend's pet spent near its owner added friendship to your pet
+
 ## 0.56.1
 - Fixed: the 1.16.5 to 1.19.4 jars crashed on launch (Java 8 to 17), because the mixin config asked for Java 21. Each jar now asks only for the Java its Minecraft version runs on, and the build checks it
 - A pet that comes right up in front of you in first person (while you stand at a wall, or when you crouch) hides instead of filling half the screen

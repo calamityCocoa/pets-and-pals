@@ -22,6 +22,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -32,11 +33,9 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.block.state.BlockState;
@@ -113,6 +112,8 @@ public abstract class AbstractPet extends TamableAnimal {
     private boolean fightHadMonsters = false;
     private int fightEndedTick = -1000;
     private final PetLife life = new PetLife(this);
+    private final PetBody body = new PetBody();
+    private float lastBodyYaw;
 
     protected AbstractPet(EntityType<? extends @NotNull TamableAnimal> type, Level level) {
         super(type, level);
@@ -384,6 +385,11 @@ public abstract class AbstractPet extends TamableAnimal {
                 }
                 this.life.tick(this.getOwner());
             }
+            boolean planted = this.onGround() || this.isInWater() || this.followYOffset() > 0.0F
+                    || this.isPassenger() || this.perched || this.orbMode || this.rafted;
+            this.body.tick(lifelike.getAsBoolean(), planted, this.getDeltaMovement().y,
+                    Mth.wrapDegrees(this.yBodyRot - this.lastBodyYaw), this.life.isNapping());
+            this.lastBodyYaw = this.yBodyRot;
         }
 
         float volume = (float) soundVolume.getAsDouble();
@@ -395,6 +401,11 @@ public abstract class AbstractPet extends TamableAnimal {
     /** The pet's personality: reactions, naps and tricks. */
     public PetLife life() {
         return this.life;
+    }
+
+    /** The pet's body language: breathing, leaning, shaking itself dry, flips. */
+    public PetBody body() {
+        return this.body;
     }
 
     /** Perched = floating behind the owner's shoulder during combat. */
@@ -466,12 +477,12 @@ public abstract class AbstractPet extends TamableAnimal {
         return 0.0F;
     }
 
-    /** How many consecutive ticks the owner has been sprinting. */
     /** Ticks the owner has kept walking (eases off quickly when they stop). */
     public int ownerWalkTicks() {
         return this.ownerWalkTicks;
     }
 
+    /** How many consecutive ticks the owner has been sprinting. */
     public int ownerSprintTicks() {
         return this.ownerSprintTicks;
     }
@@ -614,26 +625,32 @@ public abstract class AbstractPet extends TamableAnimal {
         return level.noCollision(this, box);
     }
 
-    /** Weapon in hand, players within 16 blocks, or hostiles within 12. */
+    /**
+     * Whether the owner is really fighting right now. Holding a sword, standing near a friend or
+     * a zombie wandering past used to count too, which kept pets tucked away for most of normal
+     * survival play.
+     */
     private boolean ownerInCombat(Player owner) {
         // skip when the owner can't fight anyway (adventure lobbies, creative, spectator)
         if (owner.isSpectator() || owner.getAbilities().invulnerable || !owner.getAbilities().mayBuild) {
             return false;
         }
-        ItemStack held = owner.getMainHandItem();
-        Item item = held.getItem();
-        if (held.is(ItemTags.SWORDS) || held.is(ItemTags.AXES)
-                || item instanceof ProjectileWeaponItem
-                || item instanceof TridentItem
-                || item instanceof MaceItem) {
-            return true;
+        boolean hurt = owner.hurtTime > 0;
+        boolean aiming = owner.isUsingItem() && (owner.getUseItem().getItem() instanceof ProjectileWeaponItem
+                || owner.getUseItem().getItem() instanceof TridentItem);
+        for (Mob mob : this.level().getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(12.0))) {
+            if (!(mob instanceof Enemy) || !mob.isAlive()) continue;
+            double distSqr = mob.distanceToSqr(owner);
+            boolean sameLevel = Math.abs(mob.getY() - owner.getY()) < 4.0;
+            if (FightSense.fightingMob(hurt, owner.swinging, aiming, mob.isAggressive() && sameLevel, distSqr)) return true;
         }
         for (Player other : this.level().players()) {
-            if (other != owner && !other.isSpectator() && other.distanceToSqr(owner) < 16.0 * 16.0) {
+            if (other == owner || other.isSpectator()) continue;
+            if (FightSense.fightingPlayer(hurt, owner.swinging, aiming, other.swinging, other.hurtTime > 0, other.distanceToSqr(owner))) {
                 return true;
             }
         }
-        return !this.level().getEntitiesOfClass(Monster.class, owner.getBoundingBox().inflate(12.0)).isEmpty();
+        return false;
     }
 
     /** Block this pet emerges from in the spawn animation; null = no animation. */
@@ -763,7 +780,8 @@ public abstract class AbstractPet extends TamableAnimal {
         boolean handFree = itemStack.isEmpty() || this.usesGoalMovement();
         if (this.isTame() && handFree && !player.isShiftKeyDown()) {
             if (this.usesGoalMovement()) {
-                this.life.onPetted();
+                // its favourite food in your hand: a nibble (cosmetic, the food stays yours)
+                if (!this.life.offerTreat(itemStack)) this.life.onPetted();
             } else {
                 this.level().addParticle(ParticleTypes.HEART, this.getX(), this.getY() + this.heartHeight(), this.getZ(),
                         0.0, 0.05, 0.0);
