@@ -243,6 +243,19 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.waitTicks(7);
             context.takeScreenshot("flip-" + species);
             context.waitTicks(20);
+            // its own idle habit, caught at two moments
+            posePetForReadme(context);
+            context.runOnClient(client -> {
+                if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) {
+                    p.life().playHabit();
+                    check(p.body().habit() != null, species + " has no idle habit");
+                }
+            });
+            context.waitTicks(12);
+            context.takeScreenshot("habit-" + species + "-1");
+            context.waitTicks(8);
+            context.takeScreenshot("habit-" + species + "-2");
+            context.waitTicks(60);
             context.runOnClient(client -> {
                 if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) {
                     p.life().doTrick(io.github.aaronateataco.petsandpals.mob.PetLife.Trick.SIT);
