@@ -164,7 +164,11 @@ for group, names in groups.items():
         draw = ImageDraw.Draw(sheet)
         for i, name in enumerate(chunk):
             x, y = (i % COLS) * TW, (i // COLS) * (TH + 14)
-            sheet.paste(load(name).resize((TW, TH)), (x, y))
+            picture = load(name)
+            if group == "outfit":  # hats are tiny: show just the middle, where the pet stands
+                w, h = picture.size
+                picture = picture.crop((w * 3 // 8, h * 3 // 8, w * 5 // 8, h * 5 // 8))
+            sheet.paste(picture.resize((TW, TH)), (x, y))
             if name in flagged:
                 draw.rectangle([x, y, x + TW - 1, y + TH - 1], outline=(255, 0, 0), width=4)
             draw.text((x + 3, y + TH + 1), name[:38], fill=(255, 80, 80) if name in flagged else (230, 230, 230))
