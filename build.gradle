@@ -233,6 +233,7 @@ afterEvaluate {
                         renderingDir + 'PetRenderer.java', renderingDir + 'PetOrbRenderer.java',
                         renderingDir + 'PetRaftRenderer.java', renderingDir + 'PetRenderers.java',
                         renderingDir + 'PackPetRenderer.java', renderingDir + 'MobBaker.java',
+                        renderingDir + 'OutfitLayer.java',
                         'io/github/aaronateataco/petsandpals/share/**'
             } else {
                 exclude renderingDir + 'legacy/**'
