@@ -5,7 +5,6 @@ import net.minecraft.client.model.monster.piglin.AdultPiglinModel;
 import net.minecraft.client.renderer.entity.state.PiglinRenderState;
 import org.jetbrains.annotations.NotNull;
 
-import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 public class ClientPiglinModel extends AdultPiglinModel {
 
@@ -18,7 +17,7 @@ public class ClientPiglinModel extends AdultPiglinModel {
 
     public void setupAnim(@NotNull PiglinRenderState state) {
         super.setupAnim(state);
-        if (CONFIG.isBaby) {
+        if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             head.xScale = 1.5f;
             head.yScale = 1.5f;
             head.zScale = 1.5f;

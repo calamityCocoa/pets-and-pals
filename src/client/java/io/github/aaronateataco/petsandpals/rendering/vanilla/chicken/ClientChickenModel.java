@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.ChickenRenderState;
 import org.jetbrains.annotations.NotNull;
 
-import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 public class ClientChickenModel extends AdultChickenModel {
 
@@ -19,7 +18,7 @@ public class ClientChickenModel extends AdultChickenModel {
     @Override
     public void setupAnim(@NotNull ChickenRenderState state) {
         super.setupAnim(state);
-        if (CONFIG.isBaby) {
+        if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             head.zScale = 2;
             head.xScale = 2;
             head.yScale = 2;

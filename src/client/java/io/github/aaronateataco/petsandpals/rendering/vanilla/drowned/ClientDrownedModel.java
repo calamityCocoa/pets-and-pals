@@ -5,7 +5,6 @@ import net.minecraft.client.model.monster.zombie.DrownedModel;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import org.jetbrains.annotations.NotNull;
 
-import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 public class ClientDrownedModel extends DrownedModel {
 
@@ -21,7 +20,7 @@ public class ClientDrownedModel extends DrownedModel {
     @Override
     public void setupAnim(@NotNull ZombieRenderState state) {
         super.setupAnim(state);
-        if (CONFIG.isBaby) {
+        if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             headScale = 1.5f;
             this.head.yScale = headScale;
             this.head.zScale = headScale;

@@ -747,6 +747,7 @@ public class Central implements ClientModInitializer {
         AbstractPet.lifelike = () -> !Boolean.FALSE.equals(CONFIG.lifelike);
         if (CONFIG.friendship == null) CONFIG.friendship = "";
         if (CONFIG.outfits == null) CONFIG.outfits = "";
+        if (CONFIG.looks == null) CONFIG.looks = new java.util.ArrayList<>();
         Friendship.install();
         if (CONFIG.raftWood == null) CONFIG.raftWood = "spruce";
         // cushions are a backport here - bare deck by default, unlike 26.3+

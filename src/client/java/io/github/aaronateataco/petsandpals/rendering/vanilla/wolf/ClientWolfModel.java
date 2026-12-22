@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import org.jetbrains.annotations.NotNull;
 
-import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 public class ClientWolfModel extends AdultWolfModel {
 
@@ -19,7 +18,7 @@ public class ClientWolfModel extends AdultWolfModel {
     @Override
     public void setupAnim(@NotNull WolfRenderState state) {
         super.setupAnim(state);
-        if (CONFIG.isBaby) {
+        if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             head.xScale = 2.0f;
             head.yScale = 2.0f;
             head.zScale = 2.0f;

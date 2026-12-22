@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.SheepRenderState;
 import org.jetbrains.annotations.NotNull;
 
-import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 public class ClientSheepFurModel extends SheepFurModel {
 
@@ -19,7 +18,7 @@ public class ClientSheepFurModel extends SheepFurModel {
     @Override
     public void setupAnim(@NotNull SheepRenderState state) {
         super.setupAnim(state);
-        if (CONFIG.isBaby) {
+        if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             head.xScale = 2.0f;
             head.yScale = 2.0f;
             head.zScale = 2.0f;

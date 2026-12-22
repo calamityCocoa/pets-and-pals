@@ -7,10 +7,8 @@ import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 
 /** Which pet wears what: yours from the config, friends' from what they shared. */
@@ -53,27 +51,30 @@ public final class Wardrobe {
         FRIENDS.put(pet, outfit);
     }
 
+    /** Drops a pet marked with {@link #markFriend}. */
+    public static void forget(Entity pet) {
+        FRIENDS.remove(pet);
+    }
+
+    /** What your pet tries on while you point at something in the locker; null for its own outfit. */
+    private static Outfit tryingOn;
+
+    public static void tryOn(Outfit outfit) {
+        tryingOn = outfit;
+    }
+
     /** What to draw on this pet. */
     public static Outfit worn(Entity pet) {
         Outfit friend = FRIENDS.get(pet);
-        return friend != null ? friend : get(species(pet));
+        if (friend != null) return friend;
+        String species = species(pet);
+        if (tryingOn != null && HeadFit.key(species).equals(HeadFit.key(Central.CONFIG.activePet))) return tryingOn;
+        return get(species);
     }
 
     /** "clientwolf" for a wolf pet, the name {@link HeadFit} understands. */
     public static String species(Entity pet) {
         return BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).getPath();
-    }
-
-    /** The next thing this pet has earned for a slot, going round through "nothing". */
-    public static OutfitItem next(String species, OutfitItem.Slot slot) {
-        List<OutfitItem> choices = new ArrayList<>();
-        choices.add(null);
-        for (OutfitItem item : OutfitItem.in(slot)) {
-            if (unlocked(species, item)) choices.add(item);
-        }
-        // the winter hat stays on after December, though it's no longer one of the choices
-        int worn = Math.max(0, choices.indexOf(get(species).in(slot)));
-        return choices.get((worn + 1) % choices.size());
     }
 
     public static boolean unlocked(String species, OutfitItem item) {

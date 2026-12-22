@@ -5,7 +5,6 @@ import net.minecraft.client.model.monster.hoglin.HoglinModel;
 import net.minecraft.client.renderer.entity.state.HoglinRenderState;
 import org.jetbrains.annotations.NotNull;
 
-import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 public class ClientHoglinModel extends HoglinModel {
 
@@ -19,7 +18,7 @@ public class ClientHoglinModel extends HoglinModel {
     @Override
     public void setupAnim(@NotNull HoglinRenderState state) {
         super.setupAnim(state);
-        if (CONFIG.isBaby) {
+        if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             this.head.zScale = 1.5f;
             this.head.xScale = 1.5f;
             this.head.yScale = 1.5f;

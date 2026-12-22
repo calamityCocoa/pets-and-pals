@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.GoatRenderState;
 import org.jetbrains.annotations.NotNull;
 
-import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 public class ClientGoatModel extends GoatModel {
 
@@ -23,7 +22,7 @@ public class ClientGoatModel extends GoatModel {
     @Override
     public void setupAnim(@NotNull GoatRenderState state) {
         super.setupAnim(state);
-        if (CONFIG.isBaby) {
+        if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             this.leftHorn.visible = false;
             this.rightHorn.visible = false;
         }
