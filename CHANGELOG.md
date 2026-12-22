@@ -5,7 +5,7 @@
 - Save the way your pet looks (its kind, skin, age, outfit and raft) as a look, with your pet standing in each card. Click one to wear it, rename it, star your favourites, or delete it and undo that
 - New key, Next Pet Look (unbound, set it in Controls): goes through your favourite looks without opening a menu. The pet menu (crouch and right-click) has a Next look button too
 - Names and friendship stay with the pet, so changing its look never changes who it is
-- Fixed: snow foxes and exposed, weathered and oxidized copper golems were pink and black on 1.21.11
+- Fixed: snow foxes, armadillos and exposed, weathered and oxidized copper golems were pink and black on 1.21.11
 
 ## 0.58.0
 - Outfits! Dress up any of the ten ready pets in the Menagerie's Style tab: six hats (straw hat, flower crown, winter hat, top hat, wizard hat, crown), four things for the neck (bell collar, bandana, scarf, bow tie) and all 16 dyes
