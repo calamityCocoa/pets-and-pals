@@ -53,8 +53,11 @@ public final class PetLook {
 
     /** Everything you can see on the pet itself; two looks with the same one are drawn the same. */
     public String appearance() {
-        return this.species + ";" + (this.skin == null ? "" : this.skin) + ";" + this.age.name().toLowerCase(java.util.Locale.ROOT)
-                + ";" + this.outfit;
+        return this.describe(this.isBaby() ? "baby" : "adult");
+    }
+
+    private String describe(String age) {
+        return this.species + ";" + (this.skin == null ? "" : this.skin) + ";" + age + ";" + this.outfit;
     }
 
     /** Whether wearing the other look instead would change nothing. */
@@ -70,7 +73,7 @@ public final class PetLook {
 
     @Override
     public String toString() {
-        return this.appearance() + ";" + this.raftWood + ";" + this.cushion + ";" + (this.favourite ? "fav" : "") + ";" + this.name;
+        return this.describe(this.age.name().toLowerCase(java.util.Locale.ROOT)) + ";" + this.raftWood + ";" + this.cushion + ";" + (this.favourite ? "fav" : "") + ";" + this.name;
     }
 
     /** Reads a saved look, or null if it isn't one. The name comes last, so it may contain anything. */

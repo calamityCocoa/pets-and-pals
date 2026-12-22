@@ -56,6 +56,8 @@ if (stonecutter.eval(mc, "<26.1")) {
     olderRenames[/textures\/entity\/(rabbit|llama)\/\1_(\w+)\.png/] = 'textures/entity/$1/$2.png'
     olderRenames[/textures\/entity\/cow\/mooshroom_(\w+)\.png/] = 'textures/entity/cow/$1_mooshroom.png'
     olderRenames[/textures\/entity\/frog\/frog_(\w+)\.png/] = 'textures/entity/frog/$1_frog.png'
+    olderRenames[/textures\/entity\/fox\/fox_snow\.png/] = 'textures/entity/fox/snow_fox.png'
+    olderRenames[/textures\/entity\/copper_golem\/copper_golem_(exposed|weathered|oxidized)\.png/] = 'textures/entity/copper_golem/$1_copper_golem.png'
     // and these lived straight in textures/entity (dolphin was caught as magenta on 1.21.11)
     olderRenames[/textures\/entity\/(dolphin|blaze|endermite|silverfish|snow_golem)\/\1\.png/] = 'textures/entity/$1.png'
 }

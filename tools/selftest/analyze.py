@@ -124,7 +124,8 @@ for name in order:
     small = img.resize((img.width // 4, img.height // 4))
     raw = small.tobytes()
     px = list(zip(raw[0::3], raw[1::3], raw[2::3]))
-    magenta = sum(1 for r, g, b in px if r > 230 and g < 30 and b > 230) / len(px)
+    # daylight and shading darken the missing texture, but red and blue stay equal with no green
+    magenta = sum(1 for r, g, b in px if r > 90 and abs(r - b) <= 12 and g < r * 0.12) / len(px)
     lum = sum(r + g + b for r, g, b in px) / (3 * len(px))
     if magenta > 0.002:
         flag(name, f"missing texture (magenta on {magenta:.1%} of the picture)", "FAIL")
@@ -188,6 +189,9 @@ for line in log:
         text = re.sub(r"^\[[^\]]*\] ?", "", line.strip())[:220]
         if text not in errors:
             errors.append(text)
+missing = sorted({m.group(1) for line in log for m in [re.search(r"Missing resource (\S+)", line)] if m})
+if missing:
+    lines += ["### Missing textures and files", ""] + [f"- {m}" for m in missing] + [""]
 if errors and (fails or warns):
     lines += [f"### Game errors in the log ({len(errors)}, first 40)", "", "```"] + errors[:40] + ["```", ""]
 # the server's side of the connection, when joining went wrong

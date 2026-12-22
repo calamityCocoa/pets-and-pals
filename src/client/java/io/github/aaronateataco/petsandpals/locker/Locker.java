@@ -109,7 +109,7 @@ public final class Locker {
         boolean swap = !look.species.equals(CONFIG.activePet);
         CONFIG.activePet = look.species;
         setSkin(look.species, look.skin);
-        if (look.isBaby() != CONFIG.isBaby || look.isBaby() && CONFIG.babyLocked) Central.setPetBaby(look.isBaby());
+        if (look.isBaby() != CONFIG.isBaby) Central.setPetBaby(look.isBaby());
         if (look.age == PetLook.Age.FOREVER) Central.applyGoldenDandelion();
         CONFIG.raftWood = look.raftWood;
         CONFIG.cushionColor = look.cushion;
@@ -181,6 +181,22 @@ public final class Locker {
             field.set(CONFIG, skin);
         } catch (IllegalAccessException ignored) {
             // can't happen: the config's fields are public
+        }
+    }
+
+    /** Puts a skin in the config without saving, null included, and returns exactly what was there. */
+    public static String swapSkin(String species, String skin) {
+        if (PetsAndPalsApi.getSpecies(species) != null) {
+            return skin == null ? CONFIG.addonPetSkins.remove(species) : CONFIG.addonPetSkins.put(species, skin);
+        }
+        Field field = skinField(species);
+        if (field == null) return null;
+        try {
+            String before = (String) field.get(CONFIG);
+            field.set(CONFIG, skin);
+            return before;
+        } catch (IllegalAccessException e) {
+            return null;
         }
     }
 

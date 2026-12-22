@@ -386,14 +386,13 @@ final class LockerPanel {
         // older versions read the skin and age from the config while drawing; newer ones do too
         // while reading the pet, and PetShare covers the drawing that follows later
         boolean baby = CONFIG.isBaby;
-        String skin = Locker.skin(look.species);
         CONFIG.isBaby = look.isBaby();
-        Locker.setSkin(look.species, look.skin);
+        String skin = Locker.swapSkin(look.species, look.skin);
         try {
             this.screen.drawOnGround(graphics, left, top, right, groundY - Math.round(hang * scale), scale, height - hang, mx, my, body);
         } finally {
             CONFIG.isBaby = baby;
-            Locker.setSkin(look.species, skin);
+            Locker.swapSkin(look.species, skin);
         }
         return true;
     }

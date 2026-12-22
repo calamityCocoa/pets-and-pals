@@ -1164,6 +1164,7 @@ public class MenagerieScreen extends Screen {
         graphics.text(this.font, this.title, this.winX + 8, this.winY + 7, C_TEXT, false);
         Wardrobe.tryOn(!this.naming && this.tab == Tab.LOCKER ? this.locker.tryingOn(mouseX, mouseY) : null);
         this.drawStage(graphics, mouseX, mouseY);
+        Wardrobe.tryOn(null); // only on the stage, not on the pet out in the world
 
         if (this.naming) {
             this.drawNamingPage(graphics, mouseX, mouseY);
