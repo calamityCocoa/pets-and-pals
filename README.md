@@ -51,6 +51,10 @@ These come straight from the mod's automated in-game tests, which start a real M
 
 ![Your pet at your side in a meadow](docs/screenshots/pet-in-world.png)
 
+![The Menagerie's Locker tab, with saved looks](docs/screenshots/menagerie-locker.png)
+
+**Locker**: hats, neckwear, dyes and your saved looks, each with your pet wearing it
+
 | | |
 |---|---|
 | ![The Menagerie's Style tab](docs/screenshots/menagerie-style.png) | ![The Menagerie's Settings tab](docs/screenshots/menagerie-settings.png) |
