@@ -109,7 +109,8 @@ public final class Locker {
         boolean swap = !look.species.equals(CONFIG.activePet);
         CONFIG.activePet = look.species;
         setSkin(look.species, look.skin);
-        if (look.isBaby() != CONFIG.isBaby) Central.setPetBaby(look.isBaby());
+        // a plain baby look over a golden dandelion baby lets it grow up again
+        if (look.isBaby() != CONFIG.isBaby || look.age == PetLook.Age.BABY && CONFIG.babyLocked) Central.setPetBaby(look.isBaby());
         if (look.age == PetLook.Age.FOREVER) Central.applyGoldenDandelion();
         CONFIG.raftWood = look.raftWood;
         CONFIG.cushionColor = look.cushion;

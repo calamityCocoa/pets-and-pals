@@ -56,5 +56,10 @@ class PetLookTest {
         assertTrue(snowFox("One").sameAs(snowFox("Two").withFavourite(false)));
         assertFalse(snowFox("One").sameAs(PetLook.parse("fox;red;adult;straw_hat-scarf-red;spruce;none;fav;One")));
         assertFalse(snowFox("One").sameAs(PetLook.parse("fox;snow;adult;straw_hat-scarf-red;oak;none;fav;One")));
+        // drawn alike, but one of them will grow up
+        PetLook baby = PetLook.parse("fox;snow;baby;none-none-red;oak;none;;A");
+        PetLook forever = PetLook.parse("fox;snow;forever;none-none-red;oak;none;;A");
+        assertEquals(baby.appearance(), forever.appearance());
+        assertFalse(baby.sameAs(forever));
     }
 }

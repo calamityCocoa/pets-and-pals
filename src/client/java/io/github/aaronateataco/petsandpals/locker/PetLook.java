@@ -62,7 +62,7 @@ public final class PetLook {
 
     /** Whether wearing the other look instead would change nothing. */
     public boolean sameAs(PetLook other) {
-        return other != null && this.appearance().equals(other.appearance())
+        return other != null && this.age == other.age && this.appearance().equals(other.appearance())
                 && Objects.equals(this.raftWood, other.raftWood) && Objects.equals(this.cushion, other.cushion);
     }
 
