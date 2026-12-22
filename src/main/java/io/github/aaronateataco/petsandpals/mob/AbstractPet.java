@@ -631,6 +631,10 @@ public abstract class AbstractPet extends TamableAnimal {
         return level.noCollision(this, box);
     }
 
+    // when the owner, and any player next to them, last took a hit (by this pet's age)
+    private int ownerHurtTick = -1000;
+    private int nearbyPlayerHurtTick = -1000;
+
     /**
      * Whether the owner is really fighting right now. Holding a sword, standing near a friend or
      * a zombie wandering past used to count too, which kept pets tucked away for most of normal
@@ -642,26 +646,25 @@ public abstract class AbstractPet extends TamableAnimal {
             return false;
         }
         boolean hurt = owner.hurtTime > 0;
+        if (hurt) this.ownerHurtTick = this.tickCount;
         boolean aiming = owner.isUsingItem() && (owner.getUseItem().getItem() instanceof ProjectileWeaponItem
                 || owner.getUseItem().getItem() instanceof TridentItem);
         for (Mob mob : this.level().getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(12.0))) {
             if (!(mob instanceof Enemy) || !mob.isAlive()) continue;
             double distSqr = mob.distanceToSqr(owner);
             boolean sameLevel = Math.abs(mob.getY() - owner.getY()) < 4.0;
-            if (FightSense.fightingMob(hurt, swinging(owner), aiming, mob.isAggressive() && sameLevel, distSqr)) return true;
+            if (FightSense.fightingMob(hurt, aiming, mob.isAggressive() && sameLevel, mob.hurtTime > 0, distSqr)) return true;
         }
         for (Player other : this.level().players()) {
             if (other == owner || other.isSpectator()) continue;
-            if (FightSense.fightingPlayer(hurt, swinging(owner), aiming, swinging(other), other.hurtTime > 0, other.distanceToSqr(owner))) {
+            double distSqr = other.distanceToSqr(owner);
+            if (other.hurtTime > 0 && distSqr < 25.0) this.nearbyPlayerHurtTick = this.tickCount;
+            if (FightSense.fightingPlayer(this.tickCount - this.ownerHurtTick,
+                    this.tickCount - this.nearbyPlayerHurtTick, aiming, distSqr)) {
                 return true;
             }
         }
         return false;
-    }
-
-    /** Mid-swing. (The "swinging" field itself is gone from 26.3.) */
-    private static boolean swinging(LivingEntity entity) {
-        return entity.getAttackAnim(1.0F) > 0.0F;
     }
 
     /** Block this pet emerges from in the spawn animation; null = no animation. */
