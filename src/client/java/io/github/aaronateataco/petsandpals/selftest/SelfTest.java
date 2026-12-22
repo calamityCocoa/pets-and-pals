@@ -188,6 +188,25 @@ public final class SelfTest {
                     : "/pals name " + name + " didn't name the pet (it shows " + shown + ")";
         });
 
+        // outfits: a hat and neckwear, grown up and as a baby
+        if (io.github.aaronateataco.petsandpals.outfit.HeadFit.of(id) != null) {
+            run(c -> {
+                Central.CONFIG.outfits = io.github.aaronateataco.petsandpals.outfit.HeadFit.key(id) + "=straw_hat-scarf-red";
+            }, 2);
+            tasks.addAll(placePetTasks(0.0, 2.4));
+            shot("outfit-" + file);
+            run(c -> {
+                Central.CONFIG.outfits = io.github.aaronateataco.petsandpals.outfit.HeadFit.key(id) + "=crown-bandana-cyan";
+                Central.setPetBaby(true);
+            }, 5);
+            tasks.addAll(placePetTasks(0.0, 2.4));
+            shot("outfit-baby-" + file);
+            run(c -> {
+                Central.setPetBaby(false);
+                Central.CONFIG.outfits = "";
+            }, 5);
+        }
+
         // the Menagerie's preview stage shows this species
         run(c -> ClientCompat.setScreen(c, new MenagerieScreen(null)), 15);
         check(c -> layout(c));

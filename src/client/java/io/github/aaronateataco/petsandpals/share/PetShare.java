@@ -3,6 +3,9 @@ package io.github.aaronateataco.petsandpals.share;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.aaronateataco.petsandpals.outfit.HeadFit;
+import io.github.aaronateataco.petsandpals.outfit.Outfit;
+import io.github.aaronateataco.petsandpals.outfit.Wardrobe;
 import io.github.aaronateataco.petsandpals.Central;
 import io.github.aaronateataco.petsandpals.PetsInitializer;
 import io.github.aaronateataco.petsandpals.Utils;
@@ -73,17 +76,20 @@ public final class PetShare {
     /** What another player has out, as the relay last told us. */
     static final class Remote {
         final String species, name, pack, skin;
+        final Outfit outfit;
 
-        Remote(String species, String name, String pack, String skin) {
+        Remote(String species, String name, String pack, String skin, Outfit outfit) {
             this.species = species;
             this.name = name;
             this.pack = pack;
             this.skin = skin;
+            this.outfit = outfit;
         }
 
         boolean sameAs(Remote other) {
             return other != null && this.species.equals(other.species) && java.util.Objects.equals(this.pack, other.pack)
-                    && java.util.Objects.equals(this.skin, other.skin);
+                    && java.util.Objects.equals(this.skin, other.skin)
+                    && this.outfit.equals(other.outfit);
         }
     }
 
@@ -215,6 +221,8 @@ public final class PetShare {
             String skin = ownSkin(species);
             if (skin != null && skin.matches("[a-z0-9_-]{1,32}")) petJson.addProperty("skin", skin);
             if (pack != null) petJson.addProperty("pack", pack);
+            Outfit outfit = Wardrobe.get(species);
+            if (HeadFit.of(species) != null && !outfit.isEmpty()) petJson.addProperty("outfit", outfit.toString());
             message.add("pet", petJson);
         }
         String json = message.toString();
@@ -266,6 +274,7 @@ public final class PetShare {
             pet.tame(owner);
             SPAWNED.put(uuid, pet);
             SPAWNED_AS.put(uuid, entry.getValue());
+            Wardrobe.markFriend(pet, entry.getValue().outfit);
             if (entry.getValue().skin != null) {
                 SKINS.put(pet, new String[]{skinField(entry.getValue().species), entry.getValue().skin});
             }
@@ -537,7 +546,7 @@ public final class PetShare {
             if (name.length() > 32) name = name.substring(0, 32);
             String skin = string(petJson, "skin");
             if (skin != null && !skin.matches("[a-z0-9_-]{1,32}")) skin = null;
-            REMOTES.put(uuid, new Remote(species, name, pack, skin));
+            REMOTES.put(uuid, new Remote(species, name, pack, skin, Outfit.parse(string(petJson, "outfit"))));
         } else if ("gone".equals(type) && uuid != null) {
             REMOTES.remove(uuid);
         }

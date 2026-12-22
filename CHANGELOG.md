@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.0
+- Outfits! Dress up any of the ten ready pets in the Menagerie's Style tab: six hats (straw hat, flower crown, winter hat, top hat, wizard hat, crown), four things for the neck (bell collar, bandana, scarf, bow tie) and all 16 dyes
+- Outfits are earned: each friendship level brings new ones, starting with a bell collar for new friends. In December the winter hat is everyone's
+- Each pet remembers its own outfit. They're built from the game's own wool, hay and gold, so they match your resource pack
+- With Share my pet online, friends will see your pet's outfit once the relay is updated
+
 ## 0.57.0
 - Your pet stays with you: it used to vanish into its star whenever you held a sword or axe, stood within 16 blocks of another player, or had any monster within 12 blocks. Now it only tucks away for a real fight (something hurts you, a mob comes for you, or you attack)
 - Body language for every pet: it breathes, leans into turns, squashes when it lands, tilts when it's curious, wiggles when it's pleased and really shakes itself when it's wet. "Any mob" pets don't have this yet

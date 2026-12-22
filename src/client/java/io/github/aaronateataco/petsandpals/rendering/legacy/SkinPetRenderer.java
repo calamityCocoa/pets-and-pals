@@ -163,7 +163,13 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(bodyYaw - 180.0F));
         // the vanilla renderer draws the name tag too: don't let it tumble along in a flip
         if (pet.body().isFlipping()) skin.setCustomNameVisible(false);
-        renderer.render(skin, yaw, partialTick, poseStack, buffers, light);
+        // a stand-in (a tropical fish for an axolotl) has a different head, so it goes without
+        if (skin.getType() != standInFor(pet)) LegacyOutfitLayer.begin(renderer, pet);
+        try {
+            renderer.render(skin, yaw, partialTick, poseStack, buffers, light);
+        } finally {
+            LegacyOutfitLayer.end();
+        }
         poseStack.popPose();
     }
 

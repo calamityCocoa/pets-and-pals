@@ -17,12 +17,12 @@ const check = (ok, what) => { console.log((ok ? "PASS " : "FAIL ") + what); if (
 const alex = await open("Alex");
 await wait(200);
 check(alex.inbox[0]?.t === "hello" && alex.inbox[0].name === "Alex", "sign-in gives hello");
-alex.send(JSON.stringify({ t: "pet", pet: { species: "fox", skin: "snow", name: "Fen\u00a7c\u0000ny", evil: "<script>" } }));
+alex.send(JSON.stringify({ t: "pet", pet: { species: "fox", skin: "snow", outfit: "crown-scarf-red", name: "Fen\u00a7c\u0000ny", evil: "<script>" } }));
 await wait(200);
 const steve = await open("Steve");
 await wait(300);
 const seen = steve.inbox.find(m => m.t === "pet");
-check(seen && seen.pet.species === "fox" && seen.pet.name === "Fenny" && !("evil" in seen.pet), "newcomer sees cleaned pet");
+check(seen && seen.pet.species === "fox" && seen.pet.name === "Fenny" && seen.pet.outfit === "crown-scarf-red" && !("evil" in seen.pet), "newcomer sees cleaned pet");
 steve.send(JSON.stringify({ t: "pet", pet: { species: "../../etc" } }));
 await wait(300);
 check(alex.inbox.some(m => m.t === "pet" && m.name === "Steve" && m.pet === null), "bad species becomes no pet");

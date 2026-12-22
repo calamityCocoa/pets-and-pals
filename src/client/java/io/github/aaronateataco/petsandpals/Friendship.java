@@ -1,6 +1,8 @@
 package io.github.aaronateataco.petsandpals;
 
 import io.github.aaronateataco.petsandpals.mob.AbstractPet;
+import io.github.aaronateataco.petsandpals.outfit.HeadFit;
+import io.github.aaronateataco.petsandpals.outfit.OutfitItem;
 import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -67,10 +69,12 @@ public final class Friendship {
         if (newLevel > oldLevel) {
             Minecraft client = Minecraft.getInstance();
             String unlock = io.github.aaronateataco.petsandpals.mob.PetLife.Trick.unlockedAt(newLevel);
+            String clothes = OutfitItem.unlockedAt(newLevel);
             if (client.player != null) {
                 ClientCompat.tell(client.player, Component.literal("§b[Pets&Pals] §7Your " + Central.activePetDisplayName()
                         + " is now your §d" + levelName(newLevel) + "§7!"
-                        + (unlock == null ? "" : " New trick: §a" + unlock)));
+                        + (unlock == null ? "" : " New trick: §a" + unlock + "§7.")
+                        + (clothes == null || HeadFit.of(pet) == null ? "" : " New to wear: §a" + clothes)));
             }
             for (Entity entity : Central.summonedEntity) {
                 if (entity instanceof AbstractPet p && !entity.isRemoved()) p.life().celebrateBond();

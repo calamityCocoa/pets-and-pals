@@ -184,6 +184,7 @@ function cleanPet(pet) {
   if (typeof pet.species === "string" && /^[a-z0-9_.:\/-]{1,96}$/.test(pet.species) && !pet.species.includes("..")) out.species = pet.species;
   else return null;
   if (typeof pet.skin === "string" && /^[a-z0-9_-]{1,32}$/.test(pet.skin)) out.skin = pet.skin;
+  if (typeof pet.outfit === "string" && /^[a-z_-]{1,64}$/.test(pet.outfit)) out.outfit = pet.outfit;
   if (typeof pet.name === "string") out.name = pet.name.replace(/\u00a7./gs, "").replace(/[\u0000-\u001f\u007f\u00a7]/g, "").slice(0, 32);
   if (typeof pet.pack === "string" && HEX64.test(pet.pack)) out.pack = pet.pack;
   return out;
