@@ -1,8 +1,6 @@
 package io.github.aaronateataco.petsandpals.gui;
 
-import io.github.aaronateataco.petsandpals.outfit.HeadFit;
-import io.github.aaronateataco.petsandpals.outfit.Outfit;
-import io.github.aaronateataco.petsandpals.outfit.OutfitItem;
+import io.github.aaronateataco.petsandpals.locker.PetLook;
 import io.github.aaronateataco.petsandpals.outfit.Wardrobe;
 import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.PetMath;
@@ -44,8 +42,9 @@ import static io.github.aaronateataco.petsandpals.Central.CONFIG;
  * <ul>
  *   <li>left, a little diorama "stage" with the selected pet standing on grass, plus Summon,
  *       Pet on/off and Call pet underneath;</li>
- *   <li>right, three tabs: <b>Pets</b> (a collection grid of spawn-egg slots, filters and search),
- *       <b>Style</b> (name tag, skin, age, raft) and <b>Settings</b> (speed, volume, real pets).</li>
+ *   <li>right, five tabs: <b>Pets</b> (a collection grid of spawn-egg slots, filters and search),
+ *       <b>Locker</b> (outfits and saved looks, see {@link LockerPanel}), <b>Style</b> (name tag,
+ *       skin, age, raft), <b>Bond</b> and <b>Settings</b> (speed, volume, real pets).</li>
  * </ul>
  * The window is drawn with plain fills, so it needs no textures and works on every version.
  */
@@ -54,7 +53,7 @@ public class MenagerieScreen extends Screen {
     // window size limits in GUI pixels; it shrinks to fit small screens
     private static final int MAX_W = 440;
     private static final int MAX_H = 260;
-    private static final int SLOT = 18;
+    static final int SLOT = 18;
 
     // vanilla container palette
     private static final int C_BLACK = 0xFF000000;
@@ -63,10 +62,10 @@ public class MenagerieScreen extends Screen {
     private static final int C_SHADE = 0xFF555555;
     private static final int C_SLOT = 0xFF8B8B8B;
     private static final int C_SLOT_DARK = 0xFF373737;
-    private static final int C_TEXT = 0xFF404040;
+    static final int C_TEXT = 0xFF404040;
     private static final int C_TEXT_SOFT = 0xFF707070;
 
-    private enum Tab { PETS("Pets"), STYLE("Style"), BOND("Bond"), SETTINGS("Settings");
+    private enum Tab { PETS("Pets"), LOCKER("Locker"), STYLE("Style"), BOND("Bond"), SETTINGS("Settings");
         final String label;
         Tab(String label) { this.label = label; }
     }
@@ -85,7 +84,10 @@ public class MenagerieScreen extends Screen {
     private final Map<String, ItemStack> icons = new HashMap<>();
     private Button summonButton;
     private Button skinButton;
-    private Button hatButton, neckButton, dyeButton;
+    private final LockerPanel locker = new LockerPanel(this);
+    /** Types a saved look's name, in the footer. */
+    private EditBox renameBox;
+    private int renameX, renameY, renameW;
     private Button petToggleButton;
 
     // layout, recomputed in init(): the window, the stage (preview*) and the right column
@@ -335,17 +337,6 @@ public class MenagerieScreen extends Screen {
             this.cycleSkin();
             b.setMessage(this.skinLabel());
         }).bounds(this.colX, y, this.colW, 20).build());
-        y += 22;
-        int third = (this.colW - 4) / 3;
-        this.hatButton = this.onTab(Tab.STYLE, this.outfitButton(OutfitItem.Slot.HAT, this.colX, y, third));
-        this.neckButton = this.onTab(Tab.STYLE, this.outfitButton(OutfitItem.Slot.NECK, this.colX + third + 2, y, third));
-        this.dyeButton = this.onTab(Tab.STYLE, Button.builder(this.dyeLabel(), b -> {
-            Outfit outfit = Wardrobe.get(CONFIG.activePet);
-            int next = (Outfit.DYES.indexOf(outfit.dye) + 1) % Outfit.DYES.size();
-            Wardrobe.set(CONFIG.activePet, outfit.withDye(Outfit.DYES.get(next)));
-            this.updateOutfitButtons();
-        }).bounds(this.colX + this.colW - third, y, third, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                Component.literal("The dye for your pet's hat and neckwear"))).build());
         y += 36;
         this.raftWoodButton = this.onTab(Tab.STYLE, Button.builder(this.raftWoodLabel(), b -> {
             String[] woods = io.github.aaronateataco.petsandpals.mob.PetRaftBlock.WOODS;
@@ -363,6 +354,16 @@ public class MenagerieScreen extends Screen {
             this.raftPreview = null;
             b.setMessage(this.cushionLabel());
         }).bounds(this.colX + this.colW - colHalf, y, colHalf, 20).build());
+
+        // --- Locker tab: drawn by its panel, apart from the box that renames a look ---
+        this.locker.stopRenaming();
+        this.locker.layout(this.colX, this.colW, this.contentTop, this.footerY);
+        this.renameX = this.colX + 1;
+        this.renameY = this.footerY + 1;
+        this.renameW = this.colW - 66;
+        this.renameBox = new EditBox(this.font, this.renameX, this.renameY, this.renameW, 18, Component.literal("Look name"));
+        this.renameBox.setMaxLength(PetLook.MAX_NAME);
+        this.addRenderableWidget(this.renameBox);
 
         // --- Bond tab: friendship and the trick board ---
         int level = Friendship.levelFor(Friendship.points(CONFIG.activePet));
@@ -464,14 +465,31 @@ public class MenagerieScreen extends Screen {
 
     /** For the self-test: the middle of a tab's header, where a click opens it. */
     public int[] tabCenter(String name) {
-        int segW = this.colW / Tab.values().length;
         for (Tab t : Tab.values()) {
-            if (!t.name().equalsIgnoreCase(name)) continue;
-            int sx = this.colX + t.ordinal() * segW;
-            int sw = t.ordinal() == Tab.values().length - 1 ? this.colX + this.colW - sx : segW;
-            return new int[]{sx + sw / 2, this.winY + 5 + 7};
+            if (t.name().equalsIgnoreCase(name)) return new int[]{this.tabX(t) + this.tabW(t) / 2, this.winY + 5 + 7};
         }
         return null;
+    }
+
+    /** For the in-game tests: a point on the Locker tab, see {@link LockerPanel#spot}. */
+    public int[] lockerSpot(String what) {
+        return this.locker.spot(what);
+    }
+
+    /** Each tab is as wide as its label plus an equal share of what's left, so five fit in small windows. */
+    private int tabX(Tab tab) {
+        int labels = 0;
+        int before = 0;
+        for (Tab t : Tab.values()) {
+            if (t.ordinal() < tab.ordinal()) before += this.font.width(t.label);
+            labels += this.font.width(t.label);
+        }
+        return this.colX + before + (this.colW - labels) * tab.ordinal() / Tab.values().length;
+    }
+
+    private int tabW(Tab tab) {
+        int next = tab.ordinal() + 1;
+        return (next < Tab.values().length ? this.tabX(Tab.values()[next]) : this.colX + this.colW) - this.tabX(tab);
     }
 
     public void showTab(String name) {
@@ -518,9 +536,64 @@ public class MenagerieScreen extends Screen {
     }
 
     private void switchTab(Tab tab) {
+        this.locker.stopRenaming();
         this.tab = tab;
+        // the locker dresses the pet that's out, so put it on the stage
+        if (tab == Tab.LOCKER) this.selectActivePet();
         if (tab != Tab.PETS && this.getFocused() == this.searchBox) this.setFocused(null);
         this.applyNamingVisibility();
+    }
+
+    // --- what the locker panel needs from its window ---
+
+    net.minecraft.client.gui.Font textFont() {
+        return this.font;
+    }
+
+    /** Whether the stage shows the pet you have picked, not one you're only browsing. */
+    boolean petOnStageIsOut() {
+        return this.selected != null && this.selected.name().equals(CONFIG.activePet);
+    }
+
+    private void selectActivePet() {
+        for (Entry entry : this.allSpecies) {
+            if (entry.name().equals(CONFIG.activePet)) this.selected = entry;
+        }
+        this.updateSummonState();
+    }
+
+    /** A saved look went on: bring the stage and every button up to date. */
+    void onLookWorn() {
+        this.raftPreview = null;
+        this.selectActivePet();
+        this.babyToggleButton.setMessage(this.babyToggleLabel());
+        this.raftWoodButton.setMessage(this.raftWoodLabel());
+        this.cushionButton.setMessage(this.cushionLabel());
+    }
+
+    void speciesIcon(GuiGraphicsExtractor graphics, String species, int x, int y) {
+        for (Entry entry : this.allSpecies) {
+            if (entry.name().equals(species)) graphics.item(this.icon(entry), x, y);
+        }
+    }
+
+    void showRenameBox(String name) {
+        this.renameBox.setValue(name);
+        ClientCompat.setVisible(this.renameBox, true);
+        this.setInitialFocus(this.renameBox);
+    }
+
+    void hideRenameBox() {
+        ClientCompat.setVisible(this.renameBox, false);
+        this.setFocused(null);
+    }
+
+    String renameText() {
+        return this.renameBox.getValue();
+    }
+
+    boolean overRenameBox(double mx, double my) {
+        return in(mx, my, this.renameX, this.renameY, this.renameW, 18);
     }
 
     private void enterNaming() {
@@ -548,6 +621,7 @@ public class MenagerieScreen extends Screen {
                 ClientCompat.setVisible(w, !this.naming && e.getKey() == this.tab);
             }
         }
+        ClientCompat.setVisible(this.renameBox, !this.naming && this.tab == Tab.LOCKER && this.locker.isRenaming());
         ClientCompat.setVisible(this.nameBox, this.naming);
         ClientCompat.setVisible(this.namingCancelButton, this.naming);
     }
@@ -676,6 +750,27 @@ public class MenagerieScreen extends Screen {
     }
     *///?}
 
+    // Enter keeps the name typed for a saved look
+    //? if >=1.21.9 {
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (this.locker.isRenaming() && event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) {
+            this.locker.stopRenaming();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+    //?} else {
+    /*@Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (this.locker.isRenaming() && (key == 257 || key == 335)) {
+            this.locker.stopRenaming();
+            return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+    *///?}
+
     /** Writes the typed name and kicks off the settling dangle animation. */
     private void applyNameTag() {
         String name = this.nameBox.getValue().trim();
@@ -697,7 +792,7 @@ public class MenagerieScreen extends Screen {
      * instances on every summon, so this reads the fields each time: a cached instance would be
      * the removed old pet after Summon or Call pet, and the stage would go blank.
      */
-    private static AbstractPet previewPet(String species) {
+    static AbstractPet previewPet(String species) {
         if (previewFields == null) {
             previewFields = new HashMap<>();
             for (Field field : Central.class.getFields()) {
@@ -755,7 +850,7 @@ public class MenagerieScreen extends Screen {
      * whose look (its skin) only appears once it ticks in the world, so a preview copy never
      * showed anything. Draw the live skin, or else a copy of the real mob.
      */
-    private LivingEntity stageEntity(AbstractPet pet) {
+    LivingEntity stageEntity(AbstractPet pet) {
         if (!(pet instanceof io.github.aaronateataco.petsandpals.mob.MimicPet mimic)) return pet;
         LivingEntity skin = mimic.skin();
         if (skin != null && !skin.isRemoved()) return skin;
@@ -837,39 +932,6 @@ public class MenagerieScreen extends Screen {
             this.skinButton.active = isActivePet && !this.availableSkins().isEmpty();
             this.skinButton.setMessage(this.skinLabel());
         }
-        this.updateOutfitButtons();
-    }
-
-    /** A button that goes through the hats (or neckwear) this pet has earned. */
-    private Button outfitButton(OutfitItem.Slot slot, int x, int y, int w) {
-        StringBuilder locked = new StringBuilder();
-        for (OutfitItem item : OutfitItem.in(slot)) {
-            if (Wardrobe.unlocked(CONFIG.activePet, item)) continue;
-            locked.append(locked.length() == 0 ? " Still to earn: " : ", ").append(item.label)
-                    .append(" (").append(Friendship.levelName(item.minLevel)).append(")");
-        }
-        return Button.builder(Component.literal(""), b -> {
-            Wardrobe.set(CONFIG.activePet, Wardrobe.get(CONFIG.activePet).with(slot, Wardrobe.next(CONFIG.activePet, slot)));
-            this.updateOutfitButtons();
-        }).bounds(x, y, w, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                (slot == OutfitItem.Slot.HAT ? "Hats" : "Neckwear") + " your pet has earned through friendship." + locked))).build();
-    }
-
-    private Component dyeLabel() {
-        String pretty = Wardrobe.get(CONFIG.activePet).dye.replace('_', ' ');
-        return Component.literal(Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1));
-    }
-
-    private void updateOutfitButtons() {
-        if (this.dyeButton == null) return;
-        Outfit outfit = Wardrobe.get(CONFIG.activePet);
-        boolean fits = this.selected != null && this.selected.name().equals(CONFIG.activePet) && HeadFit.of(CONFIG.activePet) != null;
-        this.hatButton.active = fits;
-        this.neckButton.active = fits;
-        this.hatButton.setMessage(Component.literal(outfit.hat == null ? "No hat" : outfit.hat.label));
-        this.neckButton.setMessage(Component.literal(outfit.neck == null ? "No neckwear" : outfit.neck.label));
-        this.dyeButton.active = fits && (outfit.hat != null && outfit.hat.dyed || outfit.neck != null && outfit.neck.dyed);
-        this.dyeButton.setMessage(this.dyeLabel());
     }
 
     private Component raftWoodLabel() {
@@ -1100,6 +1162,7 @@ public class MenagerieScreen extends Screen {
     private void drawWindow(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         this.panel(graphics, this.winX, this.winY, this.winW, this.winH);
         graphics.text(this.font, this.title, this.winX + 8, this.winY + 7, C_TEXT, false);
+        Wardrobe.tryOn(!this.naming && this.tab == Tab.LOCKER ? this.locker.tryingOn(mouseX, mouseY) : null);
         this.drawStage(graphics, mouseX, mouseY);
 
         if (this.naming) {
@@ -1110,20 +1173,20 @@ public class MenagerieScreen extends Screen {
         // tabs: a segmented strip across the top of the right column
         int tabY = this.winY + 5;
         this.trough(graphics, this.colX, tabY, this.colW, 14);
-        int segW = this.colW / Tab.values().length;
         for (Tab t : Tab.values()) {
-            int sx = this.colX + t.ordinal() * segW;
-            int sw = t.ordinal() == Tab.values().length - 1 ? this.colX + this.colW - sx : segW;
+            int sx = this.tabX(t);
+            int sw = this.tabW(t);
             boolean hover = in(mouseX, mouseY, sx, tabY, sw, 14);
             this.segment(graphics, sx, tabY, sw, 14, t.label, t == this.tab, hover, true);
         }
 
         switch (this.tab) {
             case PETS -> this.drawPetsTab(graphics, mouseX, mouseY);
+            case LOCKER -> this.locker.draw(graphics, mouseX, mouseY);
             case STYLE -> {
                 this.label(graphics, "Your pet", this.contentTop + 2);
-                this.label(graphics, "Raft (on water)", this.contentTop + 82);
-                this.note(graphics, "Hover a raft button to see it on the stage", this.contentTop + 118);
+                this.label(graphics, "Raft (on water)", this.contentTop + 60);
+                this.note(graphics, "Hover a raft button to see it on the stage", this.contentTop + 96);
                 if (this.selected == null || !this.selected.name().equals(CONFIG.activePet)) {
                     this.footerText(graphics, "Summon this pet to restyle it", C_TEXT_SOFT, this.colX);
                 }
@@ -1246,7 +1309,7 @@ public class MenagerieScreen extends Screen {
     }
 
     /** One line of text in the footer row, clipped so it never runs under Done. */
-    private void footerText(GuiGraphicsExtractor graphics, String text, int color, int x) {
+    void footerText(GuiGraphicsExtractor graphics, String text, int color, int x) {
         int room = this.colX + this.colW - 64 - x;
         if (room <= 0) return;
         String clipped = this.font.plainSubstrByWidth(text, room);
@@ -1260,7 +1323,7 @@ public class MenagerieScreen extends Screen {
                 C_TEXT_SOFT, false);
     }
 
-    private void label(GuiGraphicsExtractor graphics, String text, int y) {
+    void label(GuiGraphicsExtractor graphics, String text, int y) {
         graphics.text(this.font, Component.literal(text), this.colX, y, C_TEXT, false);
     }
 
@@ -1296,12 +1359,18 @@ public class MenagerieScreen extends Screen {
         int dirtColor = 0xFFF2E2C4;
 
         // hovering the raft/cushion buttons swaps the stage to the raft itself
+        PetLook look = !this.naming && this.tab == Tab.LOCKER ? this.locker.lookAt(mouseX, mouseY) : null;
         boolean raftHover = !this.naming && this.tab == Tab.STYLE
                 && ((this.raftWoodButton != null && this.raftWoodButton.isHovered())
                 || (this.cushionButton != null && this.cushionButton.isHovered()));
         if (raftHover) {
             this.drawRaft(graphics, x0, y0, x1, this.groundY + 6);
             dirtText = "Raft";
+        } else if (look != null) {
+            // pointing at a saved look shows it here, full size
+            this.locker.drawLook(graphics, look, x0 + 1, y0 + 30, x1 - 1, this.groundY + 1, 72.0F, mouseX, mouseY);
+            this.nameplate(graphics, look.name, io.github.aaronateataco.petsandpals.locker.Locker.speciesName(look.species));
+            dirtText = look.favourite ? "Favourite look" : "Saved look";
         } else if (this.selected != null) {
             AbstractPet pet = this.selectedPreview();
             if (pet != null && !pet.isRemoved()) {
@@ -1341,15 +1410,7 @@ public class MenagerieScreen extends Screen {
                 dirtColor = 0xFFFFE066;
             }
 
-            // nameplate: the pet's name on a dark pill, where it came from underneath
-            String name = this.selected.getDisplayName().getString();
-            name = capitalize(name);
-            int cx = (x0 + x1) / 2;
-            int nw = this.font.width(name);
-            graphics.fill(cx - nw / 2 - 4, y0 + 4, cx + nw / 2 + 4, y0 + 16, 0x90000000);
-            graphics.text(this.font, Component.literal(name), cx - nw / 2, y0 + 6, 0xFFFFFFFF, true);
-            String origin = this.selected.origin();
-            graphics.text(this.font, Component.literal(origin), cx - this.font.width(origin) / 2, y0 + 19, 0xFF34557F, false);
+            this.nameplate(graphics, capitalize(this.selected.getDisplayName().getString()), this.selected.origin());
         }
         if (dirtText != null) {
             graphics.text(this.font, Component.literal(dirtText), (x0 + x1) / 2 - this.font.width(dirtText) / 2,
@@ -1369,6 +1430,16 @@ public class MenagerieScreen extends Screen {
         }
     }
 
+    /** A name on a dark pill at the top of the stage, and a line underneath. */
+    private void nameplate(GuiGraphicsExtractor graphics, String name, String sub) {
+        int y0 = this.previewY;
+        int cx = this.previewX + this.previewW / 2;
+        int nw = this.font.width(name);
+        graphics.fill(cx - nw / 2 - 4, y0 + 4, cx + nw / 2 + 4, y0 + 16, 0x90000000);
+        graphics.text(this.font, Component.literal(name), cx - nw / 2, y0 + 6, 0xFFFFFFFF, true);
+        graphics.text(this.font, Component.literal(sub), cx - this.font.width(sub) / 2, y0 + 19, 0xFF34557F, false);
+    }
+
     private int arrowY() {
         return this.previewY + 28 + (this.groundY - this.previewY - 28) / 2 - 8;
     }
@@ -1382,7 +1453,7 @@ public class MenagerieScreen extends Screen {
      * Draws {@code entity} with its feet on {@code groundY}. The inventory-entity helper centres the
      * mob in its box (1.20.2+) or stands it near the box's bottom (older), so the box is sized to match.
      */
-    private void drawOnGround(GuiGraphicsExtractor graphics, int left, int top, int right, int groundY,
+    void drawOnGround(GuiGraphicsExtractor graphics, int left, int top, int right, int groundY,
                               int scale, float height, int mouseX, int mouseY, LivingEntity entity) {
         float yOffset = 0.0625F;
         //? if >=1.20.2 {
@@ -1459,11 +1530,11 @@ public class MenagerieScreen extends Screen {
     }
 
     /** An inventory slot: dark top-left edge, light bottom-right edge. */
-    private void slot(GuiGraphicsExtractor graphics, int x, int y) {
+    void slot(GuiGraphicsExtractor graphics, int x, int y) {
         this.trough(graphics, x, y, SLOT, SLOT);
     }
 
-    private void trough(GuiGraphicsExtractor graphics, int x, int y, int w, int h) {
+    void trough(GuiGraphicsExtractor graphics, int x, int y, int w, int h) {
         graphics.fill(x, y, x + w, y + h, C_SLOT);
         graphics.fill(x, y, x + w - 1, y + 1, C_SLOT_DARK);
         graphics.fill(x, y, x + 1, y + h - 1, C_SLOT_DARK);
@@ -1472,7 +1543,7 @@ public class MenagerieScreen extends Screen {
     }
 
     /** One cell of a segmented control: raised when selected, a light wash on hover. */
-    private void segment(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String text,
+    void segment(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String text,
                          boolean selected, boolean hover, boolean enabled) {
         int color;
         if (selected) {
@@ -1488,7 +1559,7 @@ public class MenagerieScreen extends Screen {
                 y + (h - 8) / 2, color, false);
     }
 
-    private void frame(GuiGraphicsExtractor graphics, int x, int y, int w, int h, int color) {
+    void frame(GuiGraphicsExtractor graphics, int x, int y, int w, int h, int color) {
         graphics.fill(x, y, x + w, y + 1, color);
         graphics.fill(x, y + h - 1, x + w, y + h, color);
         graphics.fill(x, y + 1, x + 1, y + h - 1, color);
@@ -1496,7 +1567,7 @@ public class MenagerieScreen extends Screen {
     }
 
     /** First letter upper-cased; addon pets can have an empty display name. */
-    private static String capitalize(String text) {
+    static String capitalize(String text) {
         return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
@@ -1507,7 +1578,7 @@ public class MenagerieScreen extends Screen {
         return 0xFF000000 | (r << 16) | (g << 8) | bl;
     }
 
-    private static boolean in(double mx, double my, int x, int y, int w, int h) {
+    static boolean in(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
@@ -1534,7 +1605,7 @@ public class MenagerieScreen extends Screen {
         return (this.columns - col - 1) * SLOT >= w && in(mx, my, sx + SLOT, sy, w, SLOT);
     }
 
-    private void clickSound() {
+    void clickSound() {
         if (this.minecraft == null) return;
         //? if >=26.4 {
         /*this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
@@ -1559,10 +1630,9 @@ public class MenagerieScreen extends Screen {
             this.clickSound();
             return true;
         }
-        int segW = this.colW / Tab.values().length;
         for (Tab t : Tab.values()) {
-            int sx = this.colX + t.ordinal() * segW;
-            int sw = t.ordinal() == Tab.values().length - 1 ? this.colX + this.colW - sx : segW;
+            int sx = this.tabX(t);
+            int sw = this.tabW(t);
             if (in(x, y, sx, this.winY + 5, sw, 14)) {
                 if (t != this.tab) {
                     this.switchTab(t);
@@ -1571,6 +1641,7 @@ public class MenagerieScreen extends Screen {
                 return true;
             }
         }
+        if (this.tab == Tab.LOCKER) return this.locker.press(x, y);
         if (this.tab != Tab.PETS) return false;
 
         int chipX = this.colX + this.colW - this.chipsWidth();
@@ -1666,6 +1737,7 @@ public class MenagerieScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        this.locker.tick();
         if (this.dangleSeconds >= 0.0F) {
             this.dangleSeconds += 1.0F / 20.0F;
             if (this.dangleSeconds > 1.5F) {
@@ -1693,6 +1765,13 @@ public class MenagerieScreen extends Screen {
         if (this.closeFade < 0.0F) {
             this.closeFade = 0.0F;
         }
+    }
+
+    /** The screen is going away, whether closed or replaced: let go of what only it needs. */
+    @Override
+    public void removed() {
+        this.locker.close();
+        super.removed();
     }
 
     private void finishClose() {

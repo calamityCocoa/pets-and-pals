@@ -199,6 +199,8 @@ public class PetsConfig implements ConfigData {
     public String friendship = "";
     /** What each pet wears, as {@code "wolf=straw_hat-bandana-red"} (see Outfit). */
     public String outfits = "";
+    /** The locker's saved looks, one per line (see PetLook). */
+    public java.util.List<String> looks = new java.util.ArrayList<>();
 
     public static final String FILE_NAME = "pets-and-pals";
     static final String LEGACY_FILE_NAME = "petsconfig";

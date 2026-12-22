@@ -100,6 +100,7 @@ public class PetsClientInitializer implements ClientModInitializer {
     public static KeyMapping TOGGLE_PET_KEY;
     public static KeyMapping CALL_PET_KEY;
     public static KeyMapping TRICK_KEY;
+    public static KeyMapping NEXT_LOOK_KEY;
 
     void createKeyBinding() {
         //? if >=1.21.9 {
@@ -122,6 +123,8 @@ public class PetsClientInitializer implements ClientModInitializer {
                 "key.pets-and-pals.call_pet", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
         KeyMapping trickKey = TRICK_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.pets-and-pals.trick", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
+        KeyMapping nextLookKey = NEXT_LOOK_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.pets-and-pals.next_look", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category));
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> {
             if (keyMapping.consumeClick()) {
@@ -134,6 +137,11 @@ public class PetsClientInitializer implements ClientModInitializer {
             }
             while (trickKey.consumeClick()) {
                 if (client.player != null && ClientCompat.screen(client) == null) Central.openPetMenu();
+            }
+            while (nextLookKey.consumeClick()) {
+                if (client.player == null) continue;
+                ClientCompat.tell(client.player, net.minecraft.network.chat.Component.literal(
+                        "§b[Pets&Pals] §7" + io.github.aaronateataco.petsandpals.locker.Locker.wearNext()));
             }
             while (callKey.consumeClick()) {
                 if (client.player == null) continue;

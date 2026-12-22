@@ -314,7 +314,7 @@ public final class SelfTest {
     }
 
     private void planScreens() {
-        String[] tabs = {"pets", "style", "settings"};
+        String[] tabs = {"pets", "locker", "style", "bond", "settings"};
         for (final String tab : tabs) {
             section("screen/menagerie-" + tab);
             run(c -> {
@@ -365,6 +365,60 @@ public final class SelfTest {
             if (Boolean.TRUE.equals(io.github.aaronateataco.petsandpals.Central.CONFIG.isBaby) != babyBefore[0]) {
                 clickWidget(c, babyBefore[0] ? "Adult" : "Baby");
             }
+            ClientCompat.setScreen(c, null);
+        }, 5);
+
+        // the locker, all by mouse: put a hat on, save the look, change it, wear the saved one again
+        section("screen/locker");
+        final String[] kept = new String[3];
+        run(c -> command(c, "pals species fox"), 20);
+        run(c -> {
+            kept[0] = Central.CONFIG.outfits;
+            kept[1] = Central.CONFIG.friendship;
+            kept[2] = Central.CONFIG.foxSkin;
+            Central.CONFIG.outfits = "";
+            Central.CONFIG.friendship = "fox=300";
+            Central.CONFIG.foxSkin = "snow";
+            Central.CONFIG.looks = new ArrayList<String>(Arrays.asList(
+                    "cat;calico;adult;top_hat-bow_tie-red;spruce;none;fav;Dinner cat",
+                    "wolf;black;baby;none-scarf-cyan;oak;none;;Pup",
+                    "nosuchmod:beast;;adult;none-none-red;oak;none;;From a lost mod"));
+            MenagerieScreen screen = new MenagerieScreen(null);
+            ClientCompat.setScreen(c, screen);
+        }, 5);
+        run(c -> {
+            Screen screen = ClientCompat.screen(c);
+            if (screen instanceof MenagerieScreen) ((MenagerieScreen) screen).showTab("locker");
+        }, 5);
+        run(c -> clickLocker(c, "piece 4"), 2);
+        run(c -> clickLocker(c, "dye 7"), 2);
+        check(c -> {
+            String worn = io.github.aaronateataco.petsandpals.outfit.Wardrobe.get("fox").toString();
+            return "top_hat-none-blue".equals(worn) ? null : "clicking the top hat and the blue dye dressed the fox in " + worn;
+        });
+        run(c -> clickLocker(c, "save"), 5);
+        check(c -> layout(c));
+        check(c -> {
+            int saved = Central.CONFIG.looks.size();
+            return saved == 4 ? null : "saving a look left " + saved + " looks, not 4";
+        });
+        shot("ui-locker");
+        run(c -> clickLocker(c, "look 0"), 10);
+        check(c -> "cat".equals(Central.CONFIG.activePet) && "calico".equals(Central.CONFIG.catSkin) ? null
+                : "wearing the saved cat gave a " + Central.CONFIG.catSkin + " " + Central.CONFIG.activePet);
+        check(c -> "snow".equals(Central.CONFIG.foxSkin) && !Central.CONFIG.isBaby ? null
+                : "drawing the looks changed the pet's own settings: " + Central.CONFIG.foxSkin + ", baby " + Central.CONFIG.isBaby);
+        run(c -> {
+            io.github.aaronateataco.petsandpals.locker.Locker.wear(io.github.aaronateataco.petsandpals.locker.Locker.looks().get(3));
+        }, 10);
+        check(c -> "fox".equals(Central.CONFIG.activePet)
+                && "top_hat-none-blue".equals(io.github.aaronateataco.petsandpals.outfit.Wardrobe.get("fox").toString()) ? null
+                : "the saved fox didn't come back");
+        run(c -> {
+            Central.CONFIG.outfits = kept[0];
+            Central.CONFIG.friendship = kept[1];
+            Central.CONFIG.foxSkin = kept[2];
+            Central.CONFIG.looks = new ArrayList<String>();
             ClientCompat.setScreen(c, null);
         }, 5);
 
@@ -621,6 +675,13 @@ public final class SelfTest {
         /*screen.mouseClicked(x, y, 0);
         screen.mouseReleased(x, y, 0);
         *///?}
+    }
+
+    private static void clickLocker(Minecraft client, String what) {
+        Screen screen = ClientCompat.screen(client);
+        if (!(screen instanceof MenagerieScreen)) return;
+        int[] at = ((MenagerieScreen) screen).lockerSpot(what);
+        clickAt(client, at[0], at[1]);
     }
 
     private static void clickWidget(Minecraft client, String label) {
