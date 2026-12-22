@@ -197,6 +197,8 @@ public class PetsConfig implements ConfigData {
     public String relayUrl = "";
     /** Friendship points per pet, as {@code "fox=120;cat=30"} (see Friendship). */
     public String friendship = "";
+    /** What each pet wears, as {@code "wolf=straw_hat-bandana-red"} (see Outfit). */
+    public String outfits = "";
 
     public static final String FILE_NAME = "pets-and-pals";
     static final String LEGACY_FILE_NAME = "petsconfig";

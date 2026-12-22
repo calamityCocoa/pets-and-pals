@@ -7,7 +7,7 @@ on any server. It runs on Cloudflare's free plan.
 
 - Your Minecraft name and UUID while you're connected (checked with Mojang, like an online-mode server does).
 - A hash of the server address you're on, never the address itself.
-- Your pet's species, skin and name, kept in memory only while you're connected.
+- Your pet's species, skin, outfit and name, kept in memory only while you're connected.
 - Pet-pack files (`.pet`) you share, stored by their SHA-256 for 30 days. They are data only and every
   player's mod opens them with the same safe reader it uses for the `pets` folder.
 
@@ -42,7 +42,7 @@ The test entry answers Mojang's sign-in check itself, so it runs offline.
 
 - `GET /room/<sha256 of server address>?user=<name>&sid=<random hex>` upgrades to a WebSocket after
   `hasJoined(user, sid)` succeeds. The mod calls Mojang's `joinServer` with the same `sid` first.
-- Client → relay: `{"t":"pet","pet":{"species":"fox","skin":"snow","name":"Fenny","pack":"<sha256>"}}`
+- Client → relay: `{"t":"pet","pet":{"species":"fox","skin":"snow","outfit":"straw_hat-bandana-red","name":"Fenny","pack":"<sha256>"}}`
   (at most two a second), a binary frame with a `.pet` file (at most 1 MB, one a minute), or `{"t":"ping"}`.
 - Relay → client: `hello`, `pet` (`uuid`, `name`, `pet`), `gone` (`uuid`), `stored` (`hash`), `error`, `pong`.
 - `GET /blob/<sha256>` returns a shared `.pet` file.

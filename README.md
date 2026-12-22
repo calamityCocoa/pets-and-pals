@@ -94,6 +94,8 @@ To switch between pets, simply run `/petspecies <pet>`.
 ## Friendship and tricks
 Every pet has its own bond with you that grows as you pet it, say hi and spend time together: New friend, Pal, Buddy, Best friend, Soulmate. Each level has a trick (Hop, Sit, Spin, Dance, Flip). Ask for one from the Menagerie's **Bond** tab, or with the **Pet Trick** key (unbound by default, set it in Controls).
 
+Each level also earns outfits: hats, scarves, bandanas and more, in any of the 16 dyes. Pick them in the Menagerie's **Style** tab. The winter hat is free for everyone in December.
+
 ## Personality
 With **Lively moods** on (Menagerie > Settings, on by default) your pet behaves like a little companion: it potters around you when you stand still and naps when you stay put for a while or go to bed, looks back when you look at it, says hi back when you crouch three times, cheers when you level up, find treasure or finish a fight with monsters, dances when you put a disc in a jukebox, droops when you are nearly dead, shakes off water, sticks close in the rain, and trots over to sniff items you drop. It's all cosmetic and only on your screen.
 
@@ -106,7 +108,7 @@ See `RESEARCH.md` for the Phase 0 research behind the redesign. The phases, in o
 5. Opt-in networked pet visibility (friends can see your pets)
 6. Multi-version ports (done: 1.16.5 through 26.4)
 7. Lovable companions, the gaps left against the best game sidekicks, in order:
-   1. Outfits: hats, scarves and bandanas that fit every pet, earned through friendship
+   1. Outfits: hats and neckwear, earned through friendship (done for the ten ready pets; pet packs and "any mob" pets still to come)
    2. More polished pets, a few at a time, each with its own idle animation and secret
    3. Body language for "any mob" pets too
    4. A one-minute first-time welcome: choose, name and meet your first pet
@@ -136,7 +138,7 @@ This mod requires [Fabric API](https://modrinth.com/mod/fabric-api), [Cloth Conf
 
 ## Privacy & Compliance
 Pets&Pals is a purely client-side, cosmetic mod:
-- **No data collection.** The mod has no telemetry or analytics, and stores nothing but your local settings file and your `pets` folder. Pet packs are read from your own `pets` folder, as data only. The one network feature, **Share my pet online**, is off until you turn it on. When it's on, the Pets&Pals relay gets your Minecraft name and UUID (checked with Mojang), a hash of the server address (never the address), your pet's species and name, and any pet-pack file under 1 MB that your pet uses. Pets are forgotten when you leave, shared files are deleted after 30 days, and nothing is logged. See `relay/README.md`.
+- **No data collection.** The mod has no telemetry or analytics, and stores nothing but your local settings file and your `pets` folder. Pet packs are read from your own `pets` folder, as data only. The one network feature, **Share my pet online**, is off until you turn it on. When it's on, the Pets&Pals relay gets your Minecraft name and UUID (checked with Mojang), a hash of the server address (never the address), your pet's species, look and name, and any pet-pack file under 1 MB that your pet uses. Pets are forgotten when you leave, shared files are deleted after 30 days, and nothing is logged. See `relay/README.md`.
 - **Minecraft EULA & Usage Guidelines.** The mod is free, gives no gameplay advantage (pets are visual companions with no combat, mining, or movement benefits to the player), sells nothing, and ships no Mojang assets - it only references the game's own resources at runtime, as mods are permitted to do.
 - **Server rules.** Because pets exist only on your client and are invisible to servers (and to other players, unless you both turn on Share my pet online), they don't affect server gameplay. As with any client mod, individual servers set their own allowed-modifications policies - if a server has a strict mods list, check it before playing.
 

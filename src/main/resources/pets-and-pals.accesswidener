@@ -18,3 +18,8 @@ accessible field net/minecraft/world/entity/animal/Fox DATA_TYPE_ID Lnet/minecra
 accessible field net/minecraft/world/entity/animal/horse/Horse DATA_ID_TYPE_VARIANT Lnet/minecraft/network/syncher/EntityDataAccessor; # legacy skins
 accessible field net/minecraft/world/entity/animal/TropicalFish DATA_ID_TYPE_VARIANT Lnet/minecraft/network/syncher/EntityDataAccessor; # legacy skins
 accessible field net/minecraft/world/entity/animal/axolotl/Axolotl DATA_VARIANT Lnet/minecraft/network/syncher/EntityDataAccessor; # legacy skins
+accessible field net/minecraft/client/model/RabbitModel head Lnet/minecraft/client/model/geom/ModelPart; # legacy skins
+accessible field net/minecraft/client/model/ParrotModel head Lnet/minecraft/client/model/geom/ModelPart; # legacy skins
+accessible method net/minecraft/client/model/AgeableListModel headParts ()Ljava/lang/Iterable; # legacy skins
+accessible method net/minecraft/client/model/AgeableListModel bodyParts ()Ljava/lang/Iterable; # legacy skins
+accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer addLayer (Lnet/minecraft/client/renderer/entity/layers/RenderLayer;)Z # legacy skins

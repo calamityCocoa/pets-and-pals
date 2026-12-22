@@ -129,6 +129,12 @@ public class PetsClientGameTest implements FabricClientGameTest {
         }
     }
 
+    private static final String[][] OUTFITS = {
+            {"winter_hat-scarf-red", "wizard_hat-bandana-purple"},
+            {"straw_hat-bandana-blue", "top_hat-bow_tie-red"},
+            {"flower_crown-bell_collar-red", "crown-scarf-lime"},
+    };
+
     private static boolean tucked(Minecraft client) {
         return pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p && p.isOrbMode();
     }
@@ -246,6 +252,15 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.waitTicks(15);
             context.takeScreenshot("sit-" + species);
             context.waitTicks(40);
+            // three outfits, so every item shows up on some pet
+            String[] looks = OUTFITS[PUBLIC_PETS.indexOf(species) % OUTFITS.length];
+            for (String look : looks) {
+                context.runOnClient(client -> Central.CONFIG.outfits =
+                        io.github.aaronateataco.petsandpals.outfit.HeadFit.key(species) + "=" + look);
+                posePetForReadme(context);
+                context.takeScreenshot("outfit-" + species + "-" + look);
+            }
+            context.runOnClient(client -> Central.CONFIG.outfits = "");
         }
         packPetShot(context);
         bakedPetShot(context, "minecraft:pig");

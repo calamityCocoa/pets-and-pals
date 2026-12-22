@@ -1,6 +1,9 @@
 package io.github.aaronateataco.petsandpals.rendering;
 
 import io.github.aaronateataco.petsandpals.compat.ViaFabricPlusCompat;
+import io.github.aaronateataco.petsandpals.outfit.HeadFit;
+import io.github.aaronateataco.petsandpals.outfit.Outfit;
+import io.github.aaronateataco.petsandpals.outfit.Wardrobe;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -17,9 +20,12 @@ import org.jetbrains.annotations.NotNull;
 public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderState, K extends EntityModel<? super U>> extends MobRenderer<@NotNull D, @NotNull U, @NotNull K> {
     /** Each state's body language for the frame it was read in (states may be reused or new per frame). */
     private final java.util.Map<Object, BodyPose> bodyPoses = new java.util.WeakHashMap<>();
+    /** What the pet behind each state wears; states of undressed pets aren't in here. */
+    private final java.util.Map<Object, OutfitLayer.Worn> outfits = new java.util.WeakHashMap<>();
 
     public PetRenderer(EntityRendererProvider.Context context, K model, float shadow) {
         super(context, model, shadow);
+        this.addLayer(new OutfitLayer<U, K>(this, this.outfits::get));
     }
 
     // pets don't cast a shadow - the constant reposition/teleport-to-catch-up logic
@@ -50,6 +56,10 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
         io.github.aaronateataco.petsandpals.share.PetShare.rememberState(entity, state);
         if (entity instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet pet) {
             this.bodyPoses.put(state, BodyPose.of(pet, f));
+            HeadFit fit = HeadFit.of(Wardrobe.species(pet));
+            Outfit outfit = fit == null ? Outfit.NONE : Wardrobe.worn(pet);
+            if (outfit.isEmpty()) this.outfits.remove(state);
+            else this.outfits.put(state, new OutfitLayer.Worn(outfit, fit));
         }
         state.isUpsideDown = entity.getPlainTextName().equals("Grumm") || entity.getPlainTextName().equals("Dinnerbone");
         if (state.passengerOffset == null) {

@@ -1,5 +1,9 @@
 package io.github.aaronateataco.petsandpals.gui;
 
+import io.github.aaronateataco.petsandpals.outfit.HeadFit;
+import io.github.aaronateataco.petsandpals.outfit.Outfit;
+import io.github.aaronateataco.petsandpals.outfit.OutfitItem;
+import io.github.aaronateataco.petsandpals.outfit.Wardrobe;
 import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.PetMath;
 import io.github.aaronateataco.petsandpals.Central;
@@ -81,6 +85,7 @@ public class MenagerieScreen extends Screen {
     private final Map<String, ItemStack> icons = new HashMap<>();
     private Button summonButton;
     private Button skinButton;
+    private Button hatButton, neckButton, dyeButton;
     private Button petToggleButton;
 
     // layout, recomputed in init(): the window, the stage (preview*) and the right column
@@ -330,6 +335,17 @@ public class MenagerieScreen extends Screen {
             this.cycleSkin();
             b.setMessage(this.skinLabel());
         }).bounds(this.colX, y, this.colW, 20).build());
+        y += 22;
+        int third = (this.colW - 4) / 3;
+        this.hatButton = this.onTab(Tab.STYLE, this.outfitButton(OutfitItem.Slot.HAT, this.colX, y, third));
+        this.neckButton = this.onTab(Tab.STYLE, this.outfitButton(OutfitItem.Slot.NECK, this.colX + third + 2, y, third));
+        this.dyeButton = this.onTab(Tab.STYLE, Button.builder(this.dyeLabel(), b -> {
+            Outfit outfit = Wardrobe.get(CONFIG.activePet);
+            int next = (Outfit.DYES.indexOf(outfit.dye) + 1) % Outfit.DYES.size();
+            Wardrobe.set(CONFIG.activePet, outfit.withDye(Outfit.DYES.get(next)));
+            this.updateOutfitButtons();
+        }).bounds(this.colX + this.colW - third, y, third, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.literal("The dye for your pet's hat and neckwear"))).build());
         y += 36;
         this.raftWoodButton = this.onTab(Tab.STYLE, Button.builder(this.raftWoodLabel(), b -> {
             String[] woods = io.github.aaronateataco.petsandpals.mob.PetRaftBlock.WOODS;
@@ -355,14 +371,14 @@ public class MenagerieScreen extends Screen {
         for (int i = 0; i < tricks.length; i++) {
             io.github.aaronateataco.petsandpals.mob.PetLife.Trick trick = tricks[i];
             boolean open = trick.unlocked(level);
-            int third = (this.colW - 4) / 3;
-            int bx = this.colX + (i % 3) * (third + 2);
+            int trickW = (this.colW - 4) / 3;
+            int bx = this.colX + (i % 3) * (trickW + 2);
             int by = y + (i / 3) * 22;
             Button trickButton = this.onTab(Tab.BOND, Button.builder(Component.literal(trick.label), b -> {
                 // close first so the trick plays out in the world, not behind the menu
                 this.onClose();
                 Central.petTrick(trick);
-            }).bounds(bx, by, third, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(open
+            }).bounds(bx, by, trickW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(open
                     ? "Ask your pet to " + trick.label.toLowerCase(java.util.Locale.ROOT)
                     : "Unlocks when your pet is your " + Friendship.levelName(trick.minLevel)))).build());
             trickButton.active = open && Boolean.TRUE.equals(CONFIG.petOn);
@@ -400,7 +416,7 @@ public class MenagerieScreen extends Screen {
         }).bounds(this.colX, y, this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "Players on the same server who also turned this on see your pet, and you see theirs. "
                         + "Uses the Pets&Pals relay, which checks your sign-in with Mojang and gets your name, "
-                        + "your pet's species and name, and pet-pack files under 1 MB. Off by default."))).build());
+                        + "your pet's species, look and name, and pet-pack files under 1 MB. Off by default."))).build());
         //?}
         y += 36;
         this.onTab(Tab.SETTINGS, Button.builder(Component.literal("Advanced settings..."), b -> {
@@ -821,6 +837,39 @@ public class MenagerieScreen extends Screen {
             this.skinButton.active = isActivePet && !this.availableSkins().isEmpty();
             this.skinButton.setMessage(this.skinLabel());
         }
+        this.updateOutfitButtons();
+    }
+
+    /** A button that goes through the hats (or neckwear) this pet has earned. */
+    private Button outfitButton(OutfitItem.Slot slot, int x, int y, int w) {
+        StringBuilder locked = new StringBuilder();
+        for (OutfitItem item : OutfitItem.in(slot)) {
+            if (Wardrobe.unlocked(CONFIG.activePet, item)) continue;
+            locked.append(locked.length() == 0 ? " Still to earn: " : ", ").append(item.label)
+                    .append(" (").append(Friendship.levelName(item.minLevel)).append(")");
+        }
+        return Button.builder(Component.literal(""), b -> {
+            Wardrobe.set(CONFIG.activePet, Wardrobe.get(CONFIG.activePet).with(slot, Wardrobe.next(CONFIG.activePet, slot)));
+            this.updateOutfitButtons();
+        }).bounds(x, y, w, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                (slot == OutfitItem.Slot.HAT ? "Hats" : "Neckwear") + " your pet has earned through friendship." + locked))).build();
+    }
+
+    private Component dyeLabel() {
+        String pretty = Wardrobe.get(CONFIG.activePet).dye.replace('_', ' ');
+        return Component.literal(Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1));
+    }
+
+    private void updateOutfitButtons() {
+        if (this.dyeButton == null) return;
+        Outfit outfit = Wardrobe.get(CONFIG.activePet);
+        boolean fits = this.selected != null && this.selected.name().equals(CONFIG.activePet) && HeadFit.of(CONFIG.activePet) != null;
+        this.hatButton.active = fits;
+        this.neckButton.active = fits;
+        this.hatButton.setMessage(Component.literal(outfit.hat == null ? "No hat" : outfit.hat.label));
+        this.neckButton.setMessage(Component.literal(outfit.neck == null ? "No neckwear" : outfit.neck.label));
+        this.dyeButton.active = fits && (outfit.hat != null && outfit.hat.dyed || outfit.neck != null && outfit.neck.dyed);
+        this.dyeButton.setMessage(this.dyeLabel());
     }
 
     private Component raftWoodLabel() {
@@ -1073,8 +1122,8 @@ public class MenagerieScreen extends Screen {
             case PETS -> this.drawPetsTab(graphics, mouseX, mouseY);
             case STYLE -> {
                 this.label(graphics, "Your pet", this.contentTop + 2);
-                this.label(graphics, "Raft (on water)", this.contentTop + 60);
-                this.note(graphics, "Hover a raft button to see it on the stage", this.contentTop + 96);
+                this.label(graphics, "Raft (on water)", this.contentTop + 82);
+                this.note(graphics, "Hover a raft button to see it on the stage", this.contentTop + 118);
                 if (this.selected == null || !this.selected.name().equals(CONFIG.activePet)) {
                     this.footerText(graphics, "Summon this pet to restyle it", C_TEXT_SOFT, this.colX);
                 }

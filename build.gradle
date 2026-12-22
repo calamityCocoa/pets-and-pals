@@ -282,7 +282,7 @@ def accessWidenerFile = accessWidenerSource
 // (null drops the line).
 def adaptAccessWidenerLine = { String line ->
     if (obfuscated) line = line.replace("accessWidener v2 official", "accessWidener v2 named")
-    if (stonecutter.eval(mc, "<1.21.2") && (line.contains("/renderer/entity/state/") || line.contains("/client/model/"))) return null
+    if (stonecutter.eval(mc, "<1.21.2") && (line.contains("/renderer/entity/state/") || (line.contains("/client/model/") && !line.contains("# legacy")))) return null
     if (stonecutter.eval(mc, "<1.21.11")) line = line.replace("net/minecraft/resources/Identifier", "net/minecraft/resources/ResourceLocation")
     if (stonecutter.eval(mc, "<1.20") && line.contains("EASTER_EGG_LOGO")) return null
     if (stonecutter.eval(mc, "<1.19.4") && line.contains("/LogoRenderer ")) return null
