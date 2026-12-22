@@ -152,6 +152,7 @@ if (stonecutter.eval(mc, "<1.17")) {
     olderRenames[/public void remove\(@NotNull RemovalReason reason\)/] = 'public void remove()'
     olderRenames[/super\.remove\(reason\);/] = 'super.remove();'
     olderRenames[/\.getAbilities\(\)/] = '.abilities'
+    olderRenames[/\bowner\.getInventory\(\)/] = 'owner.inventory'
     olderRenames[/\.getEyePosition\(\)/] = '.getEyePosition(1.0F)'
     olderRenames[/this\.setOldPosAndRot\(\);/] = 'this.xo = this.xOld = this.getX(); this.yo = this.yOld = this.getY(); this.zo = this.zOld = this.getZ(); this.yRotO = this.yRot; this.xRotO = this.xRot;'
     olderRenames[/\bAgeableMob\b/] = 'AgableMob'

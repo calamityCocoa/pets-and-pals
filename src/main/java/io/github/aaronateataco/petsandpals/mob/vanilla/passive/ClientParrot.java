@@ -43,12 +43,15 @@ public class ClientParrot extends FlyingPet {
 
     @Override
     public void aiStep() {
+        // without this the parrot never moved: vanilla does all its travelling in here
+        super.aiStep();
         this.oFlap = this.flap;
         this.oFlapSpeed = this.flapSpeed;
-        this.flapSpeed += (this.onGround() ? -1.0F : 4.0F) * 0.3F;
-        this.flapSpeed = PetMath.clamp(this.flapSpeed, 0.0F, 1.0F);
+        this.flapSpeed = PetMath.clamp(this.flapSpeed + (this.onGround() ? -0.3F : 1.2F), 0.0F, 1.0F);
         if (!this.onGround() && this.flapping < 1.0F) {
             this.flapping = 1.0F;
         }
+        this.flapping *= 0.9F;
+        this.flap += this.flapping * 2.0F * this.flapSpeed;
     }
 }

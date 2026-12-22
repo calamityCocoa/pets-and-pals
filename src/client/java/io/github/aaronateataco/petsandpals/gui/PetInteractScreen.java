@@ -66,17 +66,18 @@ public class PetInteractScreen extends Screen {
         for (int i = 0; i < tricks.length; i++) {
             PetLife.Trick trick = tricks[i];
             boolean open = trick.unlocked(level);
-            int x = i % 2 == 0 ? left : left + WIDTH - half;
+            int third = (WIDTH - 4) / 3;
+            int x = left + (i % 3) * (third + 2);
             Button button = this.addRenderableWidget(Button.builder(Component.literal(trick.label), b -> {
                 // close first so the trick plays out in the world, not behind the menu
                 this.onClose();
                 this.pet.life().doTrick(trick);
-            }).bounds(x, y + (i / 2) * 22, half, 20).tooltip(Tooltip.create(Component.literal(open
+            }).bounds(x, y + (i / 3) * 22, third, 20).tooltip(Tooltip.create(Component.literal(open
                     ? "Ask your pet to " + trick.label.toLowerCase(Locale.ROOT)
                     : "Unlocks when your pet is your " + Friendship.levelName(trick.minLevel)))).build());
             button.active = open;
         }
-        y += ((tricks.length + 1) / 2) * 22 + 4;
+        y += ((tricks.length + 2) / 3) * 22 + 4;
 
         this.addRenderableWidget(Button.builder(Component.literal("Come here"), b -> {
             this.onClose();

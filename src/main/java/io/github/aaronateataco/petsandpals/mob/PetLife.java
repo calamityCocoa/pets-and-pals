@@ -27,8 +27,14 @@ import java.util.EnumSet;
  *     <li>Weather: in the rain it sticks close and shakes the water off now and then.</li>
  *     <li>Sounds: happy chirps when pleased, low sleepy sighs while napping.</li>
  *     <li>Little secrets: chickens lay an egg now and then, cats leave a gift when you wake up,
- *     foxes pounce after a sniff, bees get dusted with pollen among flowers, a pet named "Disco"
+ *     foxes pounce after a sniff, wolves dig up bones, rabbits leap for joy, pandas sneeze,
+ *     bees get dusted with pollen among flowers, a pet named "Disco"
  *     dances, and holidays (Halloween, Christmas, New Year) bring their own sparkle.</li>
+ *     <li>Treasure: it gets excited when you open a chest it hasn't seen, or find something precious.</li>
+ *     <li>Treats: it watches you when you hold its favourite food, and nibbles it when offered.</li>
+ *     <li>Music: put a disc in a jukebox nearby and it dances until the disc comes out.</li>
+ *     <li>Loyalty: it droops and stays close when you're nearly dead, sits by you if you die, and
+ *     is overjoyed when you come back.</li>
  * </ul>
  * Everything happens on the client only and gives no gameplay advantage.
  */
@@ -41,7 +47,7 @@ public final class PetLife {
 
     /** Tricks, each unlocked at a friendship level (see Friendship on the client). */
     public enum Trick {
-        HOP("Hop", 0), SIT("Sit", 1), SPIN("Spin", 2), DANCE("Dance", 3);
+        HOP("Hop", 0), SIT("Sit", 1), SPIN("Spin", 2), DANCE("Dance", 3), FLIP("Flip", 4);
 
         public final String label;
         public final int minLevel;
@@ -99,6 +105,19 @@ public final class PetLife {
     private int eggTimer = 6000;
     private int secretTimer = 600;
 
+    private boolean menuWasOpen = false;
+    private int treasureCount = -1;
+    private int treasureCooldown = 0;
+    /** Chests this pet has already seen you open (the oldest are forgotten). */
+    private final java.util.LinkedHashSet<net.minecraft.core.BlockPos> seenChests = new java.util.LinkedHashSet<>();
+    private int treatCooldown = 0;
+    private boolean mourning = false;
+    private boolean worried = false;
+    /** Jukeboxes nearby seen without a disc, so a disc going in can be told from an old one. */
+    private final java.util.Set<net.minecraft.core.BlockPos> quietJukeboxes = new java.util.HashSet<>();
+    private net.minecraft.core.BlockPos partyAt;
+    private int partyTicks = 0;
+
     PetLife(AbstractPet pet) {
         this.pet = pet;
     }
@@ -108,9 +127,14 @@ public final class PetLife {
         return this.napping;
     }
 
+    /** True while it dances along to a jukebox. */
+    public boolean isDancing() {
+        return this.partyAt != null;
+    }
+
     /** True while the owner has been still long enough for idle pottering. */
     boolean ownerIdle() {
-        return this.ownerStillTicks >= POTTER_AFTER && !this.napping;
+        return this.ownerStillTicks >= POTTER_AFTER && !this.napping && !this.worried && this.partyAt == null;
     }
 
     /**
@@ -127,6 +151,7 @@ public final class PetLife {
     void tick(LivingEntity owner) {
         if (owner == null || owner.level() != this.pet.level()) {
             if (this.napping || this.trickSitTicks > 0) this.standUp(false);
+            this.pet.body().setDrooping(false);
             return;
         }
         // a point of friendship for every minute spent together
@@ -134,11 +159,15 @@ public final class PetLife {
         if (this.greetBondCooldown > 0) this.greetBondCooldown--;
         if (this.pet.distanceToSqr(owner) < 256.0 && ++this.togetherTicks >= 1200) {
             this.togetherTicks = 0;
-            AbstractPet.friendshipGain.accept(1);
+            this.gainFriendship(1);
         }
         if (!AbstractPet.lifelike.getAsBoolean()) {
             // moods off: no naps or reactions, but tricks you ask for still play out
-            if (this.napping) this.standUp(false);
+            if (this.napping || this.mourning) this.standUp(false);
+            this.mourning = false;
+            this.worried = false;
+            this.partyAt = null;
+            this.pet.body().setDrooping(false);
             this.tickTricks();
             return;
         }
@@ -147,6 +176,10 @@ public final class PetLife {
         if (this.greetCooldown > 0) this.greetCooldown--;
 
         double distSqr = this.pet.distanceToSqr(owner);
+        if (this.tickMourning(owner)) {
+            this.tickTricks();
+            return;
+        }
 
         // hello when the pet first pops in next to you
         if (!this.greeted && this.pet.tickCount > 15) {
@@ -159,13 +192,25 @@ public final class PetLife {
         if (owner instanceof Player player) {
             this.tickCrouchGreeting(player, distSqr);
             this.tickLevelUp(player);
+            this.tickTreasure(player);
+            this.tickTreatWatching(player, distSqr);
         }
         this.tickOwnerHurt(owner);
+        this.tickMusic();
         this.tickShakeOff();
         this.tickWeather();
         this.tickSecrets();
         this.tickTricks();
         if (this.napping && this.pet.getRandom().nextInt(700) == 0) this.playSound(0.6F, 0.7F);
+    }
+
+    /**
+     * Friendship goes to the active pet of whoever plays on this client, so a friend's shared pet
+     * (owned by another player) must not add to it.
+     */
+    private void gainFriendship(int points) {
+        LivingEntity owner = this.pet.getOwner();
+        if (owner instanceof Player && ((Player) owner).isLocalPlayer()) AbstractPet.friendshipGain.accept(points);
     }
 
     /** True while it's raining on the pet: it skips pottering and stays by your side. */
@@ -184,6 +229,7 @@ public final class PetLife {
             this.shakeTimer = 200 + this.pet.getRandom().nextInt(300);
             // shake the rain off: a little shiver of droplets
             this.burst(ParticleTypes.SPLASH, 10);
+            this.pet.body().shake();
             this.hop(0.12);
         }
     }
@@ -220,6 +266,13 @@ public final class PetLife {
         // a pet named Disco can't help dancing
         if (this.pet.hasCustomName() && "disco".equalsIgnoreCase(this.pet.getCustomName().getString().trim())) {
             this.doTrick(Trick.DANCE);
+        }
+        // pandas startle themselves with a sneeze
+        if ("panda".equals(kind) && !this.napping && this.pet.getRandom().nextInt(3) == 0) {
+            this.burst(ParticleTypes.SNEEZE, 1);
+            this.pet.level().playLocalSound(this.pet, net.minecraft.sounds.SoundEvents.PANDA_SNEEZE, SoundSource.NEUTRAL,
+                    (float) AbstractPet.soundVolume.getAsDouble(), 1.0F);
+            this.hop(0.2);
         }
         int holiday = holidayOn(java.time.LocalDate.now());
         if (holiday == HALLOWEEN) this.burst(ParticleTypes.SOUL, 3);
@@ -266,9 +319,36 @@ public final class PetLife {
         AbstractPet.clientEntitySpawner.accept(keepsake);
     }
 
-    /** Foxes pounce after a good sniff, nose-first like they do in the snow. */
-    void maybePounce() {
-        if (!"fox".equals(this.species()) || !this.pet.onGround() || this.pet.getRandom().nextInt(2) != 0) return;
+    /** What a good sniff at the ground leads to: wolves dig, rabbits leap for joy, foxes pounce. */
+    void afterSniff() {
+        if (!this.pet.onGround() || this.pet.getRandom().nextInt(2) != 0) return;
+        if ("wolf".equals(this.species())) {
+            this.dig();
+        } else if ("rabbit".equals(this.species())) {
+            this.hop(0.5);
+            this.spinTicks = 10;
+            this.playHappySound();
+        } else {
+            this.maybePounce();
+        }
+    }
+
+    /** Wolves scrabble at the ground and now and then turn up a bone (only for show, like all its finds). */
+    private void dig() {
+        net.minecraft.world.level.block.state.BlockState ground =
+                this.pet.level().getBlockState(this.pet.blockPosition().below());
+        if (ground.isAir()) return;
+        this.pet.body().nibble();
+        this.burst(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), 14);
+        if (this.pet.getRandom().nextInt(3) == 0) {
+            this.dropKeepsake(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE));
+            this.celebrate(1, false);
+        }
+    }
+
+    /** Foxes pounce nose-first like they do in the snow. */
+    private void maybePounce() {
+        if (!"fox".equals(this.species())) return;
         double yaw = Math.toRadians(this.pet.getYRot());
         this.pet.setDeltaMovement(-Math.sin(yaw) * 0.25, 0.55, Math.cos(yaw) * 0.25);
         this.playSound(0.8F, 1.3F);
@@ -299,7 +379,8 @@ public final class PetLife {
         this.ownerStillTicks++;
         boolean napTime = sleeping || this.ownerStillTicks >= NAP_AFTER;
         if (napTime && !this.napping && this.pet.onGround() && !this.pet.isInWater()
-                && this.pet.distanceToSqr(owner) < 64.0 && this.pet.followYOffset() <= 0.0F) {
+                && this.pet.distanceToSqr(owner) < 64.0 && this.pet.followYOffset() <= 0.0F
+                && !this.worried && this.partyAt == null) {
             this.napping = true;
             this.pet.getNavigation().stop();
             this.pet.setOrderedToSit(true);
@@ -329,13 +410,16 @@ public final class PetLife {
         double tz = this.pet.getZ() - eye.z;
         if (isLookingAt(view.x, view.y, view.z, tx, ty, tz, 0.97)) {
             this.eyeContactTicks++;
-            if (this.eyeContactTicks == 10) this.lookAtOwnerTicks = 40;
+            if (this.eyeContactTicks == 10) {
+                this.lookAtOwnerTicks = 40;
+                this.pet.body().tilt();
+            }
             if (this.eyeContactTicks >= 25) {
                 this.eyeContactTicks = 0;
                 this.eyeContactCooldown = 600;
                 this.lookAtOwnerTicks = 40;
                 this.celebrate(1, true);
-                AbstractPet.friendshipGain.accept(1);
+                this.gainFriendship(1);
             }
         } else {
             this.eyeContactTicks = 0;
@@ -371,7 +455,7 @@ public final class PetLife {
             if (this.greetBondCooldown == 0) {
                 // saying hi counts once a minute, so crouch-spamming can't farm friendship
                 this.greetBondCooldown = 1200;
-                AbstractPet.friendshipGain.accept(2);
+                this.gainFriendship(2);
             }
         }
     }
@@ -411,12 +495,228 @@ public final class PetLife {
         this.lastOwnerHurtTime = hurt;
     }
 
+    // --- there when it matters ---
+
+    /** Sits by you when you die and celebrates when you're back; true while mourning. */
+    private boolean tickMourning(LivingEntity owner) {
+        if (!owner.isAlive()) {
+            if (!this.mourning) {
+                this.mourning = true;
+                this.napping = false;
+                this.partyAt = null;
+                this.pendingHops = 0;
+                this.spinTicks = 0;
+                this.trickSitTicks = 0;
+                this.pet.body().setDrooping(true);
+                this.pet.getNavigation().stop();
+                this.pet.setOrderedToSit(true);
+                this.pet.setInSittingPose(true);
+                this.playSound(0.8F, 0.7F);
+            }
+            this.lookAtOwnerTicks = 20;
+            return true;
+        }
+        if (this.mourning) {
+            this.mourning = false;
+            this.lookAtOwnerTicks = 60;
+            this.standUp(false);
+            this.celebrate(3, true);
+        }
+        // nearly dead: it droops, stops pottering and keeps its eyes on you
+        boolean low = isBadlyHurt(owner.getHealth(), owner.getMaxHealth());
+        if (low) {
+            this.lookAtOwnerTicks = Math.max(this.lookAtOwnerTicks, 10);
+            if (this.napping) this.standUp(false);
+            if (!this.worried || this.pet.tickCount % 160 == 0) this.playSound(0.5F, 0.75F);
+        }
+        this.worried = low;
+        this.pet.body().setDrooping(low);
+        return false;
+    }
+
+    /** Three hearts or fewer out of the usual ten, and still standing. */
+    static boolean isBadlyHurt(float health, float maxHealth) {
+        return health > 0.0F && health <= maxHealth * 0.3F;
+    }
+
+    // --- treasure ---
+
+    private void tickTreasure(Player owner) {
+        if (this.treasureCooldown > 0) this.treasureCooldown--;
+        boolean menuOpen = owner.containerMenu != owner.inventoryMenu;
+        if (menuOpen && !this.menuWasOpen) this.onMenuOpened(owner);
+        this.menuWasOpen = menuOpen;
+        if (this.pet.tickCount % 10 != 0) return;
+        int count = 0;
+        for (net.minecraft.world.item.Item item : treasures()) count += owner.getInventory().countItem(item);
+        // things moved out of a chest were already cheered for, so menus only reset the count
+        boolean found = this.treasureCount >= 0 && count > this.treasureCount && !menuOpen;
+        this.treasureCount = count;
+        if (found && this.treasureCooldown == 0) {
+            this.treasureCooldown = 600;
+            this.lookAtOwnerTicks = 40;
+            this.celebrate(3, false);
+            this.burst(ParticleTypes.HAPPY_VILLAGER, 8);
+        }
+    }
+
+    private static net.minecraft.world.item.Item[] treasures() {
+        return new net.minecraft.world.item.Item[] {
+                net.minecraft.world.item.Items.DIAMOND, net.minecraft.world.item.Items.EMERALD,
+                net.minecraft.world.item.Items.ANCIENT_DEBRIS, net.minecraft.world.item.Items.NETHER_STAR,
+                net.minecraft.world.item.Items.TOTEM_OF_UNDYING, net.minecraft.world.item.Items.ELYTRA,
+                net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.world.item.Items.HEART_OF_THE_SEA};
+    }
+
+    /** A chest it hasn't seen before is exciting. Server menus that aren't a chest you clicked don't count. */
+    private void onMenuOpened(Player owner) {
+        net.minecraft.world.phys.HitResult hit = owner.pick(5.0, 1.0F, false);
+        if (!(hit instanceof net.minecraft.world.phys.BlockHitResult)) return;
+        net.minecraft.core.BlockPos pos = ((net.minecraft.world.phys.BlockHitResult) hit).getBlockPos();
+        net.minecraft.world.level.block.Block block = this.pet.level().getBlockState(pos).getBlock();
+        if (!(block instanceof net.minecraft.world.level.block.AbstractChestBlock)
+                && !(block instanceof net.minecraft.world.level.block.BarrelBlock)
+                && !(block instanceof net.minecraft.world.level.block.ShulkerBoxBlock)) return;
+        if (!this.seenChests.add(pos.immutable())) return;
+        if (this.seenChests.size() > 64) this.seenChests.remove(this.seenChests.iterator().next());
+        if (this.pet.distanceToSqr(owner) > 144.0) return;
+        this.lookAtOwnerTicks = 40;
+        this.celebrate(2, false);
+    }
+
+    // --- treats ---
+
+    /**
+     * Offered an item by hand: if it's this pet's favourite it has a nibble and is delighted.
+     * Purely for show, as the server doesn't know the pet: the food stays in your hand.
+     */
+    boolean offerTreat(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty() || !AbstractPet.lifelike.getAsBoolean() || !isTreat(this.species(), stack.getItem())) return false;
+        if (this.napping) this.standUp(false);
+        this.lookAtOwnerTicks = 0;
+        this.pet.body().nibble();
+        this.burst(ParticleTypes.HEART, 4);
+        this.pet.level().playLocalSound(this.pet, net.minecraft.sounds.SoundEvents.FOX_EAT, SoundSource.NEUTRAL,
+                (float) AbstractPet.soundVolume.getAsDouble(), 1.0F);
+        if (this.treatCooldown == 0) {
+            // friendship for a treat once every five minutes
+            this.treatCooldown = 6000;
+            this.gainFriendship(5);
+        }
+        return true;
+    }
+
+    private void tickTreatWatching(Player owner, double distSqr) {
+        if (this.treatCooldown > 0) this.treatCooldown--;
+        if (this.pet.tickCount % 20 != 0 || distSqr > 64.0 || this.napping) return;
+        if (!isTreat(this.species(), owner.getMainHandItem().getItem())) return;
+        this.lookAtOwnerTicks = Math.max(this.lookAtOwnerTicks, 25);
+        int mood = this.pet.getRandom().nextInt(6);
+        if (mood == 0) this.hop(0.25);
+        else if (mood == 1) this.pet.body().tilt();
+    }
+
+    /** What each kind of pet can't resist, mostly what the real mob eats. */
+    static boolean isTreat(String species, net.minecraft.world.item.Item item) {
+        for (net.minecraft.world.item.Item treat : treatsFor(species)) {
+            if (treat == item) return true;
+        }
+        return false;
+    }
+
+    private static net.minecraft.world.item.Item[] treatsFor(String species) {
+        switch (species) {
+            case "cat": case "dolphin": case "polarbear":
+                return items(net.minecraft.world.item.Items.COD, net.minecraft.world.item.Items.SALMON);
+            case "fox":
+                return items(net.minecraft.world.item.Items.SWEET_BERRIES);
+            case "wolf":
+                return items(net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.BEEF);
+            case "bee":
+                return items(net.minecraft.world.item.Items.POPPY, net.minecraft.world.item.Items.DANDELION);
+            case "coppergolem":
+                // golems don't eat, but a bit of wax keeps the green away
+                return items(net.minecraft.world.item.Items.HONEYCOMB);
+            case "irongolem":
+                return items(net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.POPPY);
+            case "chicken": case "parrot":
+                return items(net.minecraft.world.item.Items.WHEAT_SEEDS);
+            case "cow": case "mooshroom": case "sheep": case "goat": case "llama":
+                return items(net.minecraft.world.item.Items.WHEAT);
+            case "pig": case "rabbit": case "horse": case "donkey":
+                return items(net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.GOLDEN_CARROT);
+            case "panda":
+                return items(net.minecraft.world.item.Items.BAMBOO);
+            case "axolotl":
+                return items(net.minecraft.world.item.Items.TROPICAL_FISH);
+            case "turtle":
+                return items(net.minecraft.world.item.Items.SEAGRASS);
+            case "strider":
+                return items(net.minecraft.world.item.Items.WARPED_FUNGUS);
+            case "frog":
+                return items(net.minecraft.world.item.Items.SLIME_BALL);
+            default:
+                return items(net.minecraft.world.item.Items.APPLE, net.minecraft.world.item.Items.COOKIE);
+        }
+    }
+
+    private static net.minecraft.world.item.Item[] items(net.minecraft.world.item.Item... items) {
+        return items;
+    }
+
+    // --- music ---
+
+    /** Dances near a jukebox from the moment a disc goes in until it comes out (or three minutes). */
+    private void tickMusic() {
+        if (this.pet.tickCount % 40 == 0) this.listenForMusic();
+        if (this.partyAt == null) return;
+        if (--this.partyTicks <= 0) {
+            this.partyAt = null;
+            return;
+        }
+        if (this.partyTicks % 24 == 0) {
+            this.burst(ParticleTypes.NOTE, 1);
+            this.pet.body().wiggle();
+            this.pendingHops = Math.max(this.pendingHops, 2);
+            if (this.pet.getRandom().nextInt(4) == 0) this.spinTicks = 20;
+        }
+    }
+
+    private void listenForMusic() {
+        net.minecraft.core.BlockPos centre = this.pet.blockPosition();
+        if (this.partyAt != null && (!hasDisc(this.pet.level().getBlockState(this.partyAt))
+                || this.partyAt.distSqr(centre) > 256.0)) {
+            this.partyAt = null;
+        }
+        java.util.Set<net.minecraft.core.BlockPos> quiet = new java.util.HashSet<>();
+        for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(
+                centre.offset(-6, -2, -6), centre.offset(6, 3, 6))) {
+            net.minecraft.world.level.block.state.BlockState state = this.pet.level().getBlockState(pos);
+            if (!(state.getBlock() instanceof net.minecraft.world.level.block.JukeboxBlock)) continue;
+            if (!hasDisc(state)) {
+                quiet.add(pos.immutable());
+            } else if (this.partyAt == null && this.quietJukeboxes.contains(pos)) {
+                this.partyAt = pos.immutable();
+                this.partyTicks = 3600;
+                if (this.napping) this.standUp(false);
+            }
+        }
+        this.quietJukeboxes.clear();
+        this.quietJukeboxes.addAll(quiet);
+    }
+
+    private static boolean hasDisc(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.JukeboxBlock
+                && state.getValue(net.minecraft.world.level.block.JukeboxBlock.HAS_RECORD);
+    }
+
     // --- shake off water ---
 
     private void tickShakeOff() {
         boolean inWater = this.pet.isInWater();
         if (this.wasInWater && !inWater && this.pet.followYOffset() <= 0.0F) {
             this.burst(ParticleTypes.SPLASH, 12);
+            this.pet.body().shake();
         }
         this.wasInWater = inWater;
     }
@@ -450,6 +750,11 @@ public final class PetLife {
                 this.pet.setInSittingPose(true);
                 this.burst(ParticleTypes.HEART, 2);
                 break;
+            case FLIP:
+                this.hop(0.45);
+                this.pet.body().flip();
+                this.playHappySound();
+                break;
             default:
                 this.celebrate(2, true);
                 break;
@@ -477,10 +782,11 @@ public final class PetLife {
     public void onPetted() {
         if (this.pettingCooldown == 0) {
             this.pettingCooldown = 40;
-            AbstractPet.friendshipGain.accept(3);
+            this.gainFriendship(3);
         }
         this.lookAtOwnerTicks = 30;
         this.burst(ParticleTypes.HEART, 3);
+        this.pet.body().wiggle();
         this.playHappySound();
         this.hop(0.25);
     }
@@ -512,6 +818,7 @@ public final class PetLife {
         if (this.napping) this.standUp(false);
         this.pendingHops = Math.max(this.pendingHops, hops);
         this.hopDelay = 0;
+        this.pet.body().wiggle();
         if (hearts) this.burst(ParticleTypes.HEART, 2 + hops);
         this.playHappySound();
     }
@@ -619,7 +926,7 @@ public final class PetLife {
         public void stop() {
             this.pet.getNavigation().stop();
             this.cooldown = 80 + this.pet.getRandom().nextInt(160);
-            if (this.sniffTicks >= 40) this.pet.life().maybePounce();
+            if (this.sniffTicks >= 40) this.pet.life().afterSniff();
         }
     }
 

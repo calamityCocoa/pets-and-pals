@@ -51,6 +51,13 @@ public class ClientParrotRenderer extends PetRenderer<@NotNull ClientParrot, @No
 
     }
 
+    @Override
+    protected void scale(ParrotRenderState state, com.mojang.blaze3d.vertex.@NotNull PoseStack poseStack) {
+        if (CONFIG.isBaby) {
+            poseStack.scale(0.5f, 0.5f, 0.5f);
+        }
+    }
+
     public ParrotRenderState createRenderState() {
         return new ParrotRenderState();
     }
@@ -60,6 +67,8 @@ public class ClientParrotRenderer extends PetRenderer<@NotNull ClientParrot, @No
         super.extractRenderState(parrot, state, f);
         float flap = Mth.lerp(f, parrot.oFlap, parrot.flap);
         float flapSpeed = Mth.lerp(f, parrot.oFlapSpeed, parrot.flapSpeed);
+        // to a jukebox it does the wild parrots' party dance
+        state.pose = parrot.life().isDancing() ? ParrotModel.Pose.PARTY : ParrotModel.Pose.FLYING;
         state.flapAngle = (Mth.sin(flap) + 1.0F) * flapSpeed;
     }
 }

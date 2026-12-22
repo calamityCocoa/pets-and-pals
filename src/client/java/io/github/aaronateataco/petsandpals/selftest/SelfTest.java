@@ -278,7 +278,7 @@ public final class SelfTest {
 
     /** The pet walks back to the player by itself (no teleporting needed). */
     private void planFollowing() {
-        for (final String species : Arrays.asList("fox", "bee", "copper golem", "cat")) {
+        for (final String species : Arrays.asList("fox", "bee", "copper golem", "cat", "wolf", "rabbit", "parrot", "axolotl", "chicken", "panda")) {
             final String id = species.replace(' ', '_');
             section("follow/" + id);
             run(c -> command(c, "pals species " + species), 10);

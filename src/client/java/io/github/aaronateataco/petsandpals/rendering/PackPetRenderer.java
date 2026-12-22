@@ -39,6 +39,7 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
         /** A friend's skin choice for their shared pet, or null for the player's own. */
         public String skin;
         public float bodyYaw, headYawDelta, limbSwing, limbAmount, age;
+        BodyPose body;
     }
 
     @Override
@@ -69,6 +70,7 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
         state.limbSwing = pet.walkAnimation.position(partialTick);
         state.limbAmount = pet.walkAnimation.speed(partialTick);
         state.age = pet.tickCount + partialTick;
+        state.body = BodyPose.of(pet, partialTick);
     }
 
     @Override
@@ -83,6 +85,7 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
         int light = state.lightCoords;
         poseStack.pushPose();
         ClientCompat.rotate(poseStack, Axis.YP.rotationDegrees(180.0F - state.bodyYaw));
+        if (state.body != null) state.body.apply(poseStack);
         float scale = pet.renderScale(data) / 16.0F;
         poseStack.scale(scale, scale, scale);
         //? if >=26.1 {

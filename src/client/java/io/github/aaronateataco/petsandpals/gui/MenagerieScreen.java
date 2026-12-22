@@ -202,7 +202,8 @@ public class MenagerieScreen extends Screen {
     // public builds only unlock the polished pets for now; a .pnp_testing file in
     // the game dir (dev instances have one) opens the whole catalog
     private static final java.util.Set<String> PUBLIC_PETS = java.util.Set.of(
-            "copper_golem", "fox", "cat", "bee");
+            "copper_golem", "fox", "cat", "bee",
+            "wolf", "rabbit", "parrot", "axolotl", "chicken", "panda");
     private final boolean testingCatalog;
 
     private static final java.util.Set<String> SKY_PETS = java.util.Set.of(
@@ -354,13 +355,14 @@ public class MenagerieScreen extends Screen {
         for (int i = 0; i < tricks.length; i++) {
             io.github.aaronateataco.petsandpals.mob.PetLife.Trick trick = tricks[i];
             boolean open = trick.unlocked(level);
-            int bx = i % 2 == 0 ? this.colX : this.colX + this.colW - colHalf;
-            int by = y + (i / 2) * 22;
+            int third = (this.colW - 4) / 3;
+            int bx = this.colX + (i % 3) * (third + 2);
+            int by = y + (i / 3) * 22;
             Button trickButton = this.onTab(Tab.BOND, Button.builder(Component.literal(trick.label), b -> {
                 // close first so the trick plays out in the world, not behind the menu
                 this.onClose();
                 Central.petTrick(trick);
-            }).bounds(bx, by, colHalf, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(open
+            }).bounds(bx, by, third, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(open
                     ? "Ask your pet to " + trick.label.toLowerCase(java.util.Locale.ROOT)
                     : "Unlocks when your pet is your " + Friendship.levelName(trick.minLevel)))).build());
             trickButton.active = open && Boolean.TRUE.equals(CONFIG.petOn);
@@ -387,7 +389,7 @@ public class MenagerieScreen extends Screen {
             b.setMessage(this.livelyLabel());
         }).bounds(this.colX, y, this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "Your pet potters around you, naps when you stand still, says hi back when you crouch three times, "
-                        + "cheers when you level up or win a fight, and does tricks when you ask from its menu "
+                        + "cheers when you find treasure or win a fight, dances to jukeboxes, and does tricks when you ask from its menu "
                         + "(crouch and right-click it)."))).build());
         //? if >=1.21.2 {
         y += 22;
@@ -1105,8 +1107,8 @@ public class MenagerieScreen extends Screen {
         this.note(graphics, next < 0 ? "Inseparable!" : points + " / " + next + " to " + Friendship.levelName(level + 1),
                 this.contentTop + 36);
         this.label(graphics, "Tricks", this.contentTop + 46);
-        this.note(graphics, "Pet it, say hi (crouch 3x), spend time", this.contentTop + 104);
-        this.note(graphics, "together. Crouch + right-click: pet menu", this.contentTop + 114);
+        this.note(graphics, "Pet it, say hi (crouch 3x), offer treats", this.contentTop + 104);
+        this.note(graphics, "Crouch + right-click: pet menu", this.contentTop + 114);
     }
 
     private void drawPetsTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {

@@ -4,7 +4,7 @@
 [![Latest beta](https://img.shields.io/github/v/release/calamityCocoa/pets-and-pals?include_prereleases&filter=*-beta&label=beta&color=dbab09)](https://github.com/calamityCocoa/pets-and-pals/releases?q=beta&expanded=true)
 [![Latest alpha](https://img.shields.io/github/v/release/calamityCocoa/pets-and-pals?include_prereleases&filter=*-alpha&label=alpha&color=e36209)](https://github.com/calamityCocoa/pets-and-pals/releases?q=alpha&expanded=true)
 
-**Pets&Pals** brings your own client-side companions into your game — pets with real presence that walk at your side, react to the world, and follow you anywhere. From squids to iron golems to even penguins, Pets&Pals offers nearly every mob from vanilla Minecraft, and more! And it works no matter whether you are on a multiplayer server or your own singleplayer world.
+**Pets&Pals** brings your own client-side companions into your game — pets with real presence that walk at your side, react to the world, and follow you anywhere. Ten pets are ready to go (fox, cat, wolf, rabbit, panda, chicken, parrot, axolotl, bee and copper golem), any other mob in your game can be adopted as an experimental pet, and you can add your own with pet packs. And it works no matter whether you are on a multiplayer server or your own singleplayer world.
 
 Pets&Pals comes with its own configuration screen **and** custom commands to easily toggle between pets, change whether the mod is enabled at all, and switch up the appearance of your pets with **skins** and **names**.
 
@@ -56,7 +56,7 @@ These come straight from the mod's automated in-game tests, which start a real M
 | ![The Menagerie's Style tab](docs/screenshots/menagerie-style.png) | ![The Menagerie's Settings tab](docs/screenshots/menagerie-settings.png) |
 | **Style**: name tag, skin, age and your pet's raft, previewed live on the stage | **Settings**: speed, volume, how it treats your real pets, and any mob as a pet |
 
-The four built-in pets:
+Four of the built-in pets:
 
 | | |
 |---|---|
@@ -66,12 +66,13 @@ The four built-in pets:
 | **Bee** | **Copper golem** |
 
 ## Features
-- Almost EVERY vanilla Minecraft mob
-- Three CUSTOM mobs tailored specifically for this mod, complete with custom ambient sounds
-- Custom interactions
+- Ten polished pets, with more on the way
+- Any other mob, from the game or your other mods, as an experimental pet ("Any mob..." in the Menagerie)
+- Your own pets from pet packs
+- Moods, body language, friendship and tricks
 - Completely client-sided and will work on ANY server, such as Hypixel, Mineplex, or MCC Island
 - Custom names
-- Skins for mobs that have multiple variants such as frogs, villagers, or cows
+- Skins for mobs that have multiple variants, such as foxes and cats
 
 ## Pet packs
 Put a `.pet`, `.jar` or `.zip` file with pet models in `.minecraft/pets/` and its pets join the Menagerie. That includes a GeckoLib/Bedrock mob mod's jar, whatever Minecraft version the mod was made for. Pets&Pals only reads models and textures from these files and never runs code from them. Run `/petpacks` to see what loaded. On 1.21.11 and newer, `/petpacks bake <mob>` saves any mob in your game, from any mod, as a `.pet` file that works on every version without that mod. See [PET PACKS.md](PET%20PACKS.md) to make your own in Blockbench.
@@ -86,15 +87,15 @@ To switch between pets, simply run `/petspecies <pet>`.
 > **TIP:** Pet names are stored for each individual pet - if you have both a blaze and a duck, you can name them each individually!
 
 ## Interactions
-Simply shift and right click on a mob with an **empty hand** to pick it up, and shift and jump to drop it again!
-
-Right-click your pet with an empty hand to pet it: hearts, a happy sound, and now and then a trick.
+- **Right-click** your pet to pet it, whatever you're holding.
+- **Right-click with its favourite food** to give it a nibble (your food isn't used up). Foxes love sweet berries, cats love fish, bees love flowers and copper golems like honeycomb.
+- **Crouch and right-click** to open the pet menu: tricks, Come here and the Menagerie.
 
 ## Friendship and tricks
-Every pet has its own bond with you that grows as you pet it, say hi and spend time together: New friend, Pal, Buddy, Best friend, Soulmate. Each level unlocks a trick (Hop, Sit, Spin, Dance). Ask for one from the Menagerie's **Bond** tab, or with the **Pet Trick** key (unbound by default, set it in Controls).
+Every pet has its own bond with you that grows as you pet it, say hi and spend time together: New friend, Pal, Buddy, Best friend, Soulmate. Each level has a trick (Hop, Sit, Spin, Dance, Flip). Ask for one from the Menagerie's **Bond** tab, or with the **Pet Trick** key (unbound by default, set it in Controls).
 
 ## Personality
-With **Lively moods** on (Menagerie > Settings, on by default) your pet behaves like a little companion: it potters around you when you stand still and naps when you stay put for a while or go to bed, looks back when you look at it, says hi back when you crouch three times, cheers when you level up or finish a fight with monsters, turns to you when you get hurt, shakes off water, sticks close in the rain, and trots over to sniff items you drop. It's all cosmetic and only on your screen.
+With **Lively moods** on (Menagerie > Settings, on by default) your pet behaves like a little companion: it potters around you when you stand still and naps when you stay put for a while or go to bed, looks back when you look at it, says hi back when you crouch three times, cheers when you level up, find treasure or finish a fight with monsters, dances when you put a disc in a jukebox, droops when you are nearly dead, shakes off water, sticks close in the rain, and trots over to sniff items you drop. It's all cosmetic and only on your screen.
 
 ## Redesign Roadmap
 See `RESEARCH.md` for the Phase 0 research behind the redesign. The phases, in order:
@@ -103,8 +104,16 @@ See `RESEARCH.md` for the Phase 0 research behind the redesign. The phases, in o
 3. Menagerie UI (a companion catalog, not a settings list)
 4. Addon API + user-created pets + generic "any mod's entity as a pet" support
 5. Opt-in networked pet visibility (friends can see your pets)
-6. Multi-version ports (done for 1.18.2 through 26.4; 1.17.1 and 1.16.5 next)
-7. Publish on Modrinth
+6. Multi-version ports (done: 1.16.5 through 26.4)
+7. Lovable companions, the gaps left against the best game sidekicks, in order:
+   1. Outfits: hats, scarves and bandanas that fit every pet, earned through friendship
+   2. More polished pets, a few at a time, each with its own idle animation and secret
+   3. Body language for "any mob" pets too
+   4. A one-minute first-time welcome: choose, name and meet your first pet
+   5. Emote wheel: hold a key to pick a trick without opening a menu
+   6. Fewer required mods (settings without YACL)
+   7. Share my pet online, tested between two real players, with tricks and reactions shown to friends
+8. Publish on Modrinth
 
 ## Playing alongside other pet mods
 Pets&Pals is built to share the stage with other pet mods, like [Mochi Pets](https://modrinth.com/mod/adorable-mochi-pets):

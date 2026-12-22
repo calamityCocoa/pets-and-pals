@@ -32,6 +32,11 @@ public abstract class SlimeLikePet extends AbstractPet {
         return true;
     }
 
+    /** Ticks to rest on the ground between hops. */
+    protected int nextHopDelay() {
+        return this.getRandom().nextInt(20) + 10;
+    }
+
     /**
      * Modeled on the vanilla {@code Slime.SlimeMoveControl}: while path-following, the pet
      * turns toward the next path point, waits a short random delay on the ground, then hops.
@@ -68,7 +73,7 @@ public abstract class SlimeLikePet extends AbstractPet {
             float speed = (float) (this.speedModifier * this.pet.getAttributeValue(Attributes.MOVEMENT_SPEED));
             if (this.pet.onGround()) {
                 if (--this.jumpDelay <= 0) {
-                    this.jumpDelay = this.pet.getRandom().nextInt(20) + 10;
+                    this.jumpDelay = this.pet.nextHopDelay();
                     this.pet.getJumpControl().jump();
                     this.pet.setSpeed(speed);
                 } else {

@@ -49,4 +49,14 @@ public class ClientAxolotlRenderer extends PetRenderer<@NotNull ClientAxolotl, @
     public AxolotlRenderState createRenderState() {
         return new AxolotlRenderState();
     }
+
+    @Override
+    public void extractRenderState(ClientAxolotl pet, AxolotlRenderState state, float f) {
+        super.extractRenderState(pet, state, f);
+        // it swims through the air beside you, and plays dead when things look grim
+        state.playingDeadFactor = pet.body().droopAmount(f);
+        state.inWaterFactor = 1.0F;
+        state.onGroundFactor = 0.0F;
+        state.movingFactor = Math.min(1.0F, pet.walkAnimation.speed(f) * 2.0F);
+    }
 }

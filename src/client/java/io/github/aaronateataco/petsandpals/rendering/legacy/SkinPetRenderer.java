@@ -2,6 +2,7 @@ package io.github.aaronateataco.petsandpals.rendering.legacy;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.aaronateataco.petsandpals.mob.AbstractPet;
+import io.github.aaronateataco.petsandpals.rendering.BodyPose;
 import io.github.aaronateataco.petsandpals.rendering.CameraClearance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -155,6 +156,13 @@ public class SkinPetRenderer extends EntityRenderer<AbstractPet> {
         float scale = pet.renderScale();
         poseStack.pushPose();
         if (scale != 1.0F) poseStack.scale(scale, scale, scale);
+        // body language works in the pet's own directions: turn to face its way, pose, turn back
+        float bodyYaw = net.minecraft.util.Mth.rotLerp(partialTick, pet.yBodyRotO, pet.yBodyRot);
+        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        BodyPose.of(pet, partialTick).apply(poseStack);
+        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(bodyYaw - 180.0F));
+        // the vanilla renderer draws the name tag too: don't let it tumble along in a flip
+        if (pet.body().isFlipping()) skin.setCustomNameVisible(false);
         renderer.render(skin, yaw, partialTick, poseStack, buffers, light);
         poseStack.popPose();
     }

@@ -25,6 +25,9 @@ import java.util.List;
  */
 public class PetsClientGameTest implements FabricClientGameTest {
 
+    private static final List<String> PUBLIC_PETS = List.of("fox", "cat", "bee", "copper_golem",
+            "wolf", "rabbit", "parrot", "axolotl", "chicken", "panda");
+
     @Override
     public void runTest(ClientGameTestContext context) {
         // pottering and naps would move the pet between screenshots; tricks are still tried below
@@ -35,7 +38,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.waitFor(client -> client.level != null && client.player != null, 600);
             context.waitTicks(60);
 
-            // a fox, switched on: one of the four pets public builds offer
+            // a fox, switched on: one of the pets public builds offer
             context.runOnClient(client -> {
                 Central.CONFIG.activePet = "fox";
                 Central.CONFIG.petOn = true;
@@ -60,6 +63,9 @@ public class PetsClientGameTest implements FabricClientGameTest {
             boolean stillSitting = context.computeOnClient(client ->
                     pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p && p.isOrderedToSit());
             check(!stillSitting, "the sit trick should end by itself");
+
+            checkCombatTuck(context, singleplayer);
+            checkJukeboxDance(context, singleplayer);
 
             // "Call Pet to You": send the pet far away, press the key, it is back at your side
             context.runOnClient(client -> {
@@ -86,7 +92,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
             check(context.computeOnClient(client -> Boolean.TRUE.equals(Central.CONFIG.petOn)), "toggle key should turn the pet back on");
 
             // every public pet shows up on the Menagerie's preview stage
-            for (String species : List.of("fox", "cat", "bee", "copper_golem")) {
+            for (String species : PUBLIC_PETS) {
                 context.runOnClient(client -> {
                     Central.CONFIG.activePet = species;
                     Central.summonPet();
@@ -121,6 +127,55 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.getInput().resizeWindow(854, 480);
             context.runOnClient(client -> client.options.guiScale().set(0));
         }
+    }
+
+    private static boolean tucked(Minecraft client) {
+        return pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p && p.isOrbMode();
+    }
+
+    /** The pet stays out while you merely hold a sword, and tucks away for a real fight. */
+    private static void checkCombatTuck(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
+        singleplayer.getServer().runCommand("difficulty normal");
+        singleplayer.getServer().runCommand("time set 18000");
+        singleplayer.getServer().runCommand("gamemode survival @a");
+        singleplayer.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:iron_sword");
+        singleplayer.getServer().runCommand("effect give @a minecraft:resistance 60 4");
+        context.waitFor(client -> !client.player.getAbilities().invulnerable
+                && !client.player.getMainHandItem().isEmpty(), 100);
+        context.waitTicks(40);
+        check(!context.computeOnClient(PetsClientGameTest::tucked), "holding a sword should not hide the pet");
+        singleplayer.getServer().runCommand("execute at @p run summon minecraft:zombie ~3 ~ ~3");
+        context.waitFor(PetsClientGameTest::tucked, 300);
+        singleplayer.getServer().runCommand("kill @e[type=minecraft:zombie]");
+        context.waitFor(client -> !tucked(client), 400);
+        singleplayer.getServer().runCommand("gamemode creative @a");
+        singleplayer.getServer().runCommand("clear @a");
+        singleplayer.getServer().runCommand("time set 1200");
+        context.waitTicks(20);
+    }
+
+    /** A disc going into a jukebox starts a dance; taking it out ends it. */
+    private static void checkJukeboxDance(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
+        context.runOnClient(client -> io.github.aaronateataco.petsandpals.mob.AbstractPet.lifelike = () -> true);
+        String at = context.computeOnClient(client -> {
+            net.minecraft.core.BlockPos pos = client.player.blockPosition();
+            return (pos.getX() + 2) + " " + pos.getY() + " " + (pos.getZ() + 2);
+        });
+        singleplayer.getServer().runCommand("setblock " + at + " minecraft:jukebox");
+        context.waitTicks(100);
+        check(!context.computeOnClient(PetsClientGameTest::dancing), "an empty jukebox is no reason to dance");
+        singleplayer.getServer().runCommand("setblock " + at + " minecraft:jukebox[has_record=true]");
+        context.waitFor(PetsClientGameTest::dancing, 120);
+        context.waitTicks(30);
+        context.takeScreenshot("pets-and-pals-jukebox-dance");
+        singleplayer.getServer().runCommand("setblock " + at + " minecraft:air");
+        context.waitFor(client -> !dancing(client), 120);
+        context.runOnClient(client -> io.github.aaronateataco.petsandpals.mob.AbstractPet.lifelike = () -> false);
+        context.waitTicks(20);
+    }
+
+    private static boolean dancing(Minecraft client) {
+        return pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p && p.life().isDancing();
     }
 
     /**
@@ -163,7 +218,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
         posePetForReadme(context);
         context.takeScreenshot("readme-pet-in-world");
         // one shot per public pet, for the Modrinth gallery
-        for (String species : List.of("fox", "cat", "bee", "copper_golem")) {
+        for (String species : PUBLIC_PETS) {
             context.runOnClient(client -> {
                 Central.CONFIG.activePet = species;
                 Central.summonPet();
@@ -173,6 +228,24 @@ public class PetsClientGameTest implements FabricClientGameTest {
             context.waitTicks(160);
             posePetForReadme(context);
             context.takeScreenshot("readme-pet-" + species);
+            // halfway through a flip: upside down in the air, name tag (if any) still level
+            context.runOnClient(client -> {
+                if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) {
+                    p.life().doTrick(io.github.aaronateataco.petsandpals.mob.PetLife.Trick.FLIP);
+                }
+            });
+            context.waitTicks(7);
+            context.takeScreenshot("flip-" + species);
+            context.waitTicks(20);
+            context.runOnClient(client -> {
+                if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) {
+                    p.life().doTrick(io.github.aaronateataco.petsandpals.mob.PetLife.Trick.SIT);
+                }
+            });
+            posePetForReadme(context);
+            context.waitTicks(15);
+            context.takeScreenshot("sit-" + species);
+            context.waitTicks(40);
         }
         packPetShot(context);
         bakedPetShot(context, "minecraft:pig");

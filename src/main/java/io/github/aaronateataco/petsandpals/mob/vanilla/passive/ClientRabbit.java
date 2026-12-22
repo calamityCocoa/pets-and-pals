@@ -15,6 +15,12 @@ public class ClientRabbit extends SlimeLikePet {
         super(entityType, level);
     }
 
+    /** Rabbits barely touch the ground; a slime's long rests left them far behind you. */
+    @Override
+    protected int nextHopDelay() {
+        return 1 + this.getRandom().nextInt(4);
+    }
+
     @Override
     protected int stopDistance() {
         return 2;
