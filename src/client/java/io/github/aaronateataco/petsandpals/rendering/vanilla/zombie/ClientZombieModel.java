@@ -5,7 +5,6 @@ import net.minecraft.client.model.monster.zombie.ZombieModel;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import org.jetbrains.annotations.NotNull;
 
-import static io.github.aaronateataco.petsandpals.Central.CONFIG;
 
 public class ClientZombieModel extends ZombieModel<@NotNull ZombieRenderState> {
 
@@ -19,7 +18,7 @@ public class ClientZombieModel extends ZombieModel<@NotNull ZombieRenderState> {
     @Override
     public void setupAnim(ZombieRenderState state) {
         super.setupAnim(state);
-        if (CONFIG.isBaby) {
+        if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             this.head.zScale = 1.5f;
             this.head.xScale = 1.5f;
             this.head.yScale = 1.5f;

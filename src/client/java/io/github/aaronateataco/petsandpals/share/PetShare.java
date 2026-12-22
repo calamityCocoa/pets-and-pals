@@ -276,7 +276,7 @@ public final class PetShare {
             SPAWNED_AS.put(uuid, entry.getValue());
             Wardrobe.markFriend(pet, entry.getValue().outfit);
             if (entry.getValue().skin != null) {
-                SKINS.put(pet, new String[]{skinField(entry.getValue().species), entry.getValue().skin});
+                markFriendSkin(pet, entry.getValue().species, entry.getValue().skin);
             }
         }
     }
@@ -423,7 +423,7 @@ public final class PetShare {
     // the config field briefly holds the friend's choice instead. Client thread only.
 
     /**
-     * Friend's pet -> {config field name or null, skin}. By identity: Entity's equals and
+     * Friend's pet -> {config field name or null, skin, "true"/"false" for its own age or null}. By identity: Entity's equals and
      * hashCode follow its id, which changes when the pet is added to the level. Removed pets
      * are dropped every tick.
      */
@@ -432,10 +432,23 @@ public final class PetShare {
     private static final Map<Object, String[]> STATE_SKINS = new java.util.WeakHashMap<>();
     /** {field, the player's own value} while a swap is in effect, else null. */
     private static Object[] swapped;
+    /** The player's own baby setting while a preview's is in effect, else null. */
+    private static Boolean swappedBaby;
 
     /** Marks {@code pet} as a friend's {@code species} wearing {@code skin} (used by the game test). */
     public static void markFriendSkin(Entity pet, String species, String skin) {
-        SKINS.put(pet, new String[]{skinField(species), skin});
+        SKINS.put(pet, new String[]{skinField(species), skin, null});
+    }
+
+    /** Marks a locker preview: a pet that isn't in the world, with a skin and age of its own. */
+    public static void markPreview(Entity pet, String species, String skin, boolean baby) {
+        SKINS.put(pet, new String[]{skin == null ? null : skinField(species), skin, String.valueOf(baby)});
+    }
+
+    /** Whether to draw this state as a baby, for models that are posed after {@link #end}. */
+    public static boolean isBaby(Object state) {
+        String[] look = STATE_SKINS.get(state);
+        return look != null && look[2] != null ? Boolean.parseBoolean(look[2]) : CONFIG.isBaby;
     }
 
     /** The skin a friend picked for this pet, or null (also for your own pet). */
@@ -462,7 +475,12 @@ public final class PetShare {
 
     private static void begin(String[] skin) {
         end(); // a renderer that threw last time never reached its end call
-        if (skin == null || skin[0] == null) return;
+        if (skin == null) return;
+        if (skin[2] != null) {
+            swappedBaby = CONFIG.isBaby;
+            CONFIG.isBaby = Boolean.parseBoolean(skin[2]);
+        }
+        if (skin[0] == null) return;
         try {
             Field field = io.github.aaronateataco.petsandpals.PetsConfig.class.getField(skin[0]);
             swapped = new Object[]{field, field.get(CONFIG)};
@@ -474,6 +492,10 @@ public final class PetShare {
 
     /** Puts the player's own skin back, if a friend's is in place. */
     public static void end() {
+        if (swappedBaby != null) {
+            CONFIG.isBaby = swappedBaby;
+            swappedBaby = null;
+        }
         Object[] current = swapped;
         if (current == null) return;
         swapped = null;

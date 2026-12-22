@@ -87,8 +87,17 @@ public class PetInteractScreen extends Screen {
             if (this.minecraft != null) ClientCompat.setScreen(this.minecraft, new MenagerieScreen(null));
         }).bounds(left + WIDTH - half, y, half, 20).build());
         y += 26;
+        Button nextLook = this.addRenderableWidget(Button.builder(Component.literal("Next look"), b -> {
+            this.onClose();
+            String said = io.github.aaronateataco.petsandpals.locker.Locker.wearNext();
+            if (this.minecraft != null && this.minecraft.player != null) {
+                ClientCompat.tell(this.minecraft.player, Component.literal("\u00a7b[Pets&Pals] \u00a77" + said));
+            }
+        }).bounds(left, y, half, 20).tooltip(Tooltip.create(Component.literal(
+                "Changes to the next look saved in your locker"))).build());
+        nextLook.active = io.github.aaronateataco.petsandpals.locker.Locker.next() != null;
         this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
-                .bounds(left, y, WIDTH, 20).build());
+                .bounds(left + WIDTH - half, y, half, 20).build());
     }
 
     @Override

@@ -117,6 +117,18 @@ public class PetsClientGameTest implements FabricClientGameTest {
                 Central.summonPet();
             });
 
+            context.runOnClient(client -> {
+                Central.CONFIG.friendship = "fox=300";
+                Central.CONFIG.outfits = "fox=straw_hat-bandana-blue";
+                Central.CONFIG.looks = new ArrayList<>(List.of(
+                        "fox;red;adult;straw_hat-bandana-blue;spruce;none;fav;Farm fox",
+                        "fox;snow;adult;winter_hat-scarf-red;spruce;red;fav;Snow day",
+                        "cat;calico;adult;top_hat-bow_tie-purple;oak;none;;Dinner cat",
+                        "wolf;black;baby;none-scarf-cyan;oak;none;;Pup",
+                        "panda;brown;adult;flower_crown-none-red;oak;none;;Spring",
+                        "copper_golem;oxidized;adult;crown-none-red;oak;none;;Old king",
+                        "chicken;warm;baby;none-bell_collar-red;oak;none;;Chick"));
+            });
             // the Menagerie fits on screen at every GUI scale a player is likely to use
             checkMenagerie(context, 854, 480, 2, "pets-and-pals-menagerie-854x480-scale2");
             checkMenagerie(context, 1920, 1080, 3, "pets-and-pals-menagerie-1080p-scale3");
@@ -287,8 +299,9 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.waitFor(client -> pet() != null, 100);
         context.waitTicks(80);
 
+        context.runOnClient(client -> Central.CONFIG.outfits = "fox=straw_hat-bandana-blue");
         context.getInput().setCursorPos(420, 330);
-        for (String tab : List.of("pets", "style", "bond", "settings")) {
+        for (String tab : List.of("pets", "locker", "style", "bond", "settings")) {
             context.setScreen(() -> new MenagerieScreen(null));
             context.runOnClient(client -> {
                 if (io.github.aaronateataco.petsandpals.ClientCompat.screen(client) instanceof MenagerieScreen menagerie) {
@@ -300,9 +313,27 @@ public class PetsClientGameTest implements FabricClientGameTest {
             List<String> problems = context.computeOnClient(PetsClientGameTest::layoutProblems);
             check(problems.isEmpty(), "Menagerie " + tab + " tab has layout problems:\n  " + String.join("\n  ", problems));
         }
+        lockerShots(context);
         context.setScreen(() -> null);
         if (hudFlag) context.runOnClient(client -> hideHud(client, false));
         else context.getInput().pressKey(290 /* F1 */);
+    }
+
+    /** Points at things in the locker (scale 3 here), so the shots show trying on and browsing looks. */
+    private static void lockerShots(ClientGameTestContext context) {
+        for (String what : List.of("piece 6", "piece 10", "look 1", "look 2", "look 3")) {
+            context.setScreen(() -> new MenagerieScreen(null));
+            int[] at = context.computeOnClient(client -> {
+                MenagerieScreen menagerie = (MenagerieScreen) io.github.aaronateataco.petsandpals.ClientCompat.screen(client);
+                menagerie.showTab("locker");
+                return menagerie.lockerSpot(what);
+            });
+            context.getInput().setCursorPos(at[0] * 3, at[1] * 3);
+            context.waitTicks(6);
+            context.takeScreenshot("locker-" + what.replace(' ', '-'));
+        }
+        check("red".equals(context.computeOnClient(client -> Central.CONFIG.foxSkin)), "drawing the saved looks changed the fox's skin");
+        check(!context.computeOnClient(client -> Central.CONFIG.isBaby), "drawing a baby look made the pet a baby");
     }
 
     /**
@@ -554,13 +585,14 @@ public class PetsClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(shot);
         List<String> problems = new ArrayList<>(context.computeOnClient(PetsClientGameTest::layoutProblems));
         // the other tabs have their own buttons: they must fit too
-        for (String tab : List.of("style", "bond", "settings")) {
+        for (String tab : List.of("locker", "style", "bond", "settings")) {
             context.runOnClient(client -> {
                 if (io.github.aaronateataco.petsandpals.ClientCompat.screen(client) instanceof MenagerieScreen menagerie) {
                     menagerie.showTab(tab);
                 }
             });
             context.waitTicks(2);
+            if (tab.equals("locker")) context.takeScreenshot(shot + "-locker");
             for (String problem : context.computeOnClient(PetsClientGameTest::layoutProblems)) {
                 problems.add(tab + " tab: " + problem);
             }

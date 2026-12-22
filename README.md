@@ -51,6 +51,10 @@ These come straight from the mod's automated in-game tests, which start a real M
 
 ![Your pet at your side in a meadow](docs/screenshots/pet-in-world.png)
 
+![The Menagerie's Locker tab, with saved looks](docs/screenshots/menagerie-locker.png)
+
+**Locker**: hats, neckwear, dyes and your saved looks, each with your pet wearing it
+
 | | |
 |---|---|
 | ![The Menagerie's Style tab](docs/screenshots/menagerie-style.png) | ![The Menagerie's Settings tab](docs/screenshots/menagerie-settings.png) |
@@ -94,7 +98,10 @@ To switch between pets, simply run `/petspecies <pet>`.
 ## Friendship and tricks
 Every pet has its own bond with you that grows as you pet it, say hi and spend time together: New friend, Pal, Buddy, Best friend, Soulmate. Each level has a trick (Hop, Sit, Spin, Dance, Flip). Ask for one from the Menagerie's **Bond** tab, or with the **Pet Trick** key (unbound by default, set it in Controls).
 
-Each level also earns outfits: hats, scarves, bandanas and more, in any of the 16 dyes. Pick them in the Menagerie's **Style** tab. The winter hat is free for everyone in December.
+Each level also earns outfits: hats, scarves, bandanas and more, in any of the 16 dyes. Try them on in the Menagerie's **Locker** tab. The winter hat is free for everyone in December.
+
+## The locker
+Dressed your pet just right? Save it as a look in the **Locker** tab: its kind, skin, age, outfit and raft in one card. Click a card to wear that look, star the ones you like best, and bind **Next Pet Look** in Controls to go through your favourites without opening a menu. Your player skin isn't touched, so it works next to skin mods such as SkinShuffle and Essential.
 
 ## Personality
 With **Lively moods** on (Menagerie > Settings, on by default) your pet behaves like a little companion: it potters around you when you stand still and naps when you stay put for a while or go to bed, looks back when you look at it, says hi back when you crouch three times, cheers when you level up, find treasure or finish a fight with monsters, dances when you put a disc in a jukebox, droops when you are nearly dead, shakes off water, sticks close in the rain, and trots over to sniff items you drop. It's all cosmetic and only on your screen.
