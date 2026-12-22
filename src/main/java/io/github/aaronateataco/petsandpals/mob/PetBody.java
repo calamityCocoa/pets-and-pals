@@ -29,6 +29,8 @@ public final class PetBody {
     // counted down; 0 = not playing
     private int shake, wiggle, nibble, tilt, flip;
     private int tiltSide = 1;
+    private PetHabit habit;
+    private int habitAge;
 
     /**
      * One game tick.
@@ -51,6 +53,7 @@ public final class PetBody {
         if (this.nibble > 0) this.nibble--;
         if (this.tilt > 0) this.tilt--;
         if (this.flip > 0) this.flip--;
+        if (this.habit != null && ++this.habitAge >= this.habit.ticks) this.habit = null;
 
         // a damped spring: stretches while airborne, squashes on landing, settles in half a second
         float target = onGround ? 0.0F : clamp((float) Math.abs(motionY) * 0.25F, 0.0F, 0.12F);
@@ -93,6 +96,21 @@ public final class PetBody {
         this.flip = FLIP_TICKS;
     }
 
+    /** Starts a habit from the beginning. */
+    void play(PetHabit habit) {
+        this.habit = habit;
+        this.habitAge = 0;
+    }
+
+    /** The habit it's in the middle of, or null. */
+    public PetHabit habit() {
+        return this.habit;
+    }
+
+    private float habitProgress(float partial) {
+        return clamp((this.habitAge + partial) / this.habit.ticks, 0.0F, 1.0F);
+    }
+
     /** Sad and low, until told otherwise. */
     void setDrooping(boolean drooping) {
         this.drooping = drooping;
@@ -115,6 +133,7 @@ public final class PetBody {
     /** Height multiplier; the width changes the other way so the pet keeps its volume. */
     public float heightScale(float partial) {
         float low = 1.0F - 0.22F * lerp(partial, this.settleO, this.settle); // sitting is a trick too
+        if (this.habit != null) low += this.habit.height(this.habitProgress(partial));
         if (!this.lively) return low;
         float breath = this.asleep
                 ? (float) Math.sin((this.age + partial) * 0.07F) * 0.03F
@@ -128,16 +147,22 @@ public final class PetBody {
 
     /** Degrees the body rolls to its right. */
     public float roll(float partial) {
-        if (!this.lively) return 0.0F;
-        return lerp(partial, this.leanO, this.lean)
+        float roll = this.habit == null ? 0.0F : this.habit.roll(this.habitProgress(partial));
+        if (!this.lively) return roll;
+        return roll + lerp(partial, this.leanO, this.lean)
                 + wave(this.shake, SHAKE_TICKS, partial, 2.0F) * 13.0F
                 + wave(this.wiggle, WIGGLE_TICKS, partial, 1.1F) * 6.0F
                 + envelope(this.tilt, TILT_TICKS, partial) * 11.0F * this.tiltSide;
     }
 
+    /** Degrees the body turns to its right, on top of the way it faces. */
+    public float yaw(float partial) {
+        return this.habit == null ? 0.0F : this.habit.yaw(this.habitProgress(partial));
+    }
+
     /** Degrees the nose points up; a flip goes all the way round. */
     public float pitch(float partial) {
-        float pitch = 0.0F;
+        float pitch = this.habit == null ? 0.0F : this.habit.pitch(this.habitProgress(partial));
         if (this.flip > 0) {
             float t = progress(this.flip, FLIP_TICKS, partial);
             pitch += 360.0F * t * t * (3.0F - 2.0F * t);

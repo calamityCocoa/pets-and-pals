@@ -116,7 +116,7 @@ See `RESEARCH.md` for the Phase 0 research behind the redesign. The phases, in o
 6. Multi-version ports (done: 1.16.5 through 26.4)
 7. Lovable companions, the gaps left against the best game sidekicks, in order:
    1. Outfits: hats and neckwear, earned through friendship (done for the ten ready pets; pet packs and "any mob" pets still to come)
-   2. More polished pets, a few at a time, each with its own idle animation and secret
+   2. More polished pets, a few at a time, each with its own idle animation and secret (the ten ready pets have theirs; more pets to come)
    3. Body language for "any mob" pets too
    4. A one-minute first-time welcome: choose, name and meet your first pet
    5. Emote wheel: hold a key to pick a trick without opening a menu

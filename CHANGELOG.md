@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.60.0
+- Every ready pet now has an idle habit of its own, played now and then while you stand still. Cats stretch, foxes creep and wiggle before a pounce, wolves chase their tail, rabbits stand up to look around, chickens scratch and peck, pandas somersault, parrots bob, axolotls wriggle, bees do the waggle dance and copper golems turn round in clockwork steps
+- Two new secrets: a copper golem may offer you a poppy, and a parrot sheds a feather now and then (only for show, like the chicken's egg)
+
 ## 0.59.0
 - The Menagerie has a Locker tab. Every hat, neck thing and dye has its own slot: point at one to see it on your pet, even before you've earned it, and click to put it on. This replaces the three outfit buttons in the Style tab
 - Save the way your pet looks (its kind, skin, age, outfit and raft) as a look, with your pet standing in each card. Click one to wear it, rename it, star your favourites, or delete it and undo that

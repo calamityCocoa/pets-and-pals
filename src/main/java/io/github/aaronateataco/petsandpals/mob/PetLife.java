@@ -15,6 +15,7 @@ import java.util.EnumSet;
  * The pet's "personality": small, purely cosmetic reactions that make it feel alive.
  * <ul>
  *     <li>Idle pottering: when you stand still it strolls around you and sniffs the ground.</li>
+ *     <li>Habits: while idling, each kind of pet has a movement of its own (see PetHabit).</li>
  *     <li>Naps: stand still for two minutes (or sleep) and it sits down; move and it hops up.</li>
  *     <li>Eye contact: look at it up close for a moment and it looks back and hops.</li>
  *     <li>Say hi: crouch a few times quickly near it and it greets you back.</li>
@@ -28,7 +29,7 @@ import java.util.EnumSet;
  *     <li>Sounds: happy chirps when pleased, low sleepy sighs while napping.</li>
  *     <li>Little secrets: chickens lay an egg now and then, cats leave a gift when you wake up,
  *     foxes pounce after a sniff, wolves dig up bones, rabbits leap for joy, pandas sneeze,
- *     bees get dusted with pollen among flowers, a pet named "Disco"
+ *     copper golems offer a poppy, parrots shed a feather, bees get dusted with pollen among flowers, a pet named "Disco"
  *     dances, and holidays (Halloween, Christmas, New Year) bring their own sparkle.</li>
  *     <li>Treasure: it gets excited when you open a chest it hasn't seen, or find something precious.</li>
  *     <li>Treats: it watches you when you hold its favourite food, and nibbles it when offered.</li>
@@ -104,6 +105,9 @@ public final class PetLife {
     private String species;
     private int eggTimer = 6000;
     private int secretTimer = 600;
+    /** Counts down while idling; the pet plays its habit when it runs out. */
+    private int habitTimer = 160;
+    private boolean inHabit = false;
 
     private boolean menuWasOpen = false;
     private int treasureCount = -1;
@@ -200,6 +204,7 @@ public final class PetLife {
         this.tickShakeOff();
         this.tickWeather();
         this.tickSecrets();
+        this.tickHabit();
         this.tickTricks();
         if (this.napping && this.pet.getRandom().nextInt(700) == 0) this.playSound(0.6F, 0.7F);
     }
@@ -280,6 +285,74 @@ public final class PetLife {
         else if (holiday == NEW_YEAR) this.burst(ParticleTypes.FIREWORK, 8);
     }
 
+    // --- habits ---
+
+    private void tickHabit() {
+        PetHabit playing = this.pet.body().habit();
+        if (playing != null) {
+            if (playing == PetHabit.CHICKEN && this.pet.tickCount % 8 == 0) this.kickUpGround(4);
+            return;
+        }
+        if (this.inHabit) {
+            this.inHabit = false;
+            this.afterHabit();
+            return;
+        }
+        if (!this.ownerIdle() || this.rainy || --this.habitTimer > 0) return;
+        // wait for a quiet moment: not on its way somewhere, sitting, or in the middle of a trick
+        boolean steady = this.pet.onGround() || this.pet.isInWater() || this.pet.followYOffset() > 0.0F;
+        if (!steady || !this.pet.getNavigation().isDone() || this.pet.isOrderedToSit()
+                || this.spinTicks > 0 || this.pendingHops > 0) return;
+        this.playHabit();
+    }
+
+    /** Plays the movement this kind of pet is known for; does nothing for pets without one. */
+    public void playHabit() {
+        this.habitTimer = 300 + this.pet.getRandom().nextInt(400);
+        PetHabit habit = PetHabit.of(this.species());
+        if (habit == null) return;
+        this.pet.body().play(habit);
+        this.inHabit = true;
+    }
+
+    /** What some habits lead to. The finds are only for show, like every keepsake. */
+    private void afterHabit() {
+        if (!this.ownerIdle()) return;
+        switch (this.species()) {
+            case "fox":
+                if (this.pet.onGround()) this.maybePounce();
+                break;
+            case "wolf":
+            case "panda":
+                this.playHappySound();
+                break;
+            case "coppergolem":
+                if (this.pet.getRandom().nextInt(4) == 0) {
+                    this.lookAtOwnerTicks = 60;
+                    this.dropKeepsake(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POPPY));
+                    this.burst(ParticleTypes.HEART, 2);
+                }
+                break;
+            case "parrot":
+                if (this.pet.getRandom().nextInt(4) == 0) {
+                    this.dropKeepsake(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FEATHER));
+                }
+                this.playHappySound();
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** Bits of whatever block it stands on; returns false in mid-air. */
+    private boolean kickUpGround(int count) {
+        net.minecraft.world.level.block.state.BlockState ground =
+                this.pet.level().getBlockState(this.pet.blockPosition().below());
+        if (ground.isAir()) return false;
+        this.burst(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), count);
+        return true;
+    }
+
     static final int NO_HOLIDAY = 0, HALLOWEEN = 1, CHRISTMAS = 2, NEW_YEAR = 3;
 
     /** Which little holiday, if any, falls on this date. */
@@ -335,11 +408,8 @@ public final class PetLife {
 
     /** Wolves scrabble at the ground and now and then turn up a bone (only for show, like all its finds). */
     private void dig() {
-        net.minecraft.world.level.block.state.BlockState ground =
-                this.pet.level().getBlockState(this.pet.blockPosition().below());
-        if (ground.isAir()) return;
+        if (!this.kickUpGround(14)) return;
         this.pet.body().nibble();
-        this.burst(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), 14);
         if (this.pet.getRandom().nextInt(3) == 0) {
             this.dropKeepsake(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE));
             this.celebrate(1, false);
@@ -880,7 +950,7 @@ public final class PetLife {
             }
             LivingEntity owner = this.pet.getOwner();
             if (owner == null || !AbstractPet.lifelike.getAsBoolean() || !this.pet.life().ownerIdle()
-                    || this.pet.life().rainy()
+                    || this.pet.life().rainy() || this.pet.body().habit() != null
                     || this.pet.isOrderedToSit() || this.pet.isPerched() || this.pet.isOrbMode()
                     || this.pet.distanceToSqr(owner) > 49.0 || this.pet.getRandom().nextInt(60) != 0) {
                 return false;

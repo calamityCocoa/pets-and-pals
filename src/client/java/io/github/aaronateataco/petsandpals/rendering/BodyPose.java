@@ -11,13 +11,14 @@ import io.github.aaronateataco.petsandpals.mob.PetBody;
  */
 public final class BodyPose {
 
-    private final float height, width, roll, pitch, middle;
+    private final float height, width, roll, pitch, yaw, middle;
 
-    private BodyPose(float height, float width, float roll, float pitch, float middle) {
+    private BodyPose(float height, float width, float roll, float pitch, float yaw, float middle) {
         this.height = height;
         this.width = width;
         this.roll = roll;
         this.pitch = pitch;
+        this.yaw = yaw;
         this.middle = middle;
     }
 
@@ -25,10 +26,11 @@ public final class BodyPose {
         PetBody body = pet.body();
         float middle = pet.getBbHeight() * 0.5F * (AbstractPet.babyMode.getAsBoolean() ? 0.5F : 1.0F);
         return new BodyPose(body.heightScale(partialTick), body.widthScale(partialTick),
-                body.roll(partialTick), body.pitch(partialTick), middle);
+                body.roll(partialTick), body.pitch(partialTick), body.yaw(partialTick), middle);
     }
 
     public void apply(PoseStack poseStack) {
+        if (this.yaw != 0.0F) ClientCompat.rotate(poseStack, com.mojang.math.Axis.YP.rotationDegrees(-this.yaw));
         if (this.pitch != 0.0F) {
             // nose up or down (and flips) turn around the middle of the body
             poseStack.translate(0.0, this.middle, 0.0);
