@@ -857,7 +857,7 @@ public class MenagerieScreen extends Screen {
 
     private Component dyeLabel() {
         String pretty = Wardrobe.get(CONFIG.activePet).dye.replace('_', ' ');
-        return Component.literal(Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1));
+        return Component.literal("Dye: " + pretty);
     }
 
     private void updateOutfitButtons() {

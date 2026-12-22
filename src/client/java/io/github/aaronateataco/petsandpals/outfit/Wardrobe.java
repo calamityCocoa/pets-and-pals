@@ -71,7 +71,9 @@ public final class Wardrobe {
         for (OutfitItem item : OutfitItem.in(slot)) {
             if (unlocked(species, item)) choices.add(item);
         }
-        return choices.get((choices.indexOf(get(species).in(slot)) + 1) % choices.size());
+        // the winter hat stays on after December, though it's no longer one of the choices
+        int worn = Math.max(0, choices.indexOf(get(species).in(slot)));
+        return choices.get((worn + 1) % choices.size());
     }
 
     public static boolean unlocked(String species, OutfitItem item) {

@@ -193,13 +193,13 @@ public final class SelfTest {
             run(c -> {
                 Central.CONFIG.outfits = io.github.aaronateataco.petsandpals.outfit.HeadFit.key(id) + "=straw_hat-scarf-red";
             }, 2);
-            tasks.addAll(placePetTasks());
+            tasks.addAll(placePetTasks(0.0, 2.4));
             shot("outfit-" + file);
             run(c -> {
                 Central.CONFIG.outfits = io.github.aaronateataco.petsandpals.outfit.HeadFit.key(id) + "=crown-bandana-cyan";
                 Central.setPetBaby(true);
             }, 5);
-            tasks.addAll(placePetTasks());
+            tasks.addAll(placePetTasks(0.0, 2.4));
             shot("outfit-baby-" + file);
             run(c -> {
                 Central.setPetBaby(false);

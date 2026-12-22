@@ -140,7 +140,8 @@ public final class OutfitMesh {
         } else {
             float back = head.z1 + fit.neckMove;
             float y1 = head.y1 + fit.neckGrow;
-            this.span(band, x0, head.y0 - fit.neckGrow * 0.5F, back - thick, x1, y1, back);
+            // starts below the top of the head, or it looks like a hood from the front
+            this.span(band, x0, head.y0 + (head.y1 - head.y0) * 0.3F, back - thick, x1, y1, back);
             frontY = y1 - 0.4F * u;
             frontZ = back - thick;
         }
