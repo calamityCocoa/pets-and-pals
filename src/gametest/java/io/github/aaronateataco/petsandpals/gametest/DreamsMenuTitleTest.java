@@ -46,9 +46,11 @@ final class DreamsMenuTitleTest {
         // a real click on where the pet is drawn pets it
         context.runOnClient(client -> Central.CONFIG.activePet = "cat");
         seconds(context, 1);
+        seconds(context, 4);
         double[] over = context.computeOnClient(DreamsMenuTitleTest::petOnScreen);
         if (over == null) throw new AssertionError("the mouse can't find the pet on the title screen");
         System.out.println("[pets-and-pals-title] the pet is under the mouse around " + java.util.Arrays.toString(over));
+        if (over[0] > 1200) throw new AssertionError("the pet is at the edge of the window");
         checkSeen(context, over);
         context.getInput().setCursorPos(over[0], over[1]);
         context.waitTick();

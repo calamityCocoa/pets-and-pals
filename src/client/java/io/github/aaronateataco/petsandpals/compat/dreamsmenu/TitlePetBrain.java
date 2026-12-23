@@ -19,6 +19,12 @@ public final class TitlePetBrain {
         float height(float x, float z);
     }
 
+    /** What the camera sees. */
+    public interface View {
+        /** Whether a pet standing there would be fully in the picture. */
+        boolean shows(Vector3f spot);
+    }
+
     static final float WALK_SPEED = 1.1F;
     private static final float TURN_SPEED = 260.0F;
     private static final float HEAD_SPEED = 160.0F;
@@ -37,6 +43,7 @@ public final class TitlePetBrain {
     private boolean placed;
     private Vector3f goal;
     private float nextIdea = 5.0F;
+    private float nextLook = 1.0F;
     private float sitFor;
     private float watchPlayerFor;
     private float joy;
@@ -71,38 +78,51 @@ public final class TitlePetBrain {
         this.nextIdea = Math.max(this.nextIdea, 4.0F);
     }
 
-    public void update(float dt, Floor floor, Vector3f player, Vector3f eye, List<Vector3f> animals) {
+    public void update(float dt, Floor floor, View view, Vector3f player, Vector3f eye, List<Vector3f> animals) {
         this.age += dt;
         this.joy = Math.max(0.0F, this.joy - dt);
         this.sitFor = Math.max(0.0F, this.sitFor - dt);
         this.watchPlayerFor = Math.max(0.0F, this.watchPlayerFor - dt);
         if (!this.placed) {
-            Vector3f spot = this.pickSpot(floor, player, eye, animals, false);
+            Vector3f spot = this.pickSpot(floor, view, player, eye, animals, false);
             if (spot == null) return;
             this.pos.set(spot);
             this.yaw = this.headYaw = yawTo(this.pos, eye);
             this.placed = true;
         }
-        this.think(dt, floor, player, eye, animals);
+        this.think(dt, floor, view, player, eye, animals);
         this.move(dt, player, eye);
         float ground = floor.height(this.pos.x, this.pos.z);
         if (!Float.isNaN(ground)) this.pos.y += (ground - this.pos.y) * Math.min(1.0F, dt * 14.0F);
     }
 
-    private void think(float dt, Floor floor, Vector3f player, Vector3f eye, List<Vector3f> animals) {
+    private void think(float dt, Floor floor, View view, Vector3f player, Vector3f eye, List<Vector3f> animals) {
         if (this.goal != null || this.joy > 0.0F) return;
         // make way when one of the scene's own animals (or you) comes through
         if (crowded(this.pos, player, animals, 0.7F)) {
-            this.goal = this.pickSpot(floor, player, eye, animals, true);
+            this.goal = this.pickSpot(floor, view, player, eye, animals, true);
             if (this.goal != null) this.sitFor = 0.0F;
             return;
+        }
+        // come back into the picture, for example after the window got narrower
+        this.nextLook -= dt;
+        if (this.nextLook <= 0.0F) {
+            this.nextLook = 1.0F;
+            if (!view.shows(this.pos)) {
+                Vector3f spot = this.pickSpot(floor, view, player, eye, animals, true);
+                if (spot != null && view.shows(spot)) {
+                    this.goal = spot;
+                    this.sitFor = 0.0F;
+                    return;
+                }
+            }
         }
         if (this.sitFor > 0.0F) return;
         this.nextIdea -= dt;
         if (this.nextIdea > 0.0F) return;
         this.nextIdea = 5.0F + this.random.nextFloat() * 7.0F;
         float idea = this.random.nextFloat();
-        if (idea < 0.4F) this.goal = this.pickSpot(floor, player, eye, animals, true);
+        if (idea < 0.4F) this.goal = this.pickSpot(floor, view, player, eye, animals, true);
         else if (idea < 0.7F) this.sitFor = 6.0F + this.random.nextFloat() * 6.0F;
         else this.watchPlayerFor = 3.0F + this.random.nextFloat() * 2.0F;
     }
@@ -147,7 +167,7 @@ public final class TitlePetBrain {
      * The best free spot around you: a step to one side and slightly nearer the camera, where it
      * is in full view. Null if there's no room. {@code stroll}: somewhere else it can walk to.
      */
-    private Vector3f pickSpot(Floor floor, Vector3f player, Vector3f eye, List<Vector3f> animals, boolean stroll) {
+    private Vector3f pickSpot(Floor floor, View view, Vector3f player, Vector3f eye, List<Vector3f> animals, boolean stroll) {
         float cx = eye.x - player.x, cz = eye.z - player.z;
         float length = (float) Math.sqrt(cx * cx + cz * cz);
         if (length < 0.01F) return null;
@@ -171,6 +191,7 @@ public final class TitlePetBrain {
             float front = ox * cx + oz * cz;
             float side = Math.abs(ox * cz - oz * cx);
             float score = -Math.abs(side - 1.2F) - Math.abs(front - 0.5F) * 0.7F;
+            if (!view.shows(spot)) score -= 10.0F;
             if (stroll) score += this.random.nextFloat() * 1.2F;
             if (score > bestScore) {
                 bestScore = score;

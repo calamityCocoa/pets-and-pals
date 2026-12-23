@@ -30,7 +30,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -145,7 +147,19 @@ public final class TitlePet {
             others.add((Vector3f) get(get(animals, "wolf"), "pos"));
             others.add((Vector3f) get(get(animals, "fox"), "pos"));
         }
-        brain.update(dt, floor(scene, layout, animals, feet.y), feet, eye(scene), others);
+        brain.update(dt, floor(scene, layout, animals, feet.y), view(scene), feet, eye(scene), others);
+    }
+
+    /** Which spots the camera shows, with some space left to the edges of the window. */
+    private static TitlePetBrain.View view(Object scene) throws ReflectiveOperationException {
+        Object camera = get(scene, "camera");
+        float aspect = Minecraft.getInstance().getWindow().getWidth() / (float) Math.max(1, Minecraft.getInstance().getWindow().getHeight());
+        Matrix4f picture = new Matrix4f((Matrix4f) call(method(camera.getClass(), "projection", float.class), camera, aspect))
+                .mul((Matrix4f) call(method(camera.getClass(), "view"), camera));
+        return spot -> {
+            Vector4f at = picture.transform(new Vector4f(spot.x, spot.y + 0.3F, spot.z, 1.0F));
+            return at.w > 0.0F && Math.abs(at.x) < at.w * 0.8F && Math.abs(at.y) < at.w * 0.8F;
+        };
     }
 
     /** How high the ground is at a spot of the scene: its blocks, and the furniture built from loose boxes. */
