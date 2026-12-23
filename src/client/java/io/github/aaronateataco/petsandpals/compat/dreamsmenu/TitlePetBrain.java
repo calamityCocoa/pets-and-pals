@@ -78,6 +78,11 @@ public final class TitlePetBrain {
 
     /** Tells it which pet it is now. */
     public void become(PetHabit habit, float width, boolean hops) {
+        if (Math.abs(width - this.width) > 0.15F) {
+            // a pet of another size may not fit where the last one stood
+            this.placed = false;
+            this.goal = null;
+        }
         this.habit = habit;
         this.width = width;
         this.hops = hops;
@@ -164,7 +169,7 @@ public final class TitlePetBrain {
 
     private void live(float dt) {
         float sit = this.sitFor > 0.0F && this.goal == null ? 1.0F : 0.0F;
-        this.sitAmount += Math.max(-dt * 2.8F, Math.min(dt * 2.8F, sit - this.sitAmount));
+        this.sitAmount += Math.max(-dt * 2.2F, Math.min(dt * 2.2F, sit - this.sitAmount));
         if (this.hops && (this.hop > 0.0F || this.pace > 0.3F)) {
             this.hop += dt / HOP_SECONDS;
             if (this.hop >= 1.0F) this.hop = this.pace > 0.3F ? this.hop % 1.0F : 0.0F;
@@ -211,6 +216,10 @@ public final class TitlePetBrain {
             if (this.ideas.isEmpty()) this.ideas.addAll(Arrays.asList(Idea.values()));
             idea = this.ideas.remove(this.random.nextInt(this.ideas.size()));
         }
+        if (idea == Idea.HABIT && this.sitAmount > 0.0F) {
+            this.asked = idea; // once it's up
+            return;
+        }
         this.asked = null;
         this.nextIdea = 5.0F + this.random.nextFloat() * 7.0F;
         switch (idea) {
@@ -221,8 +230,7 @@ public final class TitlePetBrain {
                 this.sitFor = 6.0F + this.random.nextFloat() * 6.0F;
                 break;
             case HABIT:
-                // not while it's still getting up
-                if (this.habit != null && this.lively && this.sitAmount <= 0.0F) {
+                if (this.habit != null && this.lively) {
                     this.body.play(this.habit);
                     break;
                 }

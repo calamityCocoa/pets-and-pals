@@ -109,7 +109,7 @@ final class DreamsMenuTitleTest {
                     java.nio.file.Path shot = context.takeScreenshot("frame");
                     folder = shot.getParent();
                     java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(shot.toFile());
-                    pen.drawImage(image, column * wide, row * high, (column + 1) * wide, (row + 1) * high, 700, 280, 1280, 715, null);
+                    pen.drawImage(image, column * wide, row * high, (column + 1) * wide, (row + 1) * high, 660, 270, 1260, 720, null);
                     java.nio.file.Files.delete(shot);
                 }
                 seconds(context, 7);

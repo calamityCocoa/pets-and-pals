@@ -43,10 +43,19 @@ public final class SitBlend {
             part.x = between(standing[i++], part.x);
             part.y = between(standing[i++], part.y);
             part.z = between(standing[i++], part.z);
-            part.xRot = between(standing[i++], part.xRot);
-            part.yRot = between(standing[i++], part.yRot);
-            part.zRot = between(standing[i++], part.zRot);
+            part.xRot = turn(standing[i++], part.xRot);
+            part.yRot = turn(standing[i++], part.yRot);
+            part.zRot = turn(standing[i++], part.zRot);
         }
+    }
+
+    /** The short way round: vanilla writes some sitting legs as three quarters of a turn. */
+    private static float turn(float from, float to) {
+        float whole = (float) (Math.PI * 2.0);
+        float apart = (to - from) % whole;
+        if (apart > Math.PI) apart -= whole;
+        if (apart < -Math.PI) apart += whole;
+        return from + apart * amount;
     }
 
     private static float between(float from, float to) {

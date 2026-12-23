@@ -83,6 +83,9 @@ public final class TitlePet {
     /** The light around the pet, eased so it doesn't jump when it walks into the next block. */
     private static float blockLight, skyLight;
     private static boolean lit;
+    private static float height = 0.6F;
+    /** The widest a pet can be here; there isn't much room between you and the menu. */
+    private static final float ROOM = 0.9F;
     /** Drawn into this frame's shadow map already, or in the middle of it. */
     private static boolean shadowDrawn;
     /** Solid all over, so it leaves a solid shadow. */
@@ -203,7 +206,8 @@ public final class TitlePet {
         float dt = Math.min(0.1F, (now - lastNanos) / 1.0e9F);
         lastNanos = now;
         EntityType<?> type = typeOf(Central.CONFIG.activePet);
-        float width = type == null ? 0.6F : Math.max(0.3F, type.getWidth() * size());
+        float width = type == null ? 0.6F : Math.max(0.3F, type.getWidth() * size() * fit(type));
+        height = type == null ? 0.6F : type.getHeight() * size() * fit(type);
         brain.become(PetHabit.of(shortName()), width, shortName().equals("rabbit"));
         brain.lively = AbstractPet.lifelike.getAsBoolean();
         Object player = get(scene, "player");
@@ -236,7 +240,7 @@ public final class TitlePet {
         return spot -> {
             int seen = 0;
             for (int i = 0; i < 4; i++) {
-                Vector4f at = picture.transform(new Vector4f(spot.x + (i % 2 == 0 ? -reach : reach), spot.y + 0.35F,
+                Vector4f at = picture.transform(new Vector4f(spot.x + (i % 2 == 0 ? -reach : reach), spot.y + 0.05F,
                         spot.z + (i < 2 ? -reach : reach), 1.0F));
                 if (at.w <= 0.0F || Math.abs(at.x) > at.w * 0.94F || Math.abs(at.y) > at.w * 0.9F) continue;
                 if (screen == null || !covered(buttons, screen, new Vector2f(at.x / at.w, at.y / at.w))) seen++;
@@ -253,6 +257,11 @@ public final class TitlePet {
                     && y > button.getY() - 6 && y < button.getY() + button.getHeight() + 6) return true;
         }
         return false;
+    }
+
+    /** Pandas, ravagers and other big ones are drawn smaller, or they'd hide you and the scene. */
+    private static float fit(EntityType<?> type) {
+        return Math.min(1.0F, ROOM / Math.max(0.1F, type.getWidth() * size()));
     }
 
     /** Babies are half the size. */
@@ -312,9 +321,9 @@ public final class TitlePet {
             Vector3f towards = new Vector3f(ray[1]);
             if (Math.abs(towards.length() - 1.0F) > 0.01F) towards.sub(ray[0]); // a point on the ray, not its direction
             towards.normalize();
-            Vector3f middle = new Vector3f(brain.pos).add(0.0F, 0.35F + hover(), 0.0F).sub(ray[0]);
+            Vector3f middle = new Vector3f(brain.pos).add(0.0F, height * 0.5F + hover(), 0.0F).sub(ray[0]);
             float along = middle.dot(towards);
-            return along > 0.0F && middle.sub(towards.mul(along)).length() < 0.42F;
+            return along > 0.0F && middle.sub(towards.mul(along)).length() < Math.max(0.42F, height * 0.55F);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             unhook(e);
             return false;
@@ -366,6 +375,8 @@ public final class TitlePet {
             if (renderer instanceof PetRenderer petRenderer) petRenderer.dress(living, pet, pose);
         }
         stack.translate(brain.pos.x, brain.pos.y + lift, brain.pos.z);
+        float fit = fit(type);
+        if (fit < 1.0F) stack.scale(fit, fit, fit);
         SitBlend.amount = brain.sitAmount();
         try {
             renderer.submit(state, stack, collector(buffers), new CameraRenderState());

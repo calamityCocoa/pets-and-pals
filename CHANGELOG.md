@@ -2,7 +2,7 @@
 
 ## 0.61.1
 - On Dreams Menu's title screen your pet now casts a real shadow in the moonlight and lamplight, and it's as lively as in the game: it breathes, leans into turns and plays its own idle habit. Cats, foxes, wolves and pandas sit down smoothly, rabbits hop, and chickens beat their wings when they jump
-- Big pets such as the panda stand beside you on the title screen instead of in front of you, and pets keep clear of the buttons
+- Big pets such as the panda are a little smaller on the title screen and stand beside you instead of in front of you, and pets keep clear of the buttons
 
 ## 0.61.0
 - With [Dreams Menu](https://modrinth.com/mod/dreams-menu) installed (Minecraft 1.21.11 and newer), your pet is on the title screen too, next to you, the wolf and the fox. It wears the skin and outfit you picked, looks around, strolls, sits down for a bit and makes way for the other two. Click it to pet it. Turn it off with Title pet in the Menagerie's Settings tab
