@@ -64,6 +64,8 @@ public final class TitlePetBrain {
     public boolean lively = true;
     /** For pets without a sitting pose of their own: they hunker down instead. */
     public boolean hunkers;
+    /** How far its head sticks out in front of it, in blocks, if that's far. */
+    public float snout;
     private float tickTime, tickYaw, tickLift;
     private float sitAmount;
     private float pace;
@@ -202,9 +204,9 @@ public final class TitlePetBrain {
         this.asked = null;
         boolean arrives = !this.placed || flat(this.pos, lead.pos) > 3.0F;
 
-        // short pets take a few more steps to your hand, or you'd be petting the air
+        // short pets take a few more steps to your hand, or you'd be petting the air; long ones stay back
         double way = Math.toRadians(lead.yaw);
-        float gap = lead.petted ? Math.max(0.0F, REACH - this.width * 0.5F) : 0.0F;
+        float gap = lead.petted ? Math.max(0.0F, REACH - this.width * 0.5F) - this.snout : 0.0F;
         Vector3f more = new Vector3f((float) -Math.sin(way) * gap, 0.0F, (float) Math.cos(way) * gap).sub(this.extra);
         float left = more.length(), most = EXTRA_SPEED * dt;
         this.extra.add(left > most ? more.mul(most / left) : more);

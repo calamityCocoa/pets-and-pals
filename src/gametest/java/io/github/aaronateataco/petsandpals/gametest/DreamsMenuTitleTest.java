@@ -30,18 +30,23 @@ final class DreamsMenuTitleTest {
         context.runOnClient(client -> skipFirstLaunch());
         context.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
         seconds(context, 12); // the first time, the camera flies in
-        for (String scene : List.<String>of()) {
+        String moving = System.getenv("PETS_TITLE_MOTION");
+        if (moving != null && !moving.isBlank()) { // its own job, the films take a while
+            for (String pet : moving.split(" ")) motion(context, pet);
+            return;
+        }
+        for (String scene : List.of("room", "snowy_glade", "campfire_night", "northern_lights")) {
             context.runOnClient(client -> setScene(scene));
             seconds(context, 6);
             shoot(context, "scene-" + scene);
         }
-        for (String pet : List.<String>of()) {
+        for (String pet : List.of("fox", "wolf", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda")) {
             context.runOnClient(client -> Central.CONFIG.activePet = pet);
             seconds(context, 2);
             shoot(context, "pet-" + pet);
         }
 
-        if (false) {
+        if ("1".equals(System.getenv("PETS_TITLE_FILM"))) {
             context.runOnClient(client -> setScene("room"));
             seconds(context, 3);
             for (String pet : List.of("cat", "wolf", "rabbit")) film(context, pet);
@@ -54,10 +59,6 @@ final class DreamsMenuTitleTest {
                     shoot(context, "in-" + scene + "-" + pet);
                 }
             }
-        }
-        if (missing.isEmpty()) {
-            for (String pet : System.getenv("PETS_TITLE_MOTION").split(" ")) motion(context, pet);
-            return;
         }
         campfire(context);
         if (!missing.isEmpty()) throw new AssertionError("no pet on the title screen for " + missing);

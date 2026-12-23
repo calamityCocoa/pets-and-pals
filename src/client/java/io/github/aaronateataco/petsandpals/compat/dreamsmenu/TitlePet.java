@@ -386,6 +386,7 @@ public final class TitlePet {
         EntityType<?> type = typeOf(Central.CONFIG.activePet);
         petHeight = type == null ? 0.6F : type.getHeight() * size() * fit(type);
         brain.become(PetHabit.of(shortName()), width(), shortName().equals("rabbit"));
+        brain.snout = shortName().equals("panda") ? 0.4F : 0.0F;
         brain.lively = AbstractPet.lifelike.getAsBoolean();
         return dt;
     }
@@ -555,7 +556,8 @@ public final class TitlePet {
         } else if (state instanceof LivingEntityRenderState living) {
             living.bodyRot = brain.yaw;
             living.yRot = headTurn;
-            living.xRot = brain.headPitch;
+            float nod = nod();
+            living.xRot = Math.max(-nod, Math.min(nod, brain.headPitch));
             living.walkAnimationPos = brain.limbPos;
             living.walkAnimationSpeed = brain.limbSpeed;
             brain.sits = settle(living);
@@ -571,6 +573,15 @@ public final class TitlePet {
         } finally {
             SitBlend.amount = -1.0F;
         }
+    }
+
+    /** How far this pet looks up and down, in degrees. The wolf looks up at you steeply when it sits. */
+    private static float nod() {
+        return switch (shortName()) {
+            case "coppergolem", "copper_golem" -> 8.0F; // bends its whole upper body with its head
+            case "rabbit" -> 18.0F; // its ears end up in its back
+            default -> 40.0F;
+        };
     }
 
     /** Fills in the poses that a world would. True if this pet has a way of sitting (see SitBlend). */
