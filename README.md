@@ -130,6 +130,7 @@ Pets&Pals is built to share the stage with other pet mods, like [Mochi Pets](htt
 - **Any mod's mob as a cosmetic pet.** `/petentity <mob id>` turns any mob from any mod into a Pets&Pals pet, drawn with that mod's own model, animations and textures.
 - **Commands that never collide.** Every command also works under `/pals` (for example `/pals skin`, `/pals species`, `/pals tp`). If a server has its own `/pet` or `/petname`, run `/pals shortnames off` and rejoin, and the server's commands are yours again. Anything Pets&Pals doesn't understand after `/pet` is passed on to the server.
 - **The original Pets Mod.** You can install both, but you'll have two pets. Pets&Pals notices, leaves `/pet`, `/petskin` and the rest to Pets Mod, and keeps its own commands under `/pals`.
+- **Dreams Menu.** With [Dreams Menu](https://modrinth.com/mod/dreams-menu) installed (Minecraft 1.21.11 and newer), your pet joins you, the wolf and the fox on its title screen, in the skin and outfit you picked. Click it to pet it, or turn it off with Title pet in the Menagerie's Settings tab. Dreams Menu is MrDmCreeepeR's own mod; Pets&Pals contains no part of it.
 - **Entity Culling.** Pets&Pals tells Entity Culling to leave its pets alone, so your pet doesn't vanish or freeze behind a wall.
 
 ## Branches and release channels

@@ -73,6 +73,17 @@ public class PackPetRenderer extends EntityRenderer<@NotNull MimicPet, PackPetRe
         state.body = BodyPose.of(pet, partialTick);
     }
 
+    /** Fills in a state by hand, for a pack pet that isn't in a world. */
+    public static void stand(State state, String packId, float bodyYaw, float headTurn, float limbSwing, float limbAmount, BodyPose body) {
+        state.packId = packId;
+        state.bodyYaw = bodyYaw;
+        state.headYawDelta = headTurn;
+        state.limbSwing = limbSwing;
+        state.limbAmount = limbAmount;
+        state.age = state.ageInTicks;
+        state.body = body;
+    }
+
     @Override
     public void submit(@NotNull State state, @NotNull PoseStack poseStack,
                        @NotNull SubmitNodeCollector collector, @NotNull CameraRenderState camera) {

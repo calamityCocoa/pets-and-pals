@@ -34,6 +34,10 @@
     {
       "config": "pets-and-pals.client.mixins.json",
       "environment": "client"
+    },
+    {
+      "config": "pets-and-pals.dreamsmenu.mixins.json",
+      "environment": "client"
     }
   ],
   "depends": {

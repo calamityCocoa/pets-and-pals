@@ -404,11 +404,20 @@ public class MenagerieScreen extends Screen {
             CONFIG.lifelike = Boolean.FALSE.equals(CONFIG.lifelike);
             this.saveConfig();
             b.setMessage(this.livelyLabel());
-        }).bounds(this.colX, y, this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+        }).bounds(this.colX, y, dreamsMenu() ? colHalf : this.colW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "Your pet potters around you, naps when you stand still, says hi back when you crouch three times, "
                         + "cheers when you find treasure or win a fight, dances to jukeboxes, and does tricks when you ask from its menu "
                         + "(crouch and right-click it)."))).build());
         //? if >=1.21.2 {
+        if (dreamsMenu()) {
+            this.onTab(Tab.SETTINGS, Button.builder(this.titlePetLabel(), b -> {
+                CONFIG.titlePet = Boolean.FALSE.equals(CONFIG.titlePet);
+                this.saveConfig();
+                b.setMessage(this.titlePetLabel());
+            }).bounds(this.colX + this.colW - colHalf, y, colHalf, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                    "Your pet keeps you company on Dreams Menu's title screen, in the skin and outfit it wears now. "
+                            + "Click it there to pet it."))).build());
+        }
         y += 22;
         this.onTab(Tab.SETTINGS, Button.builder(this.shareLabel(), b -> {
             CONFIG.sharePet = !Boolean.TRUE.equals(CONFIG.sharePet);
@@ -1029,7 +1038,21 @@ public class MenagerieScreen extends Screen {
         return this.raftPreview;
     }
 
+    /** Whether Dreams Menu is installed, whose title screen can show your pet (1.21.2+). */
+    private static boolean dreamsMenu() {
+        //? if >=1.21.2 {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("dreamsmenu");
+        //?} else {
+        /*return false;
+        *///?}
+    }
+
+    private Component titlePetLabel() {
+        return Component.literal(Boolean.FALSE.equals(CONFIG.titlePet) ? "Title pet: OFF" : "Title pet: ON");
+    }
+
     private Component livelyLabel() {
+        if (dreamsMenu()) return Component.literal(Boolean.FALSE.equals(CONFIG.lifelike) ? "Lively: OFF" : "Lively: ON");
         return Component.literal(Boolean.FALSE.equals(CONFIG.lifelike) ? "Lively moods: OFF" : "Lively moods: ON");
     }
 
