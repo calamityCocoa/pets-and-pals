@@ -5,6 +5,7 @@ import io.github.aaronateataco.petsandpals.mob.PetHabit;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -68,7 +69,8 @@ public final class TitlePetBrain {
     private float pace;
     /** How far through a hop it is, 0 on the ground. */
     private float hop;
-    private Idea asked, lastIdea;
+    private Idea asked;
+    private final List<Idea> ideas = new ArrayList<>();
 
     public TitlePetBrain(Random random) {
         this.random = random;
@@ -205,13 +207,11 @@ public final class TitlePetBrain {
         Idea idea = this.asked;
         if (idea == null) {
             if (this.nextIdea > 0.0F) return;
-            // never the same thing twice in a row
-            do {
-                idea = Idea.values()[this.random.nextInt(Idea.values().length)];
-            } while (idea == this.lastIdea);
+            // everything once before anything again, in a random order
+            if (this.ideas.isEmpty()) this.ideas.addAll(Arrays.asList(Idea.values()));
+            idea = this.ideas.remove(this.random.nextInt(this.ideas.size()));
         }
         this.asked = null;
-        this.lastIdea = idea;
         this.nextIdea = 5.0F + this.random.nextFloat() * 7.0F;
         switch (idea) {
             case STROLL:

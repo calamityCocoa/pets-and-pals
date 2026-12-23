@@ -103,8 +103,9 @@ final class DreamsMenuTitleTest {
                 });
                 for (int column = 0; column < columns; column++) {
                     context.waitTick();
-                    times.append(' ').append(context.computeOnClient(client -> TitlePet.brain() == null ? "none" : String.format(java.util.Locale.ROOT,
-                            "%.2f/%.2f/%.2f", TitlePet.brain().age, TitlePet.brain().limbSpeed, TitlePet.brain().sitAmount())));
+                    String now = context.computeOnClient(client -> TitlePet.brain() == null ? "none" : String.format(java.util.Locale.ROOT,
+                            "%.2f/%.2f/%.2f", TitlePet.brain().age, TitlePet.brain().limbSpeed, TitlePet.brain().sitAmount()));
+                    times.append(' ').append(now);
                     java.nio.file.Path shot = context.takeScreenshot("frame");
                     folder = shot.getParent();
                     java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(shot.toFile());

@@ -229,7 +229,7 @@ public final class TitlePet {
         List<AbstractWidget> buttons = new ArrayList<>();
         if (screen != null) {
             for (Object child : screen.children()) {
-                if (child instanceof AbstractWidget button && button.visible) buttons.add(button);
+                if (child instanceof AbstractWidget button && button.isActive()) buttons.add(button);
             }
         }
         float reach = Math.max(0.3F, width * 0.65F);
