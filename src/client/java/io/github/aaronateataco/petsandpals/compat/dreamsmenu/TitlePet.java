@@ -87,27 +87,26 @@ public final class TitlePet {
     public static void render(Object scene, Object buffers) {
         if (!wanted()) return;
         int light;
-        Vector3f eye;
+        PoseStack stack;
         Method getBuffer;
         try {
             // not in the skin and face editors, in space or while a kick cutscene plays
             if (!onTitle(scene)) return;
             live(scene);
-            eye = eye(scene);
-            if (!brain.placed() || TitlePetBrain.flat(brain.pos, eye) < 0.9F) return;
+            if (!brain.placed() || TitlePetBrain.flat(brain.pos, eye(scene)) < 0.9F) return;
             Object world = get(scene, "world");
             light = (int) call(method(world.getClass(), "packedLight", BlockPos.class), world,
                     BlockPos.containing(brain.pos.x, brain.pos.y + 0.5F, brain.pos.z));
             getBuffer = bufferGetter(buffers.getClass());
+            // the same view the scene draws its player and animals with
+            Object camera = get(scene, "camera");
+            stack = (PoseStack) call(method(camera.getClass(), "viewPoseStack"), camera);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             unhook(e);
             return;
         }
         String pet = Central.CONFIG.activePet;
         try {
-            // Dreams Menu draws its scene relative to the camera, whose rotation is already set up
-            PoseStack stack = new PoseStack();
-            stack.translate(-eye.x, -eye.y, -eye.z);
             draw(pet, stack, light, type -> (VertexConsumer) call(getBuffer, buffers, type));
         } catch (RuntimeException | LinkageError e) {
             failed = pet;
@@ -409,12 +408,5 @@ public final class TitlePet {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Couldn't call " + method, e);
         }
-    }
-
-    public static int debugged;
-
-    public static void debug(String where, PoseStack stack, Object buffers) { // TEMP
-        if (debugged++ % 400 > 5) return;
-        System.out.println("[pets-and-pals-title] DEBUG " + where + " " + buffers.getClass().getName() + " " + stack.last().pose().toString().replace('\n', '|'));
     }
 }

@@ -25,7 +25,7 @@ public class DreamsMenuMixinPlugin implements IMixinConfigPlugin {
         return Collections.singletonList("MenuSceneMixin");
         *///?} else {
         return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("dreamsmenu")
-                ? java.util.Arrays.asList("MenuSceneMixin", "MenuAnimalsDebugMixin", "MenuPlayerDebugMixin") : Collections.<String>emptyList();
+                ? Collections.singletonList("MenuSceneMixin") : Collections.<String>emptyList();
         //?}
     }
 

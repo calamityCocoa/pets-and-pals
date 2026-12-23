@@ -49,6 +49,7 @@ final class DreamsMenuTitleTest {
         double[] over = context.computeOnClient(DreamsMenuTitleTest::petOnScreen);
         if (over == null) throw new AssertionError("the mouse can't find the pet on the title screen");
         System.out.println("[pets-and-pals-title] the pet is under the mouse around " + java.util.Arrays.toString(over));
+        checkSeen(context, over);
         context.getInput().setCursorPos(over[0], over[1]);
         context.waitTick();
         context.getInput().pressMouse(io.github.aaronateataco.petsandpals.ClientCompat.LEFT_MOUSE);
@@ -68,6 +69,32 @@ final class DreamsMenuTitleTest {
         context.waitTicks(5);
         context.takeScreenshot("title-menagerie-settings");
         context.setScreen(() -> null);
+    }
+
+    /** The picture has to change where the pet is said to be once it's switched off. */
+    private static void checkSeen(ClientGameTestContext context, double[] over) {
+        java.nio.file.Path with = context.takeScreenshot("title-pet-on");
+        context.runOnClient(client -> Central.CONFIG.titlePet = false);
+        seconds(context, 1);
+        java.nio.file.Path without = context.takeScreenshot("title-pet-off");
+        context.runOnClient(client -> Central.CONFIG.titlePet = true);
+        seconds(context, 1);
+        int changed = 0, looked = 0;
+        try {
+            java.awt.image.BufferedImage on = javax.imageio.ImageIO.read(with.toFile()), off = javax.imageio.ImageIO.read(without.toFile());
+            for (int x = (int) over[0] - 12; x <= over[0] + 12; x++) {
+                for (int y = (int) over[1] - 12; y <= over[1] + 12; y++) {
+                    int a = on.getRGB(x, y), b = off.getRGB(x, y);
+                    int apart = Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
+                    looked++;
+                    if (apart > 40) changed++;
+                }
+            }
+        } catch (java.io.IOException e) {
+            throw new AssertionError("couldn't read the screenshots", e);
+        }
+        System.out.println("[pets-and-pals-title] the pet changes " + changed + " of " + looked + " pixels");
+        if (changed * 2 < looked) throw new AssertionError("the pet isn't drawn where the mouse finds it");
     }
 
     private static void shoot(ClientGameTestContext context, String name) {
