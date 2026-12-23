@@ -141,7 +141,7 @@ public final class TitlePet {
             follow(animals);
             if (TitlePetBrain.flat(brain.pos, eye) < 0.9F) return true;
             Buffers target = buffers(buffers);
-            int light = light(world);
+            int light = light(world, 1.0F); // like the scene lights its own animals
             stack.pushPose();
             try {
                 draw(pet, stack, light, target);
@@ -175,7 +175,10 @@ public final class TitlePet {
         lead.roll = number(wolf, "fxRoll");
         float blend = number(wolf, "poseBlend");
         lead.sit = down(get(wolf, "fromPose")) * (1.0F - blend) + down(get(wolf, "pose")) * blend;
-        lead.petted = number(wolf, "wag") > 0.9F && ((Enum<?>) get(animals, "scene")).name().equals("PET");
+        String scene = ((Enum<?>) get(animals, "scene")).name();
+        boolean mine = get(animals, "petted") == wolf;
+        lead.petted = mine && scene.equals("PET");
+        lead.close = mine && (lead.petted || scene.equals("PET_APPROACH"));
         boolean shakes = ((Enum<?>) get(get(wolf, "alert"), "state")).name().equals("SHAKING");
         if (shakes && !shaking) brain.shake();
         shaking = shakes;
@@ -278,7 +281,7 @@ public final class TitlePet {
             live(scene);
             if (!brain.placed() || TitlePetBrain.flat(brain.pos, eye(scene)) < 0.9F) return;
             Object world = get(scene, "world");
-            light = light(world);
+            light = light(world, 0.12F);
             getBuffer = buffers(buffers);
             // the same view the scene draws its player and animals with
             Object camera = get(scene, "camera");
@@ -332,10 +335,10 @@ public final class TitlePet {
         return (VertexConsumer) Proxy.newProxyInstance(VertexConsumer.class.getClassLoader(), new Class<?>[]{VertexConsumer.class}, handler);
     }
 
-    private static int light(Object world) throws ReflectiveOperationException {
+    private static int light(Object world, float speed) throws ReflectiveOperationException {
         int here = (int) call(method(world.getClass(), "packedLight", BlockPos.class), world,
                 BlockPos.containing(brain.pos.x, brain.pos.y + 0.5F, brain.pos.z));
-        float ease = lit ? 0.12F : 1.0F;
+        float ease = lit ? speed : 1.0F;
         lit = true;
         blockLight += ((here & 0xFFFF) - blockLight) * ease;
         skyLight += ((here >>> 16) - skyLight) * ease;

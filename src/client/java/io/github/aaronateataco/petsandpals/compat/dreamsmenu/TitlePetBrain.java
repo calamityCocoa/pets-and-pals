@@ -75,6 +75,9 @@ public final class TitlePetBrain {
     public float tiltPitch, tiltRoll;
     private boolean habitDue;
     private float wiggleIn;
+    private float nearer;
+    /** How far the wolf's head is in front of the spot it stands on; your hand reaches there. */
+    private static final float REACH = 0.55F;
     private final List<Idea> ideas = new ArrayList<>();
 
     public TitlePetBrain(Random random) {
@@ -182,6 +185,8 @@ public final class TitlePetBrain {
         public float legs, stride;
         public float lift, sit, pitch, roll;
         public boolean petted;
+        /** It comes to be petted. */
+        public boolean close;
     }
 
     /**
@@ -195,8 +200,12 @@ public final class TitlePetBrain {
         this.goal = null;
         this.sitFor = 0.0F;
         this.asked = null;
-        this.pos.set(lead.pos);
         this.yaw = lead.yaw;
+        // short pets come a step closer, or you'd be petting the air
+        this.nearer += Math.max(-dt * 1.5F, Math.min(dt * 1.5F, (lead.close ? 1.0F : 0.0F) - this.nearer));
+        float step = this.nearer * Math.max(0.0F, REACH - this.width * 0.5F);
+        double way = Math.toRadians(lead.yaw);
+        this.pos.set(lead.pos).add((float) -Math.sin(way) * step, 0.0F, (float) Math.cos(way) * step);
         this.headYaw = lead.yaw + Math.max(-MAX_HEAD_TURN, Math.min(MAX_HEAD_TURN, lead.headTurn));
         this.headPitch = Math.max(-40.0F, Math.min(40.0F, lead.headPitch));
         // most pets have shorter legs than the wolf and need more steps

@@ -155,6 +155,13 @@ class TitlePetBrainTest {
         for (int i = 0; i < 200; i++) brain.follow(0.05F, lead);
         assertEquals(1.0F, brain.sitAmount(), "and sits down again");
 
+        lead.close = true;
+        for (int i = 0; i < 40; i++) brain.follow(0.05F, lead);
+        assertTrue(brain.pos.x < 1.8F && brain.pos.x > 1.5F, "a step forward to your hand");
+        lead.close = false;
+        for (int i = 0; i < 40; i++) brain.follow(0.05F, lead);
+        assertEquals(2.0F, brain.pos.x);
+
         lead.stride = 1.0F;
         lead.sit = 0.0F;
         brain.showOff();

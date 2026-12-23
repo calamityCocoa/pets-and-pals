@@ -110,6 +110,11 @@ final class DreamsMenuTitleTest {
             seconds(context, 2);
             String role = context.computeOnClient(client -> TitlePet.role(scene()));
             if (!role.equals(own ? "dressed" : "instead")) throw new AssertionError(pet + " is " + role + " by the campfire");
+            if (pet.equals("fox")) {
+                String asleep = context.computeOnClient(client -> io.github.aaronateataco.petsandpals.compat.dreamsmenu.TitleStandIn.skin(
+                        net.minecraft.resources.Identifier.withDefaultNamespace("textures/entity/fox/fox_sleep.png")).toString());
+                if (!asleep.contains("snow") || !asleep.contains("sleep")) throw new AssertionError("a sleeping snow fox is drawn as " + asleep);
+            }
             java.awt.image.BufferedImage sheet = new java.awt.image.BufferedImage(8 * 300, 4 * 225, java.awt.image.BufferedImage.TYPE_INT_RGB);
             java.nio.file.Path folder = null;
             String animal = pet.equals("fox") ? "fox" : "wolf";
@@ -126,7 +131,7 @@ final class DreamsMenuTitleTest {
                     Object petted = context.computeOnClient(client -> field(field(scene(), "animals"), "petted") == field(field(scene(), "animals"), "wolf"));
                     if (!Boolean.TRUE.equals(petted)) throw new AssertionError("petting the hidden fox should pet the " + pet);
                 }
-                seconds(context, act[0].equals("startPet") ? 4 : 1);
+                seconds(context, act[0].equals("startPet") ? 4 : act[0].equals("startPounce") ? 14 : 1);
                 context.runOnClient(client -> Central.CONFIG.isBaby = false);
             }
             try {
@@ -192,7 +197,7 @@ final class DreamsMenuTitleTest {
         java.nio.file.Path shot = context.takeScreenshot("frame");
         try {
             java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(shot.toFile());
-            sheet.createGraphics().drawImage(image, column * 300, row * 225, (column + 1) * 300, (row + 1) * 225, 660, 270, 1260, 720, null);
+            sheet.createGraphics().drawImage(image, column * 300, row * 225, (column + 1) * 300, (row + 1) * 225, 600, 220, 1240, 700, null);
             java.nio.file.Files.delete(shot);
         } catch (java.io.IOException e) {
             throw new AssertionError("couldn't film the pet", e);
