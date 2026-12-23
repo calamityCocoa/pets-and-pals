@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.62.1
-- Pets other than wolves and foxes move properly by the campfire on Dreams Menu's title screen. Their steps match the ground they cover instead of racing, they walk to your hand instead of sliding there, and they no longer tip over backwards when the menu's wolf would sit
+- Pets other than wolves and foxes move properly by the campfire on Dreams Menu's title screen. Their steps match the ground they cover instead of racing, and they walk to your hand instead of sliding there
 - Pets that can't sit, such as chickens, rabbits and copper golems, stay on their feet and play their idle habits instead of being squashed down for minutes
 - The copper golem no longer bends over backwards to look up, and the panda keeps its nose out of your face while you pet it
 
