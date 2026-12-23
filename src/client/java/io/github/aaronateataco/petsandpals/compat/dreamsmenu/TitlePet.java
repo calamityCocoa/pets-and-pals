@@ -165,20 +165,13 @@ public final class TitlePet {
         Object wolf = get(animals, "wolf");
         TitlePetBrain.Lead lead = LEAD;
         lead.pos.set((Vector3f) get(wolf, "pos"));
-        lead.yaw = number(wolf, "yaw") + number(wolf, "fxYaw");
+        lead.yaw = number(wolf, "yaw");
         lead.headTurn = number(wolf, "headYaw");
         lead.headPitch = number(wolf, "headPitch");
-        lead.legs = number(wolf, "swing");
-        lead.stride = number(wolf, "swingAmount");
         lead.lift = Math.max(0.0F, number(wolf, "hop") + number(wolf, "fxHop"));
-        lead.pitch = number(wolf, "pitch") + number(wolf, "fxPitch");
-        lead.roll = number(wolf, "fxRoll");
         float blend = number(wolf, "poseBlend");
         lead.sit = down(get(wolf, "fromPose")) * (1.0F - blend) + down(get(wolf, "pose")) * blend;
-        String scene = ((Enum<?>) get(animals, "scene")).name();
-        boolean mine = get(animals, "petted") == wolf;
-        lead.petted = mine && scene.equals("PET");
-        lead.close = mine && (lead.petted || scene.equals("PET_APPROACH"));
+        lead.petted = get(animals, "petted") == wolf && ((Enum<?>) get(animals, "scene")).name().equals("PET");
         boolean shakes = ((Enum<?>) get(get(wolf, "alert"), "state")).name().equals("SHAKING");
         if (shakes && !shaking) brain.shake();
         shaking = shakes;
@@ -565,16 +558,11 @@ public final class TitlePet {
             living.xRot = brain.headPitch;
             living.walkAnimationPos = brain.limbPos;
             living.walkAnimationSpeed = brain.limbSpeed;
-            brain.hunkers = !settle(living);
+            brain.sits = settle(living);
+            brain.hunkers = !brain.sits && !FLOATERS.contains(shortName());
             if (renderer instanceof PetRenderer petRenderer) petRenderer.dress(living, pet, pose);
         }
         stack.translate(brain.pos.x, brain.pos.y + lift, brain.pos.z);
-        if (brain.tiltPitch != 0.0F || brain.tiltRoll != 0.0F) {
-            ClientCompat.rotate(stack, com.mojang.math.Axis.YP.rotationDegrees(-brain.yaw));
-            ClientCompat.rotate(stack, com.mojang.math.Axis.XP.rotationDegrees(brain.tiltPitch));
-            ClientCompat.rotate(stack, com.mojang.math.Axis.ZP.rotationDegrees(brain.tiltRoll));
-            ClientCompat.rotate(stack, com.mojang.math.Axis.YP.rotationDegrees(brain.yaw));
-        }
         float fit = fit(type);
         if (fit < 1.0F) stack.scale(fit, fit, fit);
         SitBlend.amount = brain.sitAmount();

@@ -17,7 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {mc: '26.2', game: '26.2', film: '1'}
+          - {mc: '26.2', game: '26.2', motion: 'wolf cat rabbit'}
+          - {mc: '26.2', game: '26.2', motion: 'chicken copper_golem'}
+          - {mc: '26.2', game: '26.2', motion: 'bee parrot'}
+          - {mc: '26.2', game: '26.2', motion: 'axolotl panda'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -40,6 +43,7 @@ jobs:
         env:
           PETS_TITLE_SHOTS: '1'
           PETS_TITLE_FILM: ${{ matrix.film }}
+          PETS_TITLE_MOTION: ${{ matrix.motion }}
           PETS_COMPAT_MODS: ${{ github.workspace }}/title-mods
         run: |
           set -o pipefail

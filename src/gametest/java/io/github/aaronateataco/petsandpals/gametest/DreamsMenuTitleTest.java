@@ -56,7 +56,7 @@ final class DreamsMenuTitleTest {
             }
         }
         if (missing.isEmpty()) {
-            for (String pet : List.of("wolf", "cat", "rabbit", "chicken", "copper_golem", "bee", "parrot", "axolotl", "panda")) motion(context, pet);
+            for (String pet : System.getenv("PETS_TITLE_MOTION").split(" ")) motion(context, pet);
             return;
         }
         campfire(context);
