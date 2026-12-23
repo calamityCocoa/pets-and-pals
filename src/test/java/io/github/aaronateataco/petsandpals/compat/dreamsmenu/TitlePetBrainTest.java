@@ -1,5 +1,6 @@
 package io.github.aaronateataco.petsandpals.compat.dreamsmenu;
 
+import io.github.aaronateataco.petsandpals.mob.PetHabit;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ class TitlePetBrainTest {
 
     private static final Vector3f PLAYER = new Vector3f(0.5F, 1.0F, 0.5F);
     private static final Vector3f EYE = new Vector3f(0.5F, 2.0F, 5.5F);
-    private static final TitlePetBrain.View ALL = spot -> true;
+    private static final TitlePetBrain.View ALL = spot -> 1.0F;
 
     @Test
     void staysOnTheFloorAndOutOfYou() {
@@ -61,11 +62,11 @@ class TitlePetBrainTest {
         for (int seed = 0; seed < 20; seed++) {
             TitlePetBrain brain = new TitlePetBrain(new Random(seed));
             for (int i = 0; i < 60 * 60; i++) {
-                brain.update(1 / 60.0F, (x, z) -> 1.0F, spot -> spot.x < 1.3F, PLAYER, EYE, List.of());
+                brain.update(1 / 60.0F, (x, z) -> 1.0F, spot -> spot.x < 1.3F ? 1.0F : 0.0F, PLAYER, EYE, List.of());
                 if (!brain.walking()) assertTrue(brain.pos.x < 1.3F, "out of the picture at " + brain.pos);
             }
             // the window gets narrower: it comes back into view
-            for (int i = 0; i < 60 * 15; i++) brain.update(1 / 60.0F, (x, z) -> 1.0F, spot -> spot.x > 1.2F, PLAYER, EYE, List.of());
+            for (int i = 0; i < 60 * 15; i++) brain.update(1 / 60.0F, (x, z) -> 1.0F, spot -> spot.x > 1.2F ? 1.0F : 0.0F, PLAYER, EYE, List.of());
             assertTrue(brain.pos.x > 1.2F, "stayed out of the picture at " + brain.pos);
         }
     }
@@ -87,5 +88,42 @@ class TitlePetBrainTest {
         assertEquals(1.0F, brain.joy(), 0.001F);
         for (int i = 0; i < 40; i++) brain.update(0.05F, (x, z) -> 1.0F, ALL, PLAYER, EYE, List.of());
         assertEquals(0.0F, brain.joy(), 0.001F);
+    }
+
+    @Test
+    void bigPetsStandBesideYou() {
+        TitlePetBrain brain = new TitlePetBrain(new Random(2));
+        brain.become(null, 1.3F, false);
+        for (int i = 0; i < 60 * 60; i++) {
+            brain.update(1 / 60.0F, (x, z) -> 1.0F, ALL, PLAYER, EYE, List.of());
+            assertTrue(TitlePetBrain.flat(brain.pos, PLAYER) > 1.0F, "a panda in your lap at " + brain.pos);
+        }
+    }
+
+    @Test
+    void movesSmoothly() {
+        for (PetHabit habit : PetHabit.values()) {
+            TitlePetBrain brain = new TitlePetBrain(new Random(4));
+            brain.become(habit, 0.6F, habit == PetHabit.RABBIT);
+            brain.update(1 / 60.0F, (x, z) -> 1.0F, ALL, PLAYER, EYE, List.of());
+            boolean hopped = false, played = false;
+            for (int i = 0; i < 60 * 180; i++) {
+                Vector3f before = new Vector3f(brain.pos);
+                float yaw = brain.yaw, head = brain.headYaw, sit = brain.sitAmount(), lift = brain.lift();
+                float roll = brain.body().roll(brain.partialTick()), high = brain.body().heightScale(brain.partialTick());
+                brain.update(1 / 60.0F, (x, z) -> 1.0F, ALL, PLAYER, EYE, List.of());
+                assertTrue(before.distance(brain.pos) < 0.025F, "jumped");
+                assertTrue(Math.abs(TitlePetBrain.wrap(brain.yaw - yaw)) < 5.0F, "body snapped round");
+                assertTrue(Math.abs(TitlePetBrain.wrap(brain.headYaw - head)) < 8.0F, "head snapped round");
+                assertTrue(Math.abs(brain.sitAmount() - sit) < 0.08F, "sat down in one frame");
+                assertTrue(Math.abs(brain.lift() - lift) < 0.04F, "popped up");
+                assertTrue(Math.abs(brain.body().roll(brain.partialTick()) - roll) < 6.0F, "rolled in one frame");
+                assertTrue(Math.abs(brain.body().heightScale(brain.partialTick()) - high) < 0.03F, "squashed in one frame");
+                hopped |= brain.hop() > 0.0F;
+                played |= brain.body().habit() == habit;
+            }
+            assertEquals(habit == PetHabit.RABBIT, hopped);
+            assertTrue(played, "never played its habit: " + habit);
+        }
     }
 }

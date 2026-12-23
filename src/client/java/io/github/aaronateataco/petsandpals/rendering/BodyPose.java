@@ -29,9 +29,10 @@ public final class BodyPose {
                 body.roll(partialTick), body.pitch(partialTick), body.yaw(partialTick), middle);
     }
 
-    /** Body language for a pet that isn't in a world, such as on a title screen. */
-    public static BodyPose still(float height, float width, float roll) {
-        return new BodyPose(height, width, roll, 0.0F, 0.0F, 0.0F);
+    /** Body language of a pet that isn't in a world, such as on a title screen. */
+    public static BodyPose of(PetBody body, float partialTick, float petHeight) {
+        return new BodyPose(body.heightScale(partialTick), body.widthScale(partialTick),
+                body.roll(partialTick), body.pitch(partialTick), body.yaw(partialTick), petHeight * 0.5F);
     }
 
     public void apply(PoseStack poseStack) {

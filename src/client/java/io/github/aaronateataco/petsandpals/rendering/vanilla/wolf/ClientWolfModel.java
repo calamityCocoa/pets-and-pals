@@ -17,7 +17,7 @@ public class ClientWolfModel extends AdultWolfModel {
 
     @Override
     public void setupAnim(@NotNull WolfRenderState state) {
-        super.setupAnim(state);
+        io.github.aaronateataco.petsandpals.rendering.SitBlend.pose(this, sitting -> state.isSitting = sitting, () -> super.setupAnim(state));
         if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             head.xScale = 2.0f;
             head.yScale = 2.0f;

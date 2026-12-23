@@ -40,7 +40,7 @@ public final class PetBody {
      * @param motionY   vertical speed in blocks per tick
      * @param yawChange degrees the body turned this tick, right is positive
      */
-    void tick(boolean lively, boolean onGround, double motionY, float yawChange, boolean asleep) {
+    public void tick(boolean lively, boolean onGround, double motionY, float yawChange, boolean asleep) {
         this.age++;
         this.lively = lively;
         this.asleep = asleep;
@@ -76,7 +76,7 @@ public final class PetBody {
     }
 
     /** A pleased little wiggle. */
-    void wiggle() {
+    public void wiggle() {
         this.wiggle = WIGGLE_TICKS;
     }
 
@@ -97,7 +97,7 @@ public final class PetBody {
     }
 
     /** Starts a habit from the beginning. */
-    void play(PetHabit habit) {
+    public void play(PetHabit habit) {
         this.habit = habit;
         this.habitAge = 0;
     }
@@ -117,7 +117,7 @@ public final class PetBody {
     }
 
     /** Hunkers down low: how pets whose model has no sitting pose sit and nap. */
-    void setSettled(boolean settled) {
+    public void setSettled(boolean settled) {
         this.settled = settled;
     }
 
