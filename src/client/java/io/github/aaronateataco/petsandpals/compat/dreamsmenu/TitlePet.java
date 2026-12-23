@@ -24,9 +24,12 @@ import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3f;
 
 import java.lang.ref.WeakReference;
@@ -61,10 +64,9 @@ public final class TitlePet {
             "ghast", "guardian", "happyghast", "nautilus", "phantom", "pufferfish", "salmon", "squid", "tadpole",
             "tropicalfish", "vex", "wither");
 
-    private static WeakReference<Object> scene = new WeakReference<>(null);
+    /** The scene layout the pet lives in; Dreams Menu builds a new one for every scene. */
+    private static WeakReference<Object> room = new WeakReference<>(null);
     private static TitlePetBrain brain;
-    private static final Vector3f lastEye = new Vector3f();
-    private static boolean eyeKnown;
     private static long lastNanos;
     /** The pet that couldn't be drawn, so it isn't tried again every frame. */
     private static String failed;
@@ -81,78 +83,126 @@ public final class TitlePet {
         return wanted() && brain != null && brain.placed() ? brain : null;
     }
 
-    public static Vector3f eye() {
-        return new Vector3f(lastEye);
-    }
-
-    /** Once a frame, after Dreams Menu moved its own animals. */
-    public static void update(Object animals) {
-        if (!wanted() || !eyeKnown) return;
-        try {
-            if (scene.get() != animals) {
-                scene = new WeakReference<>(animals);
-                brain = new TitlePetBrain(new Random());
-                lastNanos = System.nanoTime();
-            }
-            long now = System.nanoTime();
-            float dt = Math.min(0.1F, (now - lastNanos) / 1.0e9F);
-            lastNanos = now;
-            List<Vector3f> others = new ArrayList<>();
-            for (String name : new String[]{"wolf", "fox"}) {
-                Object animal = get(animals, name);
-                if (animal != null) others.add((Vector3f) get(animal, "pos"));
-            }
-            Method walkable = method(animals.getClass(), "walkableCell", int.class, int.class);
-            brain.update(dt, (x, z) -> (boolean) call(walkable, animals, x, z),
-                    (Vector3f) get(animals, "playerFeet"), lastEye, others);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            unhook(e);
-        }
-    }
-
-    public static void render(Object animals, PoseStack poseStack, Object buffers, Object world, Vector3f eye) {
-        lastEye.set(eye);
-        eyeKnown = true;
-        if (scene.get() != animals || brain() == null) return;
+    /** Draws the pet with the scene's animals. Runs again for the shadow map in the same frame. */
+    public static void render(Object scene, Object buffers) {
+        if (!wanted()) return;
         int light;
         Method getBuffer;
         try {
-            // the skin and face editors zoom in on the player; animals only get in the way there
-            if ((boolean) get(animals, "closeUp")) return;
-            Vector3f at = brain.pos;
+            // not in the skin and face editors, in space or while a kick cutscene plays
+            if (!onTitle(scene)) return;
+            live(scene);
+            if (!brain.placed() || TitlePetBrain.flat(brain.pos, eye(scene)) < 0.9F) return;
+            Object world = get(scene, "world");
             light = (int) call(method(world.getClass(), "packedLight", BlockPos.class), world,
-                    BlockPos.containing(at.x, at.y + 0.5F, at.z));
+                    BlockPos.containing(brain.pos.x, brain.pos.y + 0.5F, brain.pos.z));
             getBuffer = bufferGetter(buffers.getClass());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             unhook(e);
             return;
         }
-        if (TitlePetBrain.flat(brain.pos, eye) < 0.9F) return;
         String pet = Central.CONFIG.activePet;
         try {
-            // a stack of its own, so a renderer that fails halfway can't upset Dreams Menu's
-            PoseStack stack = new PoseStack();
-            stack.last().pose().set(poseStack.last().pose());
-            stack.last().normal().set(poseStack.last().normal());
-            draw(pet, stack, light, type -> (VertexConsumer) call(getBuffer, buffers, type));
+            draw(pet, new PoseStack(), light, type -> (VertexConsumer) call(getBuffer, buffers, type));
         } catch (RuntimeException | LinkageError e) {
             failed = pet;
             PetsInitializer.LOGGER.warn("[Pets&Pals] Can't show {} on the Dreams Menu title screen", pet, e);
         }
     }
 
-    /** A click in the scene, as a ray from the camera. True if it petted the pet. */
-    public static boolean click(Object animals, Vector3f from, Vector3f towards) {
-        if (scene.get() != animals || brain() == null) return false;
-        Vector3f ray = new Vector3f(towards);
-        if (Math.abs(ray.length() - 1.0F) > 0.01F) ray.sub(from); // a point on the ray, not its direction
-        if (ray.lengthSquared() < 1.0e-6F) return false;
-        ray.normalize();
-        Vector3f middle = new Vector3f(brain.pos).add(0.0F, 0.35F + hover(), 0.0F).sub(from);
-        float along = middle.dot(ray);
-        if (along <= 0.0F || middle.sub(ray.mul(along)).length() > 0.42F) return false;
+    private static boolean onTitle(Object scene) throws ReflectiveOperationException {
+        String mode = ((Enum<?>) get(scene, "mode")).name();
+        return (mode.equals("TITLE") || mode.equals("MONITOR")) && get(scene, "thrown") == null
+                && get(scene, "room") != null && get(scene, "world") != null && get(scene, "player") != null;
+    }
+
+    private static Vector3f eye(Object scene) throws ReflectiveOperationException {
+        Object camera = get(scene, "camera");
+        return (Vector3f) call(method(camera.getClass(), "position"), camera);
+    }
+
+    /** Moves the pet on by the time since the last frame. */
+    private static void live(Object scene) throws ReflectiveOperationException {
+        Object layout = get(scene, "room");
+        if (room.get() != layout) {
+            room = new WeakReference<>(layout);
+            brain = new TitlePetBrain(new Random());
+            lastNanos = System.nanoTime();
+        }
+        long now = System.nanoTime();
+        float dt = Math.min(0.1F, (now - lastNanos) / 1.0e9F);
+        lastNanos = now;
+        Object player = get(scene, "player");
+        Vector3f feet = (Vector3f) call(method(player.getClass(), "feet"), player);
+        // the wolf and the fox only live in some of the scenes
+        Object animals = get(scene, "animals");
+        List<Vector3f> others = new ArrayList<>();
+        if (animals != null) {
+            others.add((Vector3f) get(get(animals, "wolf"), "pos"));
+            others.add((Vector3f) get(get(animals, "fox"), "pos"));
+        }
+        brain.update(dt, floor(scene, layout, animals, feet.y), feet, eye(scene), others);
+    }
+
+    /** How high the ground is at a spot of the scene: its blocks, and the furniture built from loose boxes. */
+    private static TitlePetBrain.Floor floor(Object scene, Object layout, Object animals, float level) throws ReflectiveOperationException {
+        BlockGetter world = (BlockGetter) get(scene, "world");
+        List<?> boxes = (List<?>) get(layout, "boxes");
+        Method walkable = animals == null ? null : method(animals.getClass(), "walkableCell", int.class, int.class);
+        return (x, z) -> {
+            int cellX = (int) Math.floor(x), cellZ = (int) Math.floor(z), cellY = (int) Math.floor(level);
+            if (walkable != null && !(boolean) call(walkable, animals, cellX, cellZ)) return Float.NaN;
+            BlockPos at = new BlockPos(cellX, cellY, cellZ);
+            double height = top(world, at);
+            if (height <= 0.0 && top(world, at.below()) < 1.0) return Float.NaN; // nothing to stand on
+            if (top(world, at.above()) > 0.0) return Float.NaN;
+            float ground = cellY + (float) height;
+            for (Object box : boxes) {
+                if (x < side(box, "x0") || x > side(box, "x1") || z < side(box, "z0") || z > side(box, "z1")) continue;
+                if (side(box, "y0") < level + 1.0F) ground = Math.max(ground, side(box, "y1"));
+            }
+            return ground;
+        };
+    }
+
+    private static double top(BlockGetter world, BlockPos at) {
+        VoxelShape shape = world.getBlockState(at).getShape(world, at);
+        return shape.isEmpty() ? 0.0 : shape.max(Direction.Axis.Y);
+    }
+
+    private static float side(Object box, String name) {
+        try {
+            return (float) get(box, name);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** A click on the title screen that no button took. True if it petted the pet. */
+    public static boolean click(Object scene, double mouseX, double mouseY, int width, int height) {
+        if (!hits(scene, mouseX, mouseY, width, height)) return false;
         brain.pet();
         return true;
+    }
+
+    /** Whether the mouse is over the pet. */
+    public static boolean hits(Object scene, double mouseX, double mouseY, int width, int height) {
+        if (brain() == null || width <= 0 || height <= 0) return false;
+        try {
+            if (!onTitle(scene) || room.get() != get(scene, "room")) return false;
+            Object camera = get(scene, "camera");
+            Vector3f[] ray = (Vector3f[]) call(method(camera.getClass(), "ray", float.class, float.class, float.class), camera,
+                    (float) (mouseX / width * 2.0 - 1.0), (float) (1.0 - mouseY / height * 2.0), width / (float) height);
+            Vector3f towards = new Vector3f(ray[1]);
+            if (Math.abs(towards.length() - 1.0F) > 0.01F) towards.sub(ray[0]); // a point on the ray, not its direction
+            towards.normalize();
+            Vector3f middle = new Vector3f(brain.pos).add(0.0F, 0.35F + hover(), 0.0F).sub(ray[0]);
+            float along = middle.dot(towards);
+            return along > 0.0F && middle.sub(towards.mul(along)).length() < 0.42F;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            unhook(e);
+            return false;
+        }
     }
 
     /** "fox" for the fox pet; pack pets and mobs from other mods keep their full id. */

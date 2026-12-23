@@ -13,9 +13,10 @@ import java.util.Random;
  */
 public final class TitlePetBrain {
 
-    /** Where the scene lets an animal stand. */
+    /** The scene's ground. */
     public interface Floor {
-        boolean walkable(int x, int z);
+        /** How high the ground is there, or NaN where nothing can stand. */
+        float height(float x, float z);
     }
 
     static final float WALK_SPEED = 1.1F;
@@ -25,6 +26,7 @@ public final class TitlePetBrain {
     private static final float PLAYER_GAP = 0.65F;
     private static final float ANIMAL_GAP = 0.8F;
     private static final float CAMERA_GAP = 1.6F;
+    private static final float MAX_STEP = 0.3F;
     private static final float JOY_SECONDS = 1.2F;
 
     private final Random random;
@@ -81,9 +83,10 @@ public final class TitlePetBrain {
             this.yaw = this.headYaw = yawTo(this.pos, eye);
             this.placed = true;
         }
-        this.pos.y = player.y;
         this.think(dt, floor, player, eye, animals);
         this.move(dt, player, eye);
+        float ground = floor.height(this.pos.x, this.pos.z);
+        if (!Float.isNaN(ground)) this.pos.y += (ground - this.pos.y) * Math.min(1.0F, dt * 14.0F);
     }
 
     private void think(float dt, Floor floor, Vector3f player, Vector3f eye, List<Vector3f> animals) {
@@ -171,21 +174,24 @@ public final class TitlePetBrain {
             if (stroll) score += this.random.nextFloat() * 1.2F;
             if (score > bestScore) {
                 bestScore = score;
-                best = spot;
+                best = spot.setComponent(1, floor.height(spot.x, spot.z));
             }
         }
         return best;
     }
 
     private static boolean free(Floor floor, Vector3f spot, Vector3f player, Vector3f eye, List<Vector3f> animals) {
-        return onFloor(floor, spot.x, spot.z) && flat(spot, eye) > CAMERA_GAP && !crowded(spot, player, animals, 1.0F);
+        return onFloor(floor, spot.x, spot.z, player.y) && flat(spot, eye) > CAMERA_GAP && !crowded(spot, player, animals, 1.0F);
     }
 
-    /** Whether the spot and a little room around it can be stood on. */
-    private static boolean onFloor(Floor floor, float x, float z) {
+    /** Whether the spot and a little room around it can be stood on, without climbing anything. */
+    private static boolean onFloor(Floor floor, float x, float z, float level) {
         float r = 0.2F;
-        return floor.walkable(floor(x - r), floor(z - r)) && floor.walkable(floor(x + r), floor(z - r))
-                && floor.walkable(floor(x - r), floor(z + r)) && floor.walkable(floor(x + r), floor(z + r));
+        for (int i = 0; i < 4; i++) {
+            float ground = floor.height(x + (i % 2 == 0 ? -r : r), z + (i < 2 ? -r : r));
+            if (!(Math.abs(ground - level) <= MAX_STEP)) return false; // also when it's NaN
+        }
+        return true;
     }
 
     private static boolean crowded(Vector3f spot, Vector3f player, List<Vector3f> animals, float share) {
@@ -201,13 +207,9 @@ public final class TitlePetBrain {
         for (int i = 1; i <= steps; i++) {
             float t = i / (float) steps;
             Vector3f at = new Vector3f(this.pos).lerp(to, t);
-            if (!onFloor(floor, at.x, at.z) || flat(at, player) < PLAYER_GAP * 0.8F) return false;
+            if (!onFloor(floor, at.x, at.z, player.y) || flat(at, player) < PLAYER_GAP * 0.8F) return false;
         }
         return true;
-    }
-
-    private static int floor(float value) {
-        return (int) Math.floor(value);
     }
 
     static float flat(Vector3f a, Vector3f b) {

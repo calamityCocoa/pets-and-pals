@@ -22,10 +22,10 @@ public class DreamsMenuMixinPlugin implements IMixinConfigPlugin {
         *///?} else if neoforge {
         /*// NeoForge's mod list isn't ready this early. The config isn't required, so without
         // Dreams Menu the mixin simply finds no target.
-        return Collections.singletonList("MenuAnimalsMixin");
+        return Collections.singletonList("MenuSceneMixin");
         *///?} else {
         return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("dreamsmenu")
-                ? Collections.singletonList("MenuAnimalsMixin") : Collections.<String>emptyList();
+                ? Collections.singletonList("MenuSceneMixin") : Collections.<String>emptyList();
         //?}
     }
 

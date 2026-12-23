@@ -5,7 +5,6 @@ import io.github.aaronateataco.petsandpals.compat.dreamsmenu.TitlePet;
 import io.github.aaronateataco.petsandpals.compat.dreamsmenu.TitlePetBrain;
 import io.github.aaronateataco.petsandpals.gui.MenagerieScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -44,16 +43,18 @@ final class DreamsMenuTitleTest {
 
         if (!missing.isEmpty()) throw new AssertionError("no pet on the title screen for " + missing);
 
-        // a click on where the pet is drawn pets it
+        // a real click on where the pet is drawn pets it
         context.runOnClient(client -> Central.CONFIG.activePet = "cat");
         seconds(context, 1);
-        boolean petted = context.computeOnClient(client -> {
-            Vector3f eye = TitlePet.eye();
-            Vector3f ray = new Vector3f(TitlePet.brain().pos).add(0.0F, 0.35F, 0.0F).sub(eye).normalize();
-            return TitlePet.click(animals(), eye, ray) && TitlePet.brain().joy() > 0.9F;
-        });
-        if (!petted) throw new AssertionError("clicking the pet on the title screen should pet it");
+        double[] over = context.computeOnClient(DreamsMenuTitleTest::petOnScreen);
+        if (over == null) throw new AssertionError("the mouse can't find the pet on the title screen");
+        System.out.println("[pets-and-pals-title] the pet is under the mouse around " + java.util.Arrays.toString(over));
+        context.getInput().setCursorPos(over[0], over[1]);
+        context.waitTick();
+        context.getInput().pressMouse(0);
+        context.waitTick();
         shoot(context, "petted");
+        if (context.computeOnClient(client -> TitlePet.brain().joy()) <= 0.0F) throw new AssertionError("clicking the pet should pet it");
 
         context.runOnClient(client -> Central.CONFIG.titlePet = false);
         if (context.computeOnClient(client -> TitlePet.brain() != null)) throw new AssertionError("Title pet: OFF should hide it");
@@ -72,7 +73,7 @@ final class DreamsMenuTitleTest {
     private static void shoot(ClientGameTestContext context, String name) {
         String where = context.computeOnClient(client -> {
             TitlePetBrain brain = TitlePet.brain();
-            return brain == null ? null : "pos=" + brain.pos + " eye=" + TitlePet.eye() + " walking=" + brain.walking() + " sitting=" + brain.sitting();
+            return brain == null ? null : "pos=" + brain.pos + " walking=" + brain.walking() + " sitting=" + brain.sitting();
         });
         System.out.println("[pets-and-pals-title] " + name + ": " + where);
         context.takeScreenshot("title-" + name);
@@ -104,13 +105,25 @@ final class DreamsMenuTitleTest {
         }
     }
 
-    private static Object animals() {
+    /** The middle of where clicks reach the pet, in window pixels. */
+    private static double[] petOnScreen(net.minecraft.client.Minecraft client) {
+        Object scene;
         try {
-            var current = Class.forName("dreamsmenu.scene.MenuAnimals").getDeclaredMethod("current");
-            current.setAccessible(true);
-            return current.invoke(null);
+            scene = Class.forName("dreamsmenu.scene.MenuScene").getMethod("get").invoke(null);
         } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Dreams Menu changed its animals", e);
+            throw new AssertionError("Dreams Menu changed its scene", e);
         }
+        int width = client.getWindow().getScreenWidth(), height = client.getWindow().getScreenHeight();
+        double x = 0, y = 0;
+        int found = 0;
+        for (int px = 0; px < width; px += 8) {
+            for (int py = 0; py < height; py += 8) {
+                if (!TitlePet.hits(scene, px, py, width, height)) continue;
+                x += px;
+                y += py;
+                found++;
+            }
+        }
+        return found == 0 ? null : new double[]{x / found, y / found};
     }
 }
