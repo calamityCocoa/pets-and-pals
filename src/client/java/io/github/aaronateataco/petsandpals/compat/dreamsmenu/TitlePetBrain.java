@@ -1,5 +1,7 @@
 package io.github.aaronateataco.petsandpals.compat.dreamsmenu;
 
+import io.github.aaronateataco.petsandpals.mob.PetBody;
+import io.github.aaronateataco.petsandpals.mob.PetHabit;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -21,8 +23,8 @@ public final class TitlePetBrain {
 
     /** What the camera sees. */
     public interface View {
-        /** Whether a pet standing there would be fully in the picture. */
-        boolean shows(Vector3f spot);
+        /** How much of a pet standing there would be in plain view, from 0 to 1. */
+        float shows(Vector3f spot);
     }
 
     static final float WALK_SPEED = 1.1F;
@@ -34,6 +36,11 @@ public final class TitlePetBrain {
     private static final float CAMERA_GAP = 1.6F;
     private static final float MAX_STEP = 0.3F;
     private static final float JOY_SECONDS = 1.2F;
+    private static final float HOP_SECONDS = 0.38F;
+    private static final float TICK = 0.05F;
+
+    /** Things to do; it picks one itself every few seconds. */
+    public enum Idea { STROLL, SIT, WATCH_YOU, HABIT }
 
     private final Random random;
     public final Vector3f pos = new Vector3f();
@@ -47,9 +54,64 @@ public final class TitlePetBrain {
     private float sitFor;
     private float watchPlayerFor;
     private float joy;
+    /** How big and what kind of pet it is, see {@link #become}. */
+    private float width = 0.6F;
+    private boolean hops;
+    private PetHabit habit;
+    /** The same body language pets have in a world: breathing, leaning into turns, habits. */
+    private final PetBody body = new PetBody();
+    public boolean lively = true;
+    /** For pets without a sitting pose of their own: they hunker down instead. */
+    public boolean hunkers;
+    private float tickTime, tickYaw, tickLift;
+    private float sitAmount;
+    private float pace;
+    /** How far through a hop it is, 0 on the ground. */
+    private float hop;
+    private Idea asked, lastIdea;
 
     public TitlePetBrain(Random random) {
         this.random = random;
+    }
+
+    /** Tells it which pet it is now. */
+    public void become(PetHabit habit, float width, boolean hops) {
+        this.habit = habit;
+        this.width = width;
+        this.hops = hops;
+        if (!hops) this.hop = 0.0F;
+    }
+
+    /** Makes it do something now instead of when it feels like it. */
+    public void ask(Idea idea) {
+        this.asked = idea;
+        this.sitFor = 0.0F;
+    }
+
+    public PetBody body() {
+        return this.body;
+    }
+
+    /** How far it is between two ticks of its body language. */
+    public float partialTick() {
+        return this.tickTime / TICK;
+    }
+
+    /** From 0 standing to 1 sitting. */
+    public float sitAmount() {
+        return this.sitAmount * this.sitAmount * (3.0F - 2.0F * this.sitAmount);
+    }
+
+    /** From 0 to 1 through a hop, 0 when it's on the ground. */
+    public float hop() {
+        return this.hop;
+    }
+
+    /** How high it is off the ground, from hopping along or for joy. */
+    public float lift() {
+        float along = (float) Math.sin(this.hop * Math.PI) * 0.2F;
+        float joyful = Math.abs((float) Math.sin((JOY_SECONDS - this.joy) * 10.5F)) * this.joy() * 0.3F;
+        return along + joyful;
     }
 
     /** False until there was room for it in the scene. */
@@ -72,6 +134,7 @@ public final class TitlePetBrain {
 
     public void pet() {
         this.joy = JOY_SECONDS;
+        this.body.wiggle();
         this.sitFor = 0.0F;
         this.goal = null;
         this.watchPlayerFor = 0.0F;
@@ -92,14 +155,33 @@ public final class TitlePetBrain {
         }
         this.think(dt, floor, view, player, eye, animals);
         this.move(dt, player, eye);
+        this.live(dt);
         float ground = floor.height(this.pos.x, this.pos.z);
         if (!Float.isNaN(ground)) this.pos.y += (ground - this.pos.y) * Math.min(1.0F, dt * 14.0F);
     }
 
+    private void live(float dt) {
+        float sit = this.sitFor > 0.0F && this.goal == null ? 1.0F : 0.0F;
+        this.sitAmount += Math.max(-dt * 2.8F, Math.min(dt * 2.8F, sit - this.sitAmount));
+        if (this.hops && (this.hop > 0.0F || this.pace > 0.3F)) {
+            this.hop += dt / HOP_SECONDS;
+            if (this.hop >= 1.0F) this.hop = this.pace > 0.3F ? this.hop % 1.0F : 0.0F;
+        }
+        this.body.setSettled(this.hunkers && sit > 0.0F);
+        this.tickTime += dt;
+        while (this.tickTime >= TICK) {
+            this.tickTime -= TICK;
+            float lift = this.lift();
+            this.body.tick(this.lively, lift < 0.01F, lift - this.tickLift, wrap(this.yaw - this.tickYaw), false);
+            this.tickLift = lift;
+            this.tickYaw = this.yaw;
+        }
+    }
+
     private void think(float dt, Floor floor, View view, Vector3f player, Vector3f eye, List<Vector3f> animals) {
-        if (this.goal != null || this.joy > 0.0F) return;
+        if (this.goal != null || this.joy > 0.0F || this.body.habit() != null) return;
         // make way when one of the scene's own animals (or you) comes through
-        if (crowded(this.pos, player, animals, 0.7F)) {
+        if (this.crowded(this.pos, player, animals, 0.7F)) {
             this.goal = this.pickSpot(floor, view, player, eye, animals, true);
             if (this.goal != null) this.sitFor = 0.0F;
             return;
@@ -108,9 +190,10 @@ public final class TitlePetBrain {
         this.nextLook -= dt;
         if (this.nextLook <= 0.0F) {
             this.nextLook = 1.0F;
-            if (!view.shows(this.pos)) {
+            float now = view.shows(this.pos);
+            if (now < 0.7F) {
                 Vector3f spot = this.pickSpot(floor, view, player, eye, animals, true);
-                if (spot != null && view.shows(spot)) {
+                if (spot != null && view.shows(spot) > now + 0.2F) {
                     this.goal = spot;
                     this.sitFor = 0.0F;
                     return;
@@ -119,42 +202,67 @@ public final class TitlePetBrain {
         }
         if (this.sitFor > 0.0F) return;
         this.nextIdea -= dt;
-        if (this.nextIdea > 0.0F) return;
+        Idea idea = this.asked;
+        if (idea == null) {
+            if (this.nextIdea > 0.0F) return;
+            // never the same thing twice in a row
+            do {
+                idea = Idea.values()[this.random.nextInt(Idea.values().length)];
+            } while (idea == this.lastIdea);
+        }
+        this.asked = null;
+        this.lastIdea = idea;
         this.nextIdea = 5.0F + this.random.nextFloat() * 7.0F;
-        float idea = this.random.nextFloat();
-        if (idea < 0.4F) this.goal = this.pickSpot(floor, view, player, eye, animals, true);
-        else if (idea < 0.7F) this.sitFor = 6.0F + this.random.nextFloat() * 6.0F;
-        else this.watchPlayerFor = 3.0F + this.random.nextFloat() * 2.0F;
+        switch (idea) {
+            case STROLL:
+                this.goal = this.pickSpot(floor, view, player, eye, animals, true);
+                break;
+            case SIT:
+                this.sitFor = 6.0F + this.random.nextFloat() * 6.0F;
+                break;
+            case HABIT:
+                // not while it's still getting up
+                if (this.habit != null && this.lively && this.sitAmount <= 0.0F) {
+                    this.body.play(this.habit);
+                    break;
+                }
+                // fall through
+            default:
+                this.watchPlayerFor = 3.0F + this.random.nextFloat() * 2.0F;
+        }
     }
 
     private void move(float dt, Vector3f player, Vector3f eye) {
-        float wantLimb = 0.0F;
-        if (this.goal != null) {
+        float wantPace = 0.0F;
+        // it gets up before it walks off
+        if (this.goal != null && this.sitAmount <= 0.05F) {
             float dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z;
             float left = (float) Math.sqrt(dx * dx + dz * dz);
             if (left < 0.04F) {
                 this.goal = null;
             } else {
-                float turn = turnTowards(this.yaw, yawTo(this.pos, this.goal), TURN_SPEED * dt);
+                float turn = turnTowards(this.yaw, yawTo(this.pos, this.goal), TURN_SPEED, dt);
                 this.yaw = turn;
                 // turn first, then set off
                 if (Math.abs(wrap(yawTo(this.pos, this.goal) - this.yaw)) < 35.0F) {
-                    float step = Math.min(left, WALK_SPEED * dt);
+                    // sets off and slows down gently
+                    wantPace = Math.min(1.0F, 0.25F + left * 2.5F);
+                    float step = Math.min(left, WALK_SPEED * Math.max(0.15F, this.pace) * dt);
                     this.pos.x += dx / left * step;
                     this.pos.z += dz / left * step;
-                    wantLimb = 0.6F;
                 }
             }
         }
-        this.limbSpeed += (wantLimb - this.limbSpeed) * Math.min(1.0F, dt * 8.0F);
+        this.pace += (wantPace - this.pace) * Math.min(1.0F, dt * 9.0F);
+        this.limbSpeed = 0.6F * this.pace;
         this.limbPos += this.limbSpeed * dt * 20.0F;
 
         Vector3f look = this.watchPlayerFor > 0.0F ? new Vector3f(player).add(0.0F, 1.5F, 0.0F) : eye;
         float wantHead = this.goal != null ? this.yaw : yawTo(this.pos, look);
         if (this.goal == null && this.sitFor <= 0.0F && Math.abs(wrap(wantHead - this.yaw)) > MAX_HEAD_TURN * 0.7F) {
-            this.yaw = turnTowards(this.yaw, wantHead, TURN_SPEED * 0.6F * dt);
+            this.yaw = turnTowards(this.yaw, wantHead, TURN_SPEED * 0.6F, dt);
         }
-        this.headYaw = turnTowards(this.headYaw, wantHead, HEAD_SPEED * dt);
+        this.headYaw = turnTowards(this.headYaw, wantHead, HEAD_SPEED, dt);
         float off = wrap(this.headYaw - this.yaw);
         if (Math.abs(off) > MAX_HEAD_TURN) this.headYaw = this.yaw + Math.copySign(MAX_HEAD_TURN, off);
         float dx = look.x - this.pos.x, dz = look.z - this.pos.z;
@@ -177,7 +285,7 @@ public final class TitlePetBrain {
         float bestScore = Float.NEGATIVE_INFINITY;
         List<Vector3f> options = new ArrayList<>();
         for (int ring = 0; ring < 4; ring++) {
-            float radius = 0.9F + ring * 0.35F;
+            float radius = Math.max(0.9F, this.playerGap() + 0.1F) + ring * 0.35F;
             for (int i = 0; i < 24; i++) {
                 double angle = Math.PI * 2.0 * i / 24;
                 options.add(new Vector3f(player.x + (float) Math.sin(angle) * radius, player.y,
@@ -185,13 +293,13 @@ public final class TitlePetBrain {
             }
         }
         for (Vector3f spot : options) {
-            if (!free(floor, spot, player, eye, animals)) continue;
+            if (!this.free(floor, spot, player, eye, animals)) continue;
             if (stroll && (flat(spot, this.pos) < 0.7F || !this.clearWay(floor, spot, player))) continue;
             float ox = spot.x - player.x, oz = spot.z - player.z;
             float front = ox * cx + oz * cz;
             float side = Math.abs(ox * cz - oz * cx);
-            float score = -Math.abs(side - 1.2F) - Math.abs(front - 0.5F) * 0.7F;
-            if (!view.shows(spot)) score -= 10.0F;
+            float score = -Math.abs(side - Math.max(1.2F, this.playerGap() + 0.1F)) - Math.abs(front - 0.5F) * 0.7F;
+            score -= 10.0F * (1.0F - view.shows(spot));
             if (stroll) score += this.random.nextFloat() * 1.2F;
             if (score > bestScore) {
                 bestScore = score;
@@ -201,13 +309,13 @@ public final class TitlePetBrain {
         return best;
     }
 
-    private static boolean free(Floor floor, Vector3f spot, Vector3f player, Vector3f eye, List<Vector3f> animals) {
+    private boolean free(Floor floor, Vector3f spot, Vector3f player, Vector3f eye, List<Vector3f> animals) {
         return onFloor(floor, spot.x, spot.z, player.y) && flat(spot, eye) > CAMERA_GAP && !crowded(spot, player, animals, 1.0F);
     }
 
     /** Whether the spot and a little room around it can be stood on, without climbing anything. */
-    private static boolean onFloor(Floor floor, float x, float z, float level) {
-        float r = 0.2F;
+    private boolean onFloor(Floor floor, float x, float z, float level) {
+        float r = Math.max(0.2F, this.width * 0.35F);
         for (int i = 0; i < 4; i++) {
             float ground = floor.height(x + (i % 2 == 0 ? -r : r), z + (i < 2 ? -r : r));
             if (!(Math.abs(ground - level) <= MAX_STEP)) return false; // also when it's NaN
@@ -215,10 +323,15 @@ public final class TitlePetBrain {
         return true;
     }
 
-    private static boolean crowded(Vector3f spot, Vector3f player, List<Vector3f> animals, float share) {
-        if (flat(spot, player) < PLAYER_GAP * share) return true;
+    /** Big pets keep more distance, so they stand beside you and not in front of you. */
+    private float playerGap() {
+        return Math.max(PLAYER_GAP, 0.3F + this.width * 0.8F);
+    }
+
+    private boolean crowded(Vector3f spot, Vector3f player, List<Vector3f> animals, float share) {
+        if (flat(spot, player) < this.playerGap() * share) return true;
         for (Vector3f animal : animals) {
-            if (flat(spot, animal) < ANIMAL_GAP * share) return true;
+            if (flat(spot, animal) < (ANIMAL_GAP + Math.max(0.0F, this.width - 0.7F)) * share) return true;
         }
         return false;
     }
@@ -228,7 +341,7 @@ public final class TitlePetBrain {
         for (int i = 1; i <= steps; i++) {
             float t = i / (float) steps;
             Vector3f at = new Vector3f(this.pos).lerp(to, t);
-            if (!onFloor(floor, at.x, at.z, player.y) || flat(at, player) < PLAYER_GAP * 0.8F) return false;
+            if (!onFloor(floor, at.x, at.z, player.y) || flat(at, player) < this.playerGap() * 0.8F) return false;
         }
         return true;
     }
@@ -249,8 +362,10 @@ public final class TitlePetBrain {
         return d;
     }
 
-    private static float turnTowards(float from, float to, float most) {
+    /** Turns at most {@code speed} degrees a second, slowing down before it gets there. */
+    private static float turnTowards(float from, float to, float speed, float dt) {
         float d = wrap(to - from);
+        float most = Math.min(speed, 8.0F + Math.abs(d) * 7.0F) * dt;
         return from + Math.max(-most, Math.min(most, d));
     }
 }

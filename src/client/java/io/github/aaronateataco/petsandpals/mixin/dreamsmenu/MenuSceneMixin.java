@@ -9,8 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Dreams Menu's title screen: your pet is drawn whenever the scene draws its animals (also into
- * its shadow map), and clicked before them. The hooks are optional, so a Dreams Menu update that
+ * Dreams Menu's title screen: your pet is drawn whenever the scene draws its animals, and clicked before them. The hooks are optional, so a Dreams Menu update that
  * renames things only means no pet there.
  */
 @Mixin(targets = "dreamsmenu.scene.MenuScene", remap = false)

@@ -17,7 +17,7 @@ public class ClientFoxModel extends AdultFoxModel {
 
     @Override
     public void setupAnim(@NotNull FoxRenderState state) {
-        super.setupAnim(state);
+        io.github.aaronateataco.petsandpals.rendering.SitBlend.pose(this, sitting -> state.isSitting = sitting, () -> super.setupAnim(state));
         if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             head.xScale = 1.5f;
             head.yScale = 1.5f;

@@ -12,14 +12,14 @@ on:
 jobs:
   title:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {mc: '1.21.11', game: '1.21.11'}
+          - {mc: '1.21.11', game: '1.21.11', film: '1'}
           - {mc: '26.1.2', game: '26.1.2'}
-          - {mc: '26.2', game: '26.2'}
+          - {mc: '26.2', game: '26.2', film: '1'}
           - {mc: '26.3', game: '26.3'}
           - {mc: '26.4.1', game: '26.4', args: '-Pminecraft_version=26.4'} # Dreams Menu refuses 26.4.1 itself
     steps:
@@ -38,6 +38,7 @@ jobs:
       - name: run the title screen
         env:
           PETS_TITLE_SHOTS: '1'
+          PETS_TITLE_FILM: ${{ matrix.film }}
           PETS_COMPAT_MODS: ${{ github.workspace }}/title-mods
         run: |
           set -o pipefail

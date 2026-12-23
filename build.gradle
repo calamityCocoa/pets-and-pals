@@ -235,7 +235,7 @@ afterEvaluate {
                         renderingDir + 'PetRenderer.java', renderingDir + 'PetOrbRenderer.java',
                         renderingDir + 'PetRaftRenderer.java', renderingDir + 'PetRenderers.java',
                         renderingDir + 'PackPetRenderer.java', renderingDir + 'MobBaker.java',
-                        renderingDir + 'OutfitLayer.java',
+                        renderingDir + 'OutfitLayer.java', renderingDir + 'SitBlend.java',
                         'io/github/aaronateataco/petsandpals/share/**',
                         'io/github/aaronateataco/petsandpals/compat/dreamsmenu/**',
                         'io/github/aaronateataco/petsandpals/mixin/dreamsmenu/**'

@@ -12,7 +12,7 @@ public class ClientCatModel extends AdultCatModel {
 
     @Override
     public void setupAnim(CatRenderState state) {
-        super.setupAnim(state);
+        io.github.aaronateataco.petsandpals.rendering.SitBlend.pose(this, sitting -> state.isSitting = sitting, () -> super.setupAnim(state));
         if (io.github.aaronateataco.petsandpals.share.PetShare.isBaby(state)) {
             this.head.yScale = 1.5f;
             this.head.xScale = 1.5f;

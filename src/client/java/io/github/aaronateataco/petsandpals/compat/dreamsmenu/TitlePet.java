@@ -3,22 +3,30 @@ package io.github.aaronateataco.petsandpals.compat.dreamsmenu;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.aaronateataco.petsandpals.Central;
+import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.PetsInitializer;
+import io.github.aaronateataco.petsandpals.mob.AbstractPet;
+import io.github.aaronateataco.petsandpals.mob.PetHabit;
 import io.github.aaronateataco.petsandpals.petpack.PetPacks;
 import io.github.aaronateataco.petsandpals.rendering.BodyPose;
 import io.github.aaronateataco.petsandpals.rendering.PackPetRenderer;
 import io.github.aaronateataco.petsandpals.rendering.PetRenderer;
+import io.github.aaronateataco.petsandpals.rendering.SitBlend;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.AxolotlRenderState;
+import net.minecraft.client.renderer.entity.state.ChickenRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.CatRenderState;
 import net.minecraft.client.renderer.entity.state.FoxRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.PandaRenderState;
+import net.minecraft.client.renderer.entity.state.RabbitRenderState;
 import net.minecraft.client.renderer.entity.state.ParrotRenderState;
 import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -31,6 +39,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -45,6 +54,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Your pet in <a href="https://modrinth.com/mod/dreams-menu">Dreams Menu</a>'s title screen,
@@ -70,9 +80,16 @@ public final class TitlePet {
     private static WeakReference<Object> room = new WeakReference<>(null);
     private static TitlePetBrain brain;
     private static long lastNanos;
+    /** The light around the pet, eased so it doesn't jump when it walks into the next block. */
+    private static float blockLight, skyLight;
+    private static boolean lit;
+    /** Drawn into this frame's shadow map already, or in the middle of it. */
+    private static boolean shadowDrawn;
+    /** Solid all over, so it leaves a solid shadow. */
+    private static final Identifier SHADOW_TEXTURE = Identifier.withDefaultNamespace("textures/block/stone.png");
     /** The pet that couldn't be drawn, so it isn't tried again every frame. */
     private static String failed;
-    private static boolean unhooked;
+    private static boolean unhooked, noShadow;
 
     private static boolean wanted() {
         return !unhooked && Central.CONFIG != null && Boolean.TRUE.equals(Central.CONFIG.petOn)
@@ -85,8 +102,9 @@ public final class TitlePet {
         return wanted() && brain != null && brain.placed() ? brain : null;
     }
 
-    /** Draws the pet with the scene's animals. Runs again for the shadow map in the same frame. */
+    /** Draws the pet with the scene's animals. */
     public static void render(Object scene, Object buffers) {
+        shadowDrawn = false;
         if (!wanted()) return;
         int light;
         PoseStack stack;
@@ -97,8 +115,7 @@ public final class TitlePet {
             live(scene);
             if (!brain.placed() || TitlePetBrain.flat(brain.pos, eye(scene)) < 0.9F) return;
             Object world = get(scene, "world");
-            light = (int) call(method(world.getClass(), "packedLight", BlockPos.class), world,
-                    BlockPos.containing(brain.pos.x, brain.pos.y + 0.5F, brain.pos.z));
+            light = light(world);
             getBuffer = bufferGetter(buffers.getClass());
             // the same view the scene draws its player and animals with
             Object camera = get(scene, "camera");
@@ -114,6 +131,52 @@ public final class TitlePet {
             failed = pet;
             PetsInitializer.LOGGER.warn("[Pets&Pals] Can't show {} on the Dreams Menu title screen", pet, e);
         }
+    }
+
+    /**
+     * Adds the pet to the scene's shadow map, right after something of the scene's own (its
+     * player) was drawn into it, so the moon and the lamps cast its shadow too.
+     */
+    public static void shadow(Object effects) {
+        if (noShadow || shadowDrawn || !wanted() || brain == null) return;
+        shadowDrawn = true; // before drawing: that comes through here again
+        try {
+            Object scene = call(method(Class.forName("dreamsmenu.scene.MenuScene", false, effects.getClass().getClassLoader()), "get"), null);
+            if (scene == null || !onTitle(scene) || room.get() != get(scene, "room") || !brain.placed()) return;
+            String pet = Central.CONFIG.activePet;
+            Consumer<VertexConsumer> shape = out -> {
+                VertexConsumer solid = solid(out);
+                draw(pet, new PoseStack(), 0, type -> solid);
+            };
+            call(method(effects.getClass(), "drawShadowCaster", Identifier.class, Consumer.class), effects, SHADOW_TEXTURE, shape);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            // it looks fine without one
+            noShadow = true;
+            PetsInitializer.LOGGER.warn("[Pets&Pals] Your pet has no shadow on this version of Dreams Menu's title screen", e);
+        }
+    }
+
+    /** A consumer for one texture that ignores where on it a vertex wants to be. */
+    private static VertexConsumer solid(VertexConsumer out) {
+        InvocationHandler handler = (proxy, method, args) -> {
+            if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
+            // the only method with two decimals is the texture position (its name differs per version)
+            Class<?>[] takes = method.getParameterTypes();
+            if (takes.length == 2 && takes[0] == float.class && takes[1] == float.class) args = new Object[]{0.5F, 0.5F};
+            Object result = method.invoke(out, args);
+            return method.getReturnType().isInstance(proxy) ? proxy : result;
+        };
+        return (VertexConsumer) Proxy.newProxyInstance(VertexConsumer.class.getClassLoader(), new Class<?>[]{VertexConsumer.class}, handler);
+    }
+
+    private static int light(Object world) throws ReflectiveOperationException {
+        int here = (int) call(method(world.getClass(), "packedLight", BlockPos.class), world,
+                BlockPos.containing(brain.pos.x, brain.pos.y + 0.5F, brain.pos.z));
+        float ease = lit ? 0.12F : 1.0F;
+        lit = true;
+        blockLight += ((here & 0xFFFF) - blockLight) * ease;
+        skyLight += ((here >>> 16) - skyLight) * ease;
+        return Math.round(blockLight) | Math.round(skyLight) << 16;
     }
 
     private static boolean onTitle(Object scene) throws ReflectiveOperationException {
@@ -133,11 +196,16 @@ public final class TitlePet {
         if (room.get() != layout) {
             room = new WeakReference<>(layout);
             brain = new TitlePetBrain(new Random());
+            lit = false;
             lastNanos = System.nanoTime();
         }
         long now = System.nanoTime();
         float dt = Math.min(0.1F, (now - lastNanos) / 1.0e9F);
         lastNanos = now;
+        EntityType<?> type = typeOf(Central.CONFIG.activePet);
+        float width = type == null ? 0.6F : Math.max(0.3F, type.getWidth() * size());
+        brain.become(PetHabit.of(shortName()), width, shortName().equals("rabbit"));
+        brain.lively = AbstractPet.lifelike.getAsBoolean();
         Object player = get(scene, "player");
         Vector3f feet = (Vector3f) call(method(player.getClass(), "feet"), player);
         // the wolf and the fox only live in some of the scenes
@@ -147,19 +215,49 @@ public final class TitlePet {
             others.add((Vector3f) get(get(animals, "wolf"), "pos"));
             others.add((Vector3f) get(get(animals, "fox"), "pos"));
         }
-        brain.update(dt, floor(scene, layout, animals, feet.y), view(scene), feet, eye(scene), others);
+        brain.update(dt, floor(scene, layout, animals, feet.y), view(scene, width), feet, eye(scene), others);
     }
 
-    /** Which spots the camera shows, with some space left to the edges of the window. */
-    private static TitlePetBrain.View view(Object scene) throws ReflectiveOperationException {
+    /** Which spots the camera shows, with some space left to the edges of the window and none of the menu in front. */
+    private static TitlePetBrain.View view(Object scene, float width) throws ReflectiveOperationException {
         Object camera = get(scene, "camera");
-        float aspect = Minecraft.getInstance().getWindow().getWidth() / (float) Math.max(1, Minecraft.getInstance().getWindow().getHeight());
+        Minecraft client = Minecraft.getInstance();
+        float aspect = client.getWindow().getWidth() / (float) Math.max(1, client.getWindow().getHeight());
         Matrix4f picture = new Matrix4f((Matrix4f) call(method(camera.getClass(), "projection", float.class), camera, aspect))
                 .mul((Matrix4f) call(method(camera.getClass(), "view"), camera));
+        Screen screen = ClientCompat.screen(client);
+        List<AbstractWidget> buttons = new ArrayList<>();
+        if (screen != null) {
+            for (Object child : screen.children()) {
+                if (child instanceof AbstractWidget button && button.visible) buttons.add(button);
+            }
+        }
+        float reach = Math.max(0.3F, width * 0.65F);
         return spot -> {
-            Vector4f at = picture.transform(new Vector4f(spot.x, spot.y + 0.3F, spot.z, 1.0F));
-            return at.w > 0.0F && Math.abs(at.x) < at.w * 0.8F && Math.abs(at.y) < at.w * 0.8F;
+            int seen = 0;
+            for (int i = 0; i < 4; i++) {
+                Vector4f at = picture.transform(new Vector4f(spot.x + (i % 2 == 0 ? -reach : reach), spot.y + 0.35F,
+                        spot.z + (i < 2 ? -reach : reach), 1.0F));
+                if (at.w <= 0.0F || Math.abs(at.x) > at.w * 0.94F || Math.abs(at.y) > at.w * 0.9F) continue;
+                if (screen == null || !covered(buttons, screen, new Vector2f(at.x / at.w, at.y / at.w))) seen++;
+            }
+            return seen / 4.0F;
         };
+    }
+
+    private static boolean covered(List<AbstractWidget> buttons, Screen screen, Vector2f at) {
+        float x = (at.x * 0.5F + 0.5F) * screen.width, y = (0.5F - at.y * 0.5F) * screen.height;
+        for (AbstractWidget button : buttons) {
+            // the gaps between buttons are no place for a pet either
+            if (x > button.getX() - 6 && x < button.getX() + button.getWidth() + 6
+                    && y > button.getY() - 6 && y < button.getY() + button.getHeight() + 6) return true;
+        }
+        return false;
+    }
+
+    /** Babies are half the size. */
+    private static float size() {
+        return Central.CONFIG.isBaby ? 0.5F : 1.0F;
     }
 
     /** How high the ground is at a spot of the scene: its blocks, and the furniture built from loose boxes. */
@@ -252,12 +350,9 @@ public final class TitlePet {
         state.lightCoords = light;
         state.ageInTicks = brain.age * 20.0F;
 
-        float joy = brain.joy();
-        float bounce = joy > 0.0F ? Math.abs((float) Math.sin(brain.age * 11.0F)) * joy : 0.0F;
-        float lift = hover() + bounce * 0.3F;
-        float breath = 1.0F + 0.012F * (float) Math.sin(brain.age * 2.2F) + bounce * 0.05F;
+        float lift = hover() + brain.lift();
         float headTurn = TitlePetBrain.wrap(brain.headYaw - brain.yaw);
-        BodyPose pose = BodyPose.still(breath, 2.0F - breath, bounce * 7.0F * (float) Math.sin(brain.age * 17.0F));
+        BodyPose pose = BodyPose.of(brain.body(), brain.partialTick(), type.getHeight() * size());
 
         if (renderer instanceof PackPetRenderer) {
             PackPetRenderer.stand((PackPetRenderer.State) state, pet, brain.yaw, headTurn, brain.limbPos, brain.limbSpeed, pose);
@@ -267,33 +362,46 @@ public final class TitlePet {
             living.xRot = brain.headPitch;
             living.walkAnimationPos = brain.limbPos;
             living.walkAnimationSpeed = brain.limbSpeed;
-            settle(living);
+            brain.hunkers = !settle(living);
             if (renderer instanceof PetRenderer petRenderer) petRenderer.dress(living, pet, pose);
         }
         stack.translate(brain.pos.x, brain.pos.y + lift, brain.pos.z);
-        renderer.submit(state, stack, collector(buffers), new CameraRenderState());
+        SitBlend.amount = brain.sitAmount();
+        try {
+            renderer.submit(state, stack, collector(buffers), new CameraRenderState());
+        } finally {
+            SitBlend.amount = -1.0F;
+        }
     }
 
-    /** Puts the pets whose pose isn't just their walk on the floor, sitting when the brain says so. */
-    private static void settle(LivingEntityRenderState state) {
-        boolean sitting = brain.sitting();
-        if (state instanceof FoxRenderState fox) {
-            fox.isSitting = sitting;
-        } else if (state instanceof CatRenderState cat) {
-            cat.isSitting = sitting;
-        } else if (state instanceof WolfRenderState wolf) {
-            wolf.isSitting = sitting;
+    /** Fills in the poses that a world would. True if this pet has a way of sitting (see SitBlend). */
+    private static boolean settle(LivingEntityRenderState state) {
+        float sit = brain.sitAmount();
+        if (state instanceof WolfRenderState wolf) {
             wolf.tailAngle = 0.55F * (float) Math.PI;
         } else if (state instanceof PandaRenderState panda) {
-            panda.isSitting = sitting;
-            panda.sitAmount = sitting ? 1.0F : 0.0F;
+            panda.isSitting = sit > 0.0F;
+            panda.sitAmount = sit;
         } else if (state instanceof ParrotRenderState parrot) {
             parrot.pose = net.minecraft.client.model.animal.parrot.ParrotModel.Pose.STANDING;
+        } else if (state instanceof ChickenRenderState chicken) {
+            // wings beat when it jumps
+            chicken.flap = state.ageInTicks * 1.5F;
+            chicken.flapSpeed = Math.min(1.0F, brain.lift() * 8.0F);
         } else if (state instanceof AxolotlRenderState axolotl) {
             axolotl.onGroundFactor = 1.0F;
             axolotl.inWaterFactor = 0.0F;
             axolotl.movingFactor = Math.min(1.0F, brain.limbSpeed * 2.0F);
+        } else if (state instanceof RabbitRenderState rabbit) {
+            //? if >=26.1 {
+            if (brain.hop() > 0.0F) rabbit.hopAnimationState.start((int) (state.ageInTicks - brain.hop() * 8.0F));
+            else rabbit.hopAnimationState.stop();
+            //?} else {
+            /*rabbit.jumpCompletion = brain.hop();
+            *///?}
         }
+        return state instanceof WolfRenderState || state instanceof PandaRenderState
+                || state instanceof FoxRenderState || state instanceof CatRenderState;
     }
 
     private static EntityType<?> typeOf(String pet) {

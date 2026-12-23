@@ -41,6 +41,18 @@ final class DreamsMenuTitleTest {
             shoot(context, "pet-" + pet);
         }
 
+        if ("1".equals(System.getenv("PETS_TITLE_FILM"))) {
+            for (String pet : List.of("cat", "fox", "wolf", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda")) film(context, pet);
+            for (String scene : List.of("room", "snowy_glade", "campfire_night", "northern_lights")) {
+                context.runOnClient(client -> setScene(scene));
+                seconds(context, 3);
+                for (String pet : List.of("cat", "panda", "rabbit", "parrot")) {
+                    context.runOnClient(client -> Central.CONFIG.activePet = pet);
+                    seconds(context, 4);
+                    shoot(context, "in-" + scene + "-" + pet);
+                }
+            }
+        }
         if (!missing.isEmpty()) throw new AssertionError("no pet on the title screen for " + missing);
 
         // a real click on where the pet is drawn pets it
@@ -71,6 +83,41 @@ final class DreamsMenuTitleTest {
         context.waitTicks(5);
         context.takeScreenshot("title-menagerie-settings");
         context.setScreen(() -> null);
+    }
+
+    /** One picture of many moments: a walk, sitting down and its habit, row by row. */
+    private static void film(ClientGameTestContext context, String pet) {
+        context.runOnClient(client -> Central.CONFIG.activePet = pet);
+        seconds(context, 4);
+        int columns = 8, wide = 300, high = 225;
+        TitlePetBrain.Idea[] ideas = {TitlePetBrain.Idea.STROLL, TitlePetBrain.Idea.SIT, TitlePetBrain.Idea.HABIT};
+        java.awt.image.BufferedImage sheet = new java.awt.image.BufferedImage(columns * wide, ideas.length * high, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D pen = sheet.createGraphics();
+        java.nio.file.Path folder = null;
+        StringBuilder times = new StringBuilder();
+        try {
+            for (int row = 0; row < ideas.length; row++) {
+                TitlePetBrain.Idea idea = ideas[row];
+                context.runOnClient(client -> {
+                    if (TitlePet.brain() != null) TitlePet.brain().ask(idea);
+                });
+                for (int column = 0; column < columns; column++) {
+                    context.waitTick();
+                    times.append(' ').append(context.computeOnClient(client -> TitlePet.brain() == null ? "none" : String.format(java.util.Locale.ROOT,
+                            "%.2f/%.2f/%.2f", TitlePet.brain().age, TitlePet.brain().limbSpeed, TitlePet.brain().sitAmount())));
+                    java.nio.file.Path shot = context.takeScreenshot("frame");
+                    folder = shot.getParent();
+                    java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(shot.toFile());
+                    pen.drawImage(image, column * wide, row * high, (column + 1) * wide, (row + 1) * high, 700, 280, 1280, 715, null);
+                    java.nio.file.Files.delete(shot);
+                }
+                seconds(context, 7);
+            }
+            javax.imageio.ImageIO.write(sheet, "png", folder.resolve("title-film-" + pet + ".png").toFile());
+        } catch (java.io.IOException e) {
+            throw new AssertionError("couldn't film the pet", e);
+        }
+        System.out.println("[pets-and-pals-title] film " + pet + ":" + times);
     }
 
     /** The picture has to change where the pet is said to be once it's switched off. */
