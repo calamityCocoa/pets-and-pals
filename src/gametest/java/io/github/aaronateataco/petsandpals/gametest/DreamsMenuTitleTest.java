@@ -56,7 +56,7 @@ final class DreamsMenuTitleTest {
             return screen;
         });
         context.waitTicks(5);
-        context.runOnClient(client -> ((MenagerieScreen) io.github.aaronateataco.petsandpals.ClientCompat.screen(client)).openTab("settings"));
+        context.runOnClient(client -> ((MenagerieScreen) io.github.aaronateataco.petsandpals.ClientCompat.screen(client)).showTab("settings"));
         context.waitTicks(5);
         context.takeScreenshot("title-menagerie-settings");
         context.setScreen(() -> null);
