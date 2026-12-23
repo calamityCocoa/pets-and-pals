@@ -1,0 +1,18 @@
+name: probe-api
+on:
+  push:
+    paths: [.github/workflows/probe-api.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-java@v4
+        with: {java-version: '25', distribution: 'microsoft'}
+      - run: |
+          M=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+          for v in 26.1.2 26.2 26.3 26.4.1; do
+            u=$(echo "$M" | jq -r --arg v $v '.versions[]|select(.id==$v).url'); curl -s "$u" | jq -r .downloads.client.url | xargs curl -s -o $v.jar
+            echo "######## $v"
+            for c in renderer.SubmitNodeCollector renderer.OrderedSubmitNodeCollector 'renderer.SubmitNodeCollector$CustomGeometryRenderer' renderer.entity.EntityRenderDispatcher renderer.entity.EntityRenderer renderer.entity.state.LivingEntityRenderState renderer.entity.state.EntityRenderState model.Model renderer.state.level.CameraRenderState; do javap -protected -cp $v.jar "net.minecraft.client.$c" 2>&1 | grep -v Compiled; done
+            unzip -l $v.jar | grep -i "SubmitNodeCollector\|CustomGeometry"
+          done
