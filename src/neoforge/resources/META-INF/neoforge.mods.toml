@@ -15,6 +15,9 @@ description = '''Client-side pets with real presence. Any vanilla mob, any serve
 [[mixins]]
 config = "pets-and-pals.client.mixins.json"
 
+[[mixins]]
+config = "pets-and-pals.dreamsmenu.mixins.json"
+
 [[accessTransformers]]
 file = "META-INF/accesstransformer.cfg"
 

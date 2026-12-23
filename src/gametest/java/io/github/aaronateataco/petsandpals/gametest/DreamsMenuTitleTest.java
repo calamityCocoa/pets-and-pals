@@ -1,0 +1,158 @@
+package io.github.aaronateataco.petsandpals.gametest;
+
+import io.github.aaronateataco.petsandpals.Central;
+import io.github.aaronateataco.petsandpals.compat.dreamsmenu.TitlePet;
+import io.github.aaronateataco.petsandpals.compat.dreamsmenu.TitlePetBrain;
+import io.github.aaronateataco.petsandpals.gui.MenagerieScreen;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+
+import java.util.List;
+
+/**
+ * Your pet on Dreams Menu's title screen, with the real Dreams Menu installed (see the
+ * dreams-menu workflow): it must be there in every scene, for every ready pet, and like clicks.
+ */
+final class DreamsMenuTitleTest {
+
+    private DreamsMenuTitleTest() {}
+
+    private static final List<String> missing = new java.util.ArrayList<>();
+
+    static void run(ClientGameTestContext context) {
+        context.getInput().resizeWindow(1280, 720);
+        context.runOnClient(client -> {
+            Central.CONFIG.petOn = true;
+            Central.CONFIG.activePet = "cat";
+            Central.CONFIG.catSkin = "calico";
+            Central.CONFIG.outfits = "cat=top_hat-bow_tie-red;fox=straw_hat-bandana-blue";
+        });
+        // past the question about face animations that Dreams Menu asks on its first launch
+        context.runOnClient(client -> skipFirstLaunch());
+        context.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
+        seconds(context, 12); // the first time, the camera flies in
+        for (String scene : List.of("room", "snowy_glade", "campfire_night", "northern_lights")) {
+            context.runOnClient(client -> setScene(scene));
+            seconds(context, 6);
+            shoot(context, "scene-" + scene);
+        }
+        for (String pet : List.of("fox", "wolf", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda")) {
+            context.runOnClient(client -> Central.CONFIG.activePet = pet);
+            seconds(context, 2);
+            shoot(context, "pet-" + pet);
+        }
+
+        if (!missing.isEmpty()) throw new AssertionError("no pet on the title screen for " + missing);
+
+        // a real click on where the pet is drawn pets it
+        context.runOnClient(client -> Central.CONFIG.activePet = "cat");
+        seconds(context, 1);
+        seconds(context, 4);
+        double[] over = context.computeOnClient(DreamsMenuTitleTest::petOnScreen);
+        if (over == null) throw new AssertionError("the mouse can't find the pet on the title screen");
+        System.out.println("[pets-and-pals-title] the pet is under the mouse around " + java.util.Arrays.toString(over));
+        if (over[0] > 1200) throw new AssertionError("the pet is at the edge of the window");
+        checkSeen(context, over);
+        context.getInput().setCursorPos(over[0], over[1]);
+        context.waitTick();
+        context.getInput().pressMouse(io.github.aaronateataco.petsandpals.ClientCompat.LEFT_MOUSE);
+        context.waitTick();
+        shoot(context, "petted");
+        if (context.computeOnClient(client -> TitlePet.brain().joy()) <= 0.0F) throw new AssertionError("clicking the pet should pet it");
+
+        context.runOnClient(client -> Central.CONFIG.titlePet = false);
+        if (context.computeOnClient(client -> TitlePet.brain() != null)) throw new AssertionError("Title pet: OFF should hide it");
+        context.runOnClient(client -> Central.CONFIG.titlePet = true);
+        context.setScreen(() -> {
+            MenagerieScreen screen = new MenagerieScreen(null);
+            return screen;
+        });
+        context.waitTicks(5);
+        context.runOnClient(client -> ((MenagerieScreen) io.github.aaronateataco.petsandpals.ClientCompat.screen(client)).showTab("settings"));
+        context.waitTicks(5);
+        context.takeScreenshot("title-menagerie-settings");
+        context.setScreen(() -> null);
+    }
+
+    /** The picture has to change where the pet is said to be once it's switched off. */
+    private static void checkSeen(ClientGameTestContext context, double[] over) {
+        java.nio.file.Path with = context.takeScreenshot("title-pet-on");
+        context.runOnClient(client -> Central.CONFIG.titlePet = false);
+        seconds(context, 1);
+        java.nio.file.Path without = context.takeScreenshot("title-pet-off");
+        context.runOnClient(client -> Central.CONFIG.titlePet = true);
+        seconds(context, 1);
+        int changed = 0, looked = 0;
+        try {
+            java.awt.image.BufferedImage on = javax.imageio.ImageIO.read(with.toFile()), off = javax.imageio.ImageIO.read(without.toFile());
+            for (int x = (int) over[0] - 12; x <= over[0] + 12; x++) {
+                for (int y = (int) over[1] - 12; y <= over[1] + 12; y++) {
+                    int a = on.getRGB(x, y), b = off.getRGB(x, y);
+                    int apart = Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
+                    looked++;
+                    if (apart > 40) changed++;
+                }
+            }
+        } catch (java.io.IOException e) {
+            throw new AssertionError("couldn't read the screenshots", e);
+        }
+        System.out.println("[pets-and-pals-title] the pet changes " + changed + " of " + looked + " pixels");
+        if (changed * 2 < looked) throw new AssertionError("the pet isn't drawn where the mouse finds it");
+    }
+
+    private static void shoot(ClientGameTestContext context, String name) {
+        String where = context.computeOnClient(client -> {
+            TitlePetBrain brain = TitlePet.brain();
+            return brain == null ? null : "pos=" + brain.pos + " walking=" + brain.walking() + " sitting=" + brain.sitting();
+        });
+        System.out.println("[pets-and-pals-title] " + name + ": " + where);
+        context.takeScreenshot("title-" + name);
+        if (where == null) missing.add(name);
+    }
+
+    /** Dreams Menu animates by the clock, not by ticks. */
+    private static void seconds(ClientGameTestContext context, int seconds) {
+        long until = System.currentTimeMillis() + seconds * 1000L;
+        while (System.currentTimeMillis() < until) context.waitTick();
+    }
+
+    private static void setScene(String scene) {
+        try {
+            Class.forName("dreamsmenu.DreamsMenuConfig").getMethod("setScene", String.class).invoke(null, scene);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu changed its scene setting", e);
+        }
+    }
+
+    private static void skipFirstLaunch() {
+        try {
+            Class<?> config = Class.forName("dreamsmenu.DreamsMenuConfig");
+            Object values = config.getMethod("values").invoke(null);
+            values.getClass().getField("firstLaunchDone").setBoolean(values, true);
+            config.getMethod("save").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu changed its first launch setting", e);
+        }
+    }
+
+    /** The middle of where clicks reach the pet, in window pixels. */
+    private static double[] petOnScreen(net.minecraft.client.Minecraft client) {
+        Object scene;
+        try {
+            scene = Class.forName("dreamsmenu.scene.MenuScene").getMethod("get").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu changed its scene", e);
+        }
+        int width = client.getWindow().getScreenWidth(), height = client.getWindow().getScreenHeight();
+        double x = 0, y = 0;
+        int found = 0;
+        for (int px = 0; px < width; px += 8) {
+            for (int py = 0; py < height; py += 8) {
+                if (!TitlePet.hits(scene, px, py, width, height)) continue;
+                x += px;
+                y += py;
+                found++;
+            }
+        }
+        return found == 0 ? null : new double[]{x / found, y / found};
+    }
+}

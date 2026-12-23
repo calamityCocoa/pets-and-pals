@@ -30,6 +30,10 @@ public class PetsClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (System.getenv("PETS_TITLE_SHOTS") != null) {
+            DreamsMenuTitleTest.run(context);
+            return;
+        }
         // pottering and naps would move the pet between screenshots; tricks are still tried below
         io.github.aaronateataco.petsandpals.mob.AbstractPet.lifelike = () -> false;
         try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {

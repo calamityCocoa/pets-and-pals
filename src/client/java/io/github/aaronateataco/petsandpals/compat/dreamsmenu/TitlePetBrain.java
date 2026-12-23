@@ -1,0 +1,256 @@
+package io.github.aaronateataco.petsandpals.compat.dreamsmenu;
+
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * What your pet does on a title screen: stands by you, looks around, strolls to another spot,
+ * sits down for a bit. Only maths, no Minecraft classes, so it can be unit tested. Distances
+ * are blocks, times are seconds and angles are Minecraft's (degrees, yaw 0 looks along +z).
+ */
+public final class TitlePetBrain {
+
+    /** The scene's ground. */
+    public interface Floor {
+        /** How high the ground is there, or NaN where nothing can stand. */
+        float height(float x, float z);
+    }
+
+    /** What the camera sees. */
+    public interface View {
+        /** Whether a pet standing there would be fully in the picture. */
+        boolean shows(Vector3f spot);
+    }
+
+    static final float WALK_SPEED = 1.1F;
+    private static final float TURN_SPEED = 260.0F;
+    private static final float HEAD_SPEED = 160.0F;
+    private static final float MAX_HEAD_TURN = 50.0F;
+    private static final float PLAYER_GAP = 0.65F;
+    private static final float ANIMAL_GAP = 0.8F;
+    private static final float CAMERA_GAP = 1.6F;
+    private static final float MAX_STEP = 0.3F;
+    private static final float JOY_SECONDS = 1.2F;
+
+    private final Random random;
+    public final Vector3f pos = new Vector3f();
+    public float yaw, headYaw, headPitch;
+    public float limbPos, limbSpeed;
+    public float age;
+    private boolean placed;
+    private Vector3f goal;
+    private float nextIdea = 5.0F;
+    private float nextLook = 1.0F;
+    private float sitFor;
+    private float watchPlayerFor;
+    private float joy;
+
+    public TitlePetBrain(Random random) {
+        this.random = random;
+    }
+
+    /** False until there was room for it in the scene. */
+    public boolean placed() {
+        return this.placed;
+    }
+
+    public boolean walking() {
+        return this.goal != null;
+    }
+
+    public boolean sitting() {
+        return this.sitFor > 0.0F;
+    }
+
+    /** From 1 right after being petted down to 0. */
+    public float joy() {
+        return this.joy / JOY_SECONDS;
+    }
+
+    public void pet() {
+        this.joy = JOY_SECONDS;
+        this.sitFor = 0.0F;
+        this.goal = null;
+        this.watchPlayerFor = 0.0F;
+        this.nextIdea = Math.max(this.nextIdea, 4.0F);
+    }
+
+    public void update(float dt, Floor floor, View view, Vector3f player, Vector3f eye, List<Vector3f> animals) {
+        this.age += dt;
+        this.joy = Math.max(0.0F, this.joy - dt);
+        this.sitFor = Math.max(0.0F, this.sitFor - dt);
+        this.watchPlayerFor = Math.max(0.0F, this.watchPlayerFor - dt);
+        if (!this.placed) {
+            Vector3f spot = this.pickSpot(floor, view, player, eye, animals, false);
+            if (spot == null) return;
+            this.pos.set(spot);
+            this.yaw = this.headYaw = yawTo(this.pos, eye);
+            this.placed = true;
+        }
+        this.think(dt, floor, view, player, eye, animals);
+        this.move(dt, player, eye);
+        float ground = floor.height(this.pos.x, this.pos.z);
+        if (!Float.isNaN(ground)) this.pos.y += (ground - this.pos.y) * Math.min(1.0F, dt * 14.0F);
+    }
+
+    private void think(float dt, Floor floor, View view, Vector3f player, Vector3f eye, List<Vector3f> animals) {
+        if (this.goal != null || this.joy > 0.0F) return;
+        // make way when one of the scene's own animals (or you) comes through
+        if (crowded(this.pos, player, animals, 0.7F)) {
+            this.goal = this.pickSpot(floor, view, player, eye, animals, true);
+            if (this.goal != null) this.sitFor = 0.0F;
+            return;
+        }
+        // come back into the picture, for example after the window got narrower
+        this.nextLook -= dt;
+        if (this.nextLook <= 0.0F) {
+            this.nextLook = 1.0F;
+            if (!view.shows(this.pos)) {
+                Vector3f spot = this.pickSpot(floor, view, player, eye, animals, true);
+                if (spot != null && view.shows(spot)) {
+                    this.goal = spot;
+                    this.sitFor = 0.0F;
+                    return;
+                }
+            }
+        }
+        if (this.sitFor > 0.0F) return;
+        this.nextIdea -= dt;
+        if (this.nextIdea > 0.0F) return;
+        this.nextIdea = 5.0F + this.random.nextFloat() * 7.0F;
+        float idea = this.random.nextFloat();
+        if (idea < 0.4F) this.goal = this.pickSpot(floor, view, player, eye, animals, true);
+        else if (idea < 0.7F) this.sitFor = 6.0F + this.random.nextFloat() * 6.0F;
+        else this.watchPlayerFor = 3.0F + this.random.nextFloat() * 2.0F;
+    }
+
+    private void move(float dt, Vector3f player, Vector3f eye) {
+        float wantLimb = 0.0F;
+        if (this.goal != null) {
+            float dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z;
+            float left = (float) Math.sqrt(dx * dx + dz * dz);
+            if (left < 0.04F) {
+                this.goal = null;
+            } else {
+                float turn = turnTowards(this.yaw, yawTo(this.pos, this.goal), TURN_SPEED * dt);
+                this.yaw = turn;
+                // turn first, then set off
+                if (Math.abs(wrap(yawTo(this.pos, this.goal) - this.yaw)) < 35.0F) {
+                    float step = Math.min(left, WALK_SPEED * dt);
+                    this.pos.x += dx / left * step;
+                    this.pos.z += dz / left * step;
+                    wantLimb = 0.6F;
+                }
+            }
+        }
+        this.limbSpeed += (wantLimb - this.limbSpeed) * Math.min(1.0F, dt * 8.0F);
+        this.limbPos += this.limbSpeed * dt * 20.0F;
+
+        Vector3f look = this.watchPlayerFor > 0.0F ? new Vector3f(player).add(0.0F, 1.5F, 0.0F) : eye;
+        float wantHead = this.goal != null ? this.yaw : yawTo(this.pos, look);
+        if (this.goal == null && this.sitFor <= 0.0F && Math.abs(wrap(wantHead - this.yaw)) > MAX_HEAD_TURN * 0.7F) {
+            this.yaw = turnTowards(this.yaw, wantHead, TURN_SPEED * 0.6F * dt);
+        }
+        this.headYaw = turnTowards(this.headYaw, wantHead, HEAD_SPEED * dt);
+        float off = wrap(this.headYaw - this.yaw);
+        if (Math.abs(off) > MAX_HEAD_TURN) this.headYaw = this.yaw + Math.copySign(MAX_HEAD_TURN, off);
+        float dx = look.x - this.pos.x, dz = look.z - this.pos.z;
+        float pitch = this.goal != null ? 0.0F
+                : (float) -Math.toDegrees(Math.atan2(look.y - this.pos.y - 0.5F, Math.sqrt(dx * dx + dz * dz)));
+        this.headPitch += (Math.max(-30.0F, Math.min(30.0F, pitch)) - this.headPitch) * Math.min(1.0F, dt * 5.0F);
+    }
+
+    /**
+     * The best free spot around you: a step to one side and slightly nearer the camera, where it
+     * is in full view. Null if there's no room. {@code stroll}: somewhere else it can walk to.
+     */
+    private Vector3f pickSpot(Floor floor, View view, Vector3f player, Vector3f eye, List<Vector3f> animals, boolean stroll) {
+        float cx = eye.x - player.x, cz = eye.z - player.z;
+        float length = (float) Math.sqrt(cx * cx + cz * cz);
+        if (length < 0.01F) return null;
+        cx /= length;
+        cz /= length;
+        Vector3f best = null;
+        float bestScore = Float.NEGATIVE_INFINITY;
+        List<Vector3f> options = new ArrayList<>();
+        for (int ring = 0; ring < 4; ring++) {
+            float radius = 0.9F + ring * 0.35F;
+            for (int i = 0; i < 24; i++) {
+                double angle = Math.PI * 2.0 * i / 24;
+                options.add(new Vector3f(player.x + (float) Math.sin(angle) * radius, player.y,
+                        player.z + (float) Math.cos(angle) * radius));
+            }
+        }
+        for (Vector3f spot : options) {
+            if (!free(floor, spot, player, eye, animals)) continue;
+            if (stroll && (flat(spot, this.pos) < 0.7F || !this.clearWay(floor, spot, player))) continue;
+            float ox = spot.x - player.x, oz = spot.z - player.z;
+            float front = ox * cx + oz * cz;
+            float side = Math.abs(ox * cz - oz * cx);
+            float score = -Math.abs(side - 1.2F) - Math.abs(front - 0.5F) * 0.7F;
+            if (!view.shows(spot)) score -= 10.0F;
+            if (stroll) score += this.random.nextFloat() * 1.2F;
+            if (score > bestScore) {
+                bestScore = score;
+                best = spot.setComponent(1, floor.height(spot.x, spot.z));
+            }
+        }
+        return best;
+    }
+
+    private static boolean free(Floor floor, Vector3f spot, Vector3f player, Vector3f eye, List<Vector3f> animals) {
+        return onFloor(floor, spot.x, spot.z, player.y) && flat(spot, eye) > CAMERA_GAP && !crowded(spot, player, animals, 1.0F);
+    }
+
+    /** Whether the spot and a little room around it can be stood on, without climbing anything. */
+    private static boolean onFloor(Floor floor, float x, float z, float level) {
+        float r = 0.2F;
+        for (int i = 0; i < 4; i++) {
+            float ground = floor.height(x + (i % 2 == 0 ? -r : r), z + (i < 2 ? -r : r));
+            if (!(Math.abs(ground - level) <= MAX_STEP)) return false; // also when it's NaN
+        }
+        return true;
+    }
+
+    private static boolean crowded(Vector3f spot, Vector3f player, List<Vector3f> animals, float share) {
+        if (flat(spot, player) < PLAYER_GAP * share) return true;
+        for (Vector3f animal : animals) {
+            if (flat(spot, animal) < ANIMAL_GAP * share) return true;
+        }
+        return false;
+    }
+
+    private boolean clearWay(Floor floor, Vector3f to, Vector3f player) {
+        int steps = Math.max(1, (int) (flat(this.pos, to) / 0.15F));
+        for (int i = 1; i <= steps; i++) {
+            float t = i / (float) steps;
+            Vector3f at = new Vector3f(this.pos).lerp(to, t);
+            if (!onFloor(floor, at.x, at.z, player.y) || flat(at, player) < PLAYER_GAP * 0.8F) return false;
+        }
+        return true;
+    }
+
+    static float flat(Vector3f a, Vector3f b) {
+        float dx = a.x - b.x, dz = a.z - b.z;
+        return (float) Math.sqrt(dx * dx + dz * dz);
+    }
+
+    static float yawTo(Vector3f from, Vector3f to) {
+        return (float) Math.toDegrees(Math.atan2(-(to.x - from.x), to.z - from.z));
+    }
+
+    static float wrap(float degrees) {
+        float d = degrees % 360.0F;
+        if (d >= 180.0F) d -= 360.0F;
+        if (d < -180.0F) d += 360.0F;
+        return d;
+    }
+
+    private static float turnTowards(float from, float to, float most) {
+        float d = wrap(to - from);
+        return from + Math.max(-most, Math.min(most, d));
+    }
+}

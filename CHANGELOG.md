@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.61.0
+- With [Dreams Menu](https://modrinth.com/mod/dreams-menu) installed (Minecraft 1.21.11 and newer), your pet is on the title screen too, next to you, the wolf and the fox. It wears the skin and outfit you picked, looks around, strolls, sits down for a bit and makes way for the other two. Click it to pet it. Turn it off with Title pet in the Menagerie's Settings tab
+
 ## 0.60.0
 - Every ready pet now has an idle habit of its own, played now and then while you stand still. Cats stretch, foxes creep and wiggle before a pounce, wolves chase their tail, rabbits stand up to look around, chickens scratch and peck, pandas somersault, parrots bob, axolotls wriggle, bees do the waggle dance and copper golems turn round in clockwork steps
 - Two new secrets: a copper golem may offer you a poppy, and a parrot sheds a feather now and then (only for show, like the chicken's egg)

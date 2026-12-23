@@ -195,6 +195,8 @@ public class PetsConfig implements ConfigData {
     public Boolean sharePet = false;
     /** The pet-sharing relay to use; blank means the public one. */
     public String relayUrl = "";
+    /** Show the pet on Dreams Menu's title screen, when that mod is installed. */
+    public Boolean titlePet = true;
     /** Friendship points per pet, as {@code "fox=120;cat=30"} (see Friendship). */
     public String friendship = "";
     /** What each pet wears, as {@code "wolf=straw_hat-bandana-red"} (see Outfit). */

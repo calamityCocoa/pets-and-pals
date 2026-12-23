@@ -70,6 +70,14 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
         }
     }
 
+    /** Dresses and poses a state made by hand, for a pet that isn't in a world. */
+    public void dress(U state, String species, BodyPose pose) {
+        this.bodyPoses.put(state, pose);
+        HeadFit fit = HeadFit.of(species);
+        Outfit outfit = fit == null ? Outfit.NONE : Wardrobe.get(species);
+        if (!outfit.isEmpty()) this.outfits.put(state, new OutfitLayer.Worn(outfit, fit));
+    }
+
     /** Body language goes here, not in submit, so the name tag stays level above the pet. */
     @Override
     protected void setupRotations(U state, com.mojang.blaze3d.vertex.PoseStack poseStack, float bodyRot, float scale) {

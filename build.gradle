@@ -236,7 +236,9 @@ afterEvaluate {
                         renderingDir + 'PetRaftRenderer.java', renderingDir + 'PetRenderers.java',
                         renderingDir + 'PackPetRenderer.java', renderingDir + 'MobBaker.java',
                         renderingDir + 'OutfitLayer.java',
-                        'io/github/aaronateataco/petsandpals/share/**'
+                        'io/github/aaronateataco/petsandpals/share/**',
+                        'io/github/aaronateataco/petsandpals/compat/dreamsmenu/**',
+                        'io/github/aaronateataco/petsandpals/mixin/dreamsmenu/**'
             } else {
                 exclude renderingDir + 'legacy/**'
             }
@@ -388,6 +390,8 @@ loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 // unit tests cover the client-side API too (the addon registry lives there)
 sourceSets {
     test {
+        // the Dreams Menu title pet needs render states, like the code it tests
+        if (stonecutter.eval(mc, "<1.21.2")) java.exclude 'io/github/aaronateataco/petsandpals/compat/dreamsmenu/**'
         compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output
         runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output
     }

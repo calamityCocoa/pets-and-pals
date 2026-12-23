@@ -29,6 +29,11 @@ public final class BodyPose {
                 body.roll(partialTick), body.pitch(partialTick), body.yaw(partialTick), middle);
     }
 
+    /** Body language for a pet that isn't in a world, such as on a title screen. */
+    public static BodyPose still(float height, float width, float roll) {
+        return new BodyPose(height, width, roll, 0.0F, 0.0F, 0.0F);
+    }
+
     public void apply(PoseStack poseStack) {
         if (this.yaw != 0.0F) ClientCompat.rotate(poseStack, com.mojang.math.Axis.YP.rotationDegrees(-this.yaw));
         if (this.pitch != 0.0F) {
