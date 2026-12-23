@@ -87,12 +87,14 @@ public final class TitlePet {
     public static void render(Object scene, Object buffers) {
         if (!wanted()) return;
         int light;
+        Vector3f eye;
         Method getBuffer;
         try {
             // not in the skin and face editors, in space or while a kick cutscene plays
             if (!onTitle(scene)) return;
             live(scene);
-            if (!brain.placed() || TitlePetBrain.flat(brain.pos, eye(scene)) < 0.9F) return;
+            eye = eye(scene);
+            if (!brain.placed() || TitlePetBrain.flat(brain.pos, eye) < 0.9F) return;
             Object world = get(scene, "world");
             light = (int) call(method(world.getClass(), "packedLight", BlockPos.class), world,
                     BlockPos.containing(brain.pos.x, brain.pos.y + 0.5F, brain.pos.z));
@@ -103,7 +105,10 @@ public final class TitlePet {
         }
         String pet = Central.CONFIG.activePet;
         try {
-            draw(pet, new PoseStack(), light, type -> (VertexConsumer) call(getBuffer, buffers, type));
+            // Dreams Menu draws its scene relative to the camera, whose rotation is already set up
+            PoseStack stack = new PoseStack();
+            stack.translate(-eye.x, -eye.y, -eye.z);
+            draw(pet, stack, light, type -> (VertexConsumer) call(getBuffer, buffers, type));
         } catch (RuntimeException | LinkageError e) {
             failed = pet;
             PetsInitializer.LOGGER.warn("[Pets&Pals] Can't show {} on the Dreams Menu title screen", pet, e);
@@ -404,5 +409,12 @@ public final class TitlePet {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Couldn't call " + method, e);
         }
+    }
+
+    public static int debugged;
+
+    public static void debug(String where, PoseStack stack, Object buffers) { // TEMP
+        if (debugged++ % 400 > 5) return;
+        System.out.println("[pets-and-pals-title] DEBUG " + where + " " + buffers.getClass().getName() + " " + stack.last().pose().toString().replace('\n', '|'));
     }
 }

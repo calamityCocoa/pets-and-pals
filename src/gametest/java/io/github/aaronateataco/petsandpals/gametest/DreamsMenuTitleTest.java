@@ -51,7 +51,7 @@ final class DreamsMenuTitleTest {
         System.out.println("[pets-and-pals-title] the pet is under the mouse around " + java.util.Arrays.toString(over));
         context.getInput().setCursorPos(over[0], over[1]);
         context.waitTick();
-        context.getInput().pressMouse(0);
+        context.getInput().pressMouse(io.github.aaronateataco.petsandpals.ClientCompat.LEFT_MOUSE);
         context.waitTick();
         shoot(context, "petted");
         if (context.computeOnClient(client -> TitlePet.brain().joy()) <= 0.0F) throw new AssertionError("clicking the pet should pet it");
