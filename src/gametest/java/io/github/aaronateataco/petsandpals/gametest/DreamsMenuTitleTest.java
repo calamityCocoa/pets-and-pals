@@ -42,7 +42,9 @@ final class DreamsMenuTitleTest {
         }
 
         if ("1".equals(System.getenv("PETS_TITLE_FILM"))) {
-            for (String pet : List.of("cat", "fox", "wolf", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda")) film(context, pet);
+            context.runOnClient(client -> setScene("room"));
+            seconds(context, 3);
+            for (String pet : List.of("cat", "wolf", "rabbit")) film(context, pet);
             for (String scene : List.of("room", "snowy_glade", "campfire_night", "northern_lights")) {
                 context.runOnClient(client -> setScene(scene));
                 seconds(context, 3);
@@ -53,8 +55,11 @@ final class DreamsMenuTitleTest {
                 }
             }
         }
+        campfire(context);
         if (!missing.isEmpty()) throw new AssertionError("no pet on the title screen for " + missing);
 
+        context.runOnClient(client -> setScene("room"));
+        seconds(context, 3);
         // a real click on where the pet is drawn pets it
         context.runOnClient(client -> Central.CONFIG.activePet = "cat");
         seconds(context, 1);
@@ -83,6 +88,127 @@ final class DreamsMenuTitleTest {
         context.waitTicks(5);
         context.takeScreenshot("title-menagerie-settings");
         context.setScreen(() -> null);
+    }
+
+    /**
+     * The scene with a wolf and a fox: your pet takes over from them, or one of them looks like
+     * it. Goes through what the scene does with its animals and takes pictures on the way.
+     */
+    private static void campfire(ClientGameTestContext context) {
+        context.runOnClient(client -> setScene("campfire_night"));
+        seconds(context, 3);
+        for (String pet : List.of("cat", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda")) {
+            boolean[] speaks = context.computeOnClient(client -> new boolean[]{TitlePet.voiceOf(pet, false) != null, TitlePet.voiceOf(pet, true) != null});
+            System.out.println("[pets-and-pals-title] voice of " + pet + ": calm " + speaks[0] + ", hurt " + speaks[1]);
+            // copper golems only clank when they're hit
+            if (!speaks[1] || !speaks[0] && !pet.equals("copper_golem")) throw new AssertionError("no voice for the " + pet);
+        }
+        boolean film = "1".equals(System.getenv("PETS_TITLE_FILM"));
+        List<String> pets = film ? List.of("cat", "fox", "wolf", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda") : List.of("cat", "fox", "wolf");
+        for (String pet : pets) {
+            boolean own = pet.equals("fox") || pet.equals("wolf");
+            context.runOnClient(client -> {
+                Central.CONFIG.activePet = pet;
+                Central.CONFIG.foxSkin = "snow";
+                Central.CONFIG.wolfSkin = "black";
+                Central.CONFIG.outfits = "cat=top_hat-bow_tie-red;fox=straw_hat-bandana-blue;wolf=top_hat-bandana-red";
+            });
+            seconds(context, 2);
+            String role = context.computeOnClient(client -> TitlePet.role(scene()));
+            if (!role.equals(own ? "dressed" : "instead")) throw new AssertionError(pet + " is " + role + " by the campfire");
+            if (pet.equals("fox")) {
+                String asleep = context.computeOnClient(client -> io.github.aaronateataco.petsandpals.compat.dreamsmenu.TitleStandIn.skin(
+                        net.minecraft.resources.Identifier.withDefaultNamespace("textures/entity/fox/fox_sleep.png")).toString());
+                if (!asleep.contains("snow") || !asleep.contains("sleep")) throw new AssertionError("a sleeping snow fox is drawn as " + asleep);
+            }
+            java.awt.image.BufferedImage sheet = new java.awt.image.BufferedImage(8 * 300, 4 * 225, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.nio.file.Path folder = null;
+            String animal = pet.equals("fox") ? "fox" : "wolf";
+            List<String> acts = own ? List.of("startPet " + animal, "startPounce", "hit " + animal, "baby")
+                    : List.of("startPet fox", "startHowl", "hit " + animal, "startChase wolf fox");
+            for (int row = 0; row < acts.size(); row++) {
+                String[] act = acts.get(row).split(" ");
+                context.runOnClient(client -> tell(act));
+                if (act[0].equals("startPet") && !own) {
+                    Object petted = context.computeOnClient(client -> field(field(scene(), "animals"), "petted") == field(field(scene(), "animals"), "wolf"));
+                    if (!Boolean.TRUE.equals(petted)) throw new AssertionError("petting the hidden fox should pet the " + pet);
+                }
+                for (int column = 0; column < 8; column++) {
+                    milliseconds(context, act[0].equals("hit") ? 150 : 550);
+                    folder = frame(context, sheet, column, row);
+                }
+                seconds(context, act[0].equals("startPet") ? 4 : act[0].equals("startPounce") ? 14 : 1);
+                context.runOnClient(client -> Central.CONFIG.isBaby = false);
+            }
+            try {
+                javax.imageio.ImageIO.write(sheet, "png", folder.resolve("title-camp-" + pet + ".png").toFile());
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
+            seconds(context, 8); // back from the run
+            shoot(context, "camp-" + pet);
+        }
+        // the menu's own two are back without a title pet
+        context.runOnClient(client -> Central.CONFIG.titlePet = false);
+        seconds(context, 2);
+        context.takeScreenshot("title-camp-off");
+        context.runOnClient(client -> Central.CONFIG.titlePet = true);
+    }
+
+    /** Makes Dreams Menu's campfire scene do one of its things now. */
+    private static void tell(String... act) {
+        if (act[0].equals("baby")) {
+            Central.CONFIG.isBaby = true;
+            return;
+        }
+        Object animals = field(scene(), "animals");
+        try {
+            for (java.lang.reflect.Method m : animals.getClass().getDeclaredMethods()) {
+                if (!m.getName().equals(act[0])) continue;
+                m.setAccessible(true);
+                if (act[0].equals("hit")) {
+                    m.invoke(animals, act[1].equals("wolf") ? 0 : 1, new org.joml.Vector3f((org.joml.Vector3f) field(field(animals, act[1]), "pos")), new org.joml.Vector3f(0, 0, 1));
+                } else {
+                    Object[] who = new Object[act.length - 1];
+                    for (int i = 0; i < who.length; i++) who[i] = field(animals, act[i + 1]);
+                    m.invoke(animals, who);
+                }
+                return;
+            }
+            throw new AssertionError("Dreams Menu has no " + act[0]);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu's " + act[0] + " failed", e);
+        }
+    }
+
+    private static Object field(Object owner, String name) {
+        try {
+            java.lang.reflect.Field field = owner.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(owner);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu changed " + name, e);
+        }
+    }
+
+    private static Object scene() {
+        try {
+            return Class.forName("dreamsmenu.scene.MenuScene").getMethod("get").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu changed its scene", e);
+        }
+    }
+
+    private static java.nio.file.Path frame(ClientGameTestContext context, java.awt.image.BufferedImage sheet, int column, int row) {
+        java.nio.file.Path shot = context.takeScreenshot("frame");
+        try {
+            java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(shot.toFile());
+            sheet.createGraphics().drawImage(image, column * 300, row * 225, (column + 1) * 300, (row + 1) * 225, 600, 220, 1240, 700, null);
+            java.nio.file.Files.delete(shot);
+        } catch (java.io.IOException e) {
+            throw new AssertionError("couldn't film the pet", e);
+        }
+        return shot.getParent();
     }
 
     /** One picture of many moments: a walk, sitting down and its habit, row by row. */
@@ -149,6 +275,8 @@ final class DreamsMenuTitleTest {
 
     private static void shoot(ClientGameTestContext context, String name) {
         String where = context.computeOnClient(client -> {
+            String role = TitlePet.role(scene());
+            if (role.equals("dressed")) return role;
             TitlePetBrain brain = TitlePet.brain();
             return brain == null ? null : "pos=" + brain.pos + " walking=" + brain.walking() + " sitting=" + brain.sitting();
         });
@@ -159,7 +287,11 @@ final class DreamsMenuTitleTest {
 
     /** Dreams Menu animates by the clock, not by ticks. */
     private static void seconds(ClientGameTestContext context, int seconds) {
-        long until = System.currentTimeMillis() + seconds * 1000L;
+        milliseconds(context, seconds * 1000L);
+    }
+
+    private static void milliseconds(ClientGameTestContext context, long time) {
+        long until = System.currentTimeMillis() + time;
         while (System.currentTimeMillis() < until) context.waitTick();
     }
 
@@ -184,12 +316,7 @@ final class DreamsMenuTitleTest {
 
     /** The middle of where clicks reach the pet, in window pixels. */
     private static double[] petOnScreen(net.minecraft.client.Minecraft client) {
-        Object scene;
-        try {
-            scene = Class.forName("dreamsmenu.scene.MenuScene").getMethod("get").invoke(null);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Dreams Menu changed its scene", e);
-        }
+        Object scene = scene();
         int width = client.getWindow().getScreenWidth(), height = client.getWindow().getScreenHeight();
         double x = 0, y = 0;
         int found = 0;

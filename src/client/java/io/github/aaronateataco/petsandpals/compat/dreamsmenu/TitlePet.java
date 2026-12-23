@@ -35,6 +35,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -58,7 +59,12 @@ import java.util.function.Consumer;
 
 /**
  * Your pet in <a href="https://modrinth.com/mod/dreams-menu">Dreams Menu</a>'s title screen,
- * next to your player and that mod's own wolf and fox.
+ * next to your player.
+ *
+ * <p>One scene has a wolf and a fox of its own. If your pet is one of those, that animal gets your
+ * pet's looks (see {@link TitleStandIn}). Any other pet takes the wolf's place there: Dreams Menu
+ * still decides what it does, from strolls to being petted or hit by a snowball, and the fox is
+ * left out.
  *
  * <p>There is no world on a title screen, so there is no pet entity either: the pet's own
  * renderer is given a render state filled in here, and what it submits is written straight into
@@ -94,7 +100,13 @@ public final class TitlePet {
     private static String failed;
     private static boolean unhooked, noShadow;
 
-    private static boolean wanted() {
+    private static final TitlePetBrain.Lead LEAD = new TitlePetBrain.Lead();
+    private static boolean shaking;
+    /** Where the fox really is while it's hidden. */
+    private static Vector3f foxSpot;
+    private static final Random RANDOM = new Random();
+
+    static boolean wanted() {
         return !unhooked && Central.CONFIG != null && Boolean.TRUE.equals(Central.CONFIG.petOn)
                 && !Boolean.FALSE.equals(Central.CONFIG.titlePet)
                 && Central.CONFIG.activePet != null && !Central.CONFIG.activePet.equals(failed);
@@ -102,7 +114,164 @@ public final class TitlePet {
 
     /** What the pet is doing, for the in-game tests; null while there's none in the scene. */
     public static TitlePetBrain brain() {
-        return wanted() && brain != null && brain.placed() ? brain : null;
+        return wanted() && brain != null && brain.placed() && room.get() != null ? brain : null;
+    }
+
+    /** How your pet is in the scene, for the in-game tests: "own", "instead" of the menu's animals or "dressed" as one of them. */
+    public static String role(Object scene) {
+        try {
+            if (!wanted() || get(scene, "room") == null) return "none";
+            if (get(scene, "animals") == null) return "own";
+            return TitleStandIn.kind() != null ? "dressed" : "instead";
+        } catch (ReflectiveOperationException e) {
+            return "none";
+        }
+    }
+
+    /** The scene's own animals, if your pet takes their place. */
+    private static boolean replaces(Object animals) {
+        return animals != null && wanted() && TitleStandIn.kind() == null;
+    }
+
+    /** Draws the pet and none of the scene's own animals. False to leave them alone. */
+    public static boolean renderInstead(Object animals, PoseStack stack, Object buffers, Object world, Vector3f eye) {
+        if (!replaces(animals)) return false;
+        String pet = Central.CONFIG.activePet;
+        try {
+            follow(animals);
+            if (TitlePetBrain.flat(brain.pos, eye) < 0.9F) return true;
+            Buffers target = buffers(buffers);
+            int light = light(world, 1.0F); // like the scene lights its own animals
+            stack.pushPose();
+            try {
+                draw(pet, stack, light, target);
+            } finally {
+                stack.popPose();
+            }
+        } catch (ReflectiveOperationException e) {
+            unhook(e);
+            return false;
+        } catch (RuntimeException | LinkageError e) {
+            failed = pet;
+            PetsInitializer.LOGGER.warn("[Pets&Pals] Can't show {} on the Dreams Menu title screen", pet, e);
+            return false;
+        }
+        return !pet.equals(failed);
+    }
+
+    /** Moves the pet to where the scene's wolf is, in the same mood. */
+    private static void follow(Object animals) throws ReflectiveOperationException {
+        float dt = enter(animals);
+        Object wolf = get(animals, "wolf");
+        TitlePetBrain.Lead lead = LEAD;
+        lead.pos.set((Vector3f) get(wolf, "pos"));
+        lead.yaw = number(wolf, "yaw") + number(wolf, "fxYaw");
+        lead.headTurn = number(wolf, "headYaw");
+        lead.headPitch = number(wolf, "headPitch");
+        lead.legs = number(wolf, "swing");
+        lead.stride = number(wolf, "swingAmount");
+        lead.lift = Math.max(0.0F, number(wolf, "hop") + number(wolf, "fxHop"));
+        lead.pitch = number(wolf, "pitch") + number(wolf, "fxPitch");
+        lead.roll = number(wolf, "fxRoll");
+        float blend = number(wolf, "poseBlend");
+        lead.sit = down(get(wolf, "fromPose")) * (1.0F - blend) + down(get(wolf, "pose")) * blend;
+        String scene = ((Enum<?>) get(animals, "scene")).name();
+        boolean mine = get(animals, "petted") == wolf;
+        lead.petted = mine && scene.equals("PET");
+        lead.close = mine && (lead.petted || scene.equals("PET_APPROACH"));
+        boolean shakes = ((Enum<?>) get(get(wolf, "alert"), "state")).name().equals("SHAKING");
+        if (shakes && !shaking) brain.shake();
+        shaking = shakes;
+        brain.follow(dt, lead);
+    }
+
+    private static float number(Object owner, String name) throws ReflectiveOperationException {
+        return (float) get(owner, name);
+    }
+
+    private static float down(Object pose) {
+        return ((Enum<?>) pose).name().equals("STAND") ? 0.0F : 1.0F;
+    }
+
+    /** The scene wants its animals to do something that takes a wolf and a fox. True if the pet does its own thing instead. */
+    public static boolean ownIdea(Object animals) {
+        if (!replaces(animals)) return false;
+        try {
+            if (RANDOM.nextInt(3) == 0) {
+                // a run around the camp, just for fun
+                Object wolf = get(animals, "wolf");
+                call(method(animals.getClass(), "startChase", wolf.getClass(), wolf.getClass()), animals, wolf, get(animals, "fox"));
+            } else if (brain != null) {
+                brain.showOff();
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            unhook(e);
+        }
+        return true;
+    }
+
+    /** True if the hidden fox was about to be petted; the pet is petted instead. */
+    public static boolean petInstead(Object animals, Object animal) {
+        if (!replaces(animals)) return false;
+        try {
+            Object wolf = get(animals, "wolf");
+            if (animal == wolf) return false;
+            call(method(animals.getClass(), "startPet", wolf.getClass()), animals, wolf);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            unhook(e);
+            return false;
+        }
+    }
+
+    /** Puts the fox out of reach of clicks and snowballs while it isn't shown, and back. */
+    public static void hideFox(Object animals, boolean hide) {
+        if (hide ? !replaces(animals) || foxSpot != null : foxSpot == null) return;
+        try {
+            Vector3f pos = (Vector3f) get(get(animals, "fox"), "pos");
+            if (hide) {
+                foxSpot = new Vector3f(pos);
+                pos.y -= 500.0F;
+            } else {
+                pos.set(foxSpot);
+                foxSpot = null;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            foxSpot = null;
+            unhook(e);
+        }
+    }
+
+    /** The sound a kind of pet makes, or null if it's a quiet one. */
+    public static SoundEvent voiceOf(String pet, boolean ouch) {
+        Identifier own = pet.contains(":") ? Identifier.tryParse(pet) : Identifier.withDefaultNamespace(pet);
+        if (own == null) return null;
+        // most have an ambient sound; axolotls idle and bees buzz
+        for (String kind : ouch ? new String[]{"hurt"} : new String[]{"ambient", "idle_air", "loop"}) {
+            SoundEvent voice = BuiltInRegistries.SOUND_EVENT.getOptional(Identifier.fromNamespaceAndPath(own.getNamespace(),
+                    "entity." + own.getPath() + "." + kind)).orElse(null);
+            if (voice != null) return voice;
+        }
+        return null;
+    }
+
+    /** Plays the pet's own voice for a wolf's or fox's. Null to leave the sound alone, or whether it was played. */
+    public static Boolean voice(SoundEvent sound, String name, float volume, float pitch, double x, double y, double z) {
+        try {
+            Class<?> menu = Class.forName("dreamsmenu.scene.MenuScene", false, TitlePet.class.getClassLoader());
+            if (!replaces(get(call(method(menu, "get"), null), "animals"))) return null;
+            Identifier id = BuiltInRegistries.SOUND_EVENT.getKey(sound);
+            if (id == null || !id.getPath().startsWith("entity.wolf") && !id.getPath().startsWith("entity.fox")) return null;
+            if (id.getPath().endsWith("shake")) return null; // snow coming off sounds the same on anyone
+            boolean ouch = id.getPath().contains("hurt") || id.getPath().contains("whine") || id.getPath().contains("death");
+            SoundEvent voice = voiceOf(Central.CONFIG.activePet, ouch);
+            if (voice == null) return false; // better silent than barking
+            Class<?> sounds = Class.forName("dreamsmenu.audio.MenuSfx", false, TitlePet.class.getClassLoader());
+            return (Boolean) call(method(sounds, "event", SoundEvent.class, String.class, float.class, float.class, double.class, double.class, double.class),
+                    null, voice, name, volume, pitch, x, y, z);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 
     /** Draws the pet with the scene's animals. */
@@ -111,15 +280,15 @@ public final class TitlePet {
         if (!wanted()) return;
         int light;
         PoseStack stack;
-        Method getBuffer;
+        Buffers getBuffer;
         try {
             // not in the skin and face editors, in space or while a kick cutscene plays
-            if (!onTitle(scene)) return;
+            if (!onTitle(scene) || get(scene, "animals") != null) return; // see renderInstead
             live(scene);
             if (!brain.placed() || TitlePetBrain.flat(brain.pos, eye(scene)) < 0.9F) return;
             Object world = get(scene, "world");
-            light = light(world);
-            getBuffer = bufferGetter(buffers.getClass());
+            light = light(world, 0.12F);
+            getBuffer = buffers(buffers);
             // the same view the scene draws its player and animals with
             Object camera = get(scene, "camera");
             stack = (PoseStack) call(method(camera.getClass(), "viewPoseStack"), camera);
@@ -129,7 +298,7 @@ public final class TitlePet {
         }
         String pet = Central.CONFIG.activePet;
         try {
-            draw(pet, stack, light, type -> (VertexConsumer) call(getBuffer, buffers, type));
+            draw(pet, stack, light, getBuffer);
         } catch (RuntimeException | LinkageError e) {
             failed = pet;
             PetsInitializer.LOGGER.warn("[Pets&Pals] Can't show {} on the Dreams Menu title screen", pet, e);
@@ -145,7 +314,7 @@ public final class TitlePet {
         shadowDrawn = true; // before drawing: that comes through here again
         try {
             Object scene = call(method(Class.forName("dreamsmenu.scene.MenuScene", false, effects.getClass().getClassLoader()), "get"), null);
-            if (scene == null || !onTitle(scene) || room.get() != get(scene, "room") || !brain.placed()) return;
+            if (scene == null || !onTitle(scene) || stage(scene) == null || room.get() != stage(scene) || !brain.placed()) return;
             String pet = Central.CONFIG.activePet;
             Consumer<VertexConsumer> shape = out -> {
                 VertexConsumer solid = solid(out);
@@ -172,10 +341,10 @@ public final class TitlePet {
         return (VertexConsumer) Proxy.newProxyInstance(VertexConsumer.class.getClassLoader(), new Class<?>[]{VertexConsumer.class}, handler);
     }
 
-    private static int light(Object world) throws ReflectiveOperationException {
+    private static int light(Object world, float speed) throws ReflectiveOperationException {
         int here = (int) call(method(world.getClass(), "packedLight", BlockPos.class), world,
                 BlockPos.containing(brain.pos.x, brain.pos.y + 0.5F, brain.pos.z));
-        float ease = lit ? 0.12F : 1.0F;
+        float ease = lit ? speed : 1.0F;
         lit = true;
         blockLight += ((here & 0xFFFF) - blockLight) * ease;
         skyLight += ((here >>> 16) - skyLight) * ease;
@@ -196,8 +365,24 @@ public final class TitlePet {
     /** Moves the pet on by the time since the last frame. */
     private static void live(Object scene) throws ReflectiveOperationException {
         Object layout = get(scene, "room");
-        if (room.get() != layout) {
-            room = new WeakReference<>(layout);
+        float dt = enter(layout);
+        float width = width();
+        Object player = get(scene, "player");
+        Vector3f feet = (Vector3f) call(method(player.getClass(), "feet"), player);
+        brain.update(dt, floor(scene, layout, feet.y), view(scene, width), feet, eye(scene), List.of());
+    }
+
+    /** What the pet's brain belongs to: the scene's animals, if it has any, or its layout. */
+    private static Object stage(Object scene) throws ReflectiveOperationException {
+        Object animals = get(scene, "animals");
+        if (animals == null) return get(scene, "room");
+        return replaces(animals) ? animals : null;
+    }
+
+    /** Gets the brain ready for the pet and the scene of now. Returns the seconds since the last frame. */
+    private static float enter(Object stage) {
+        if (room.get() != stage) {
+            room = new WeakReference<>(stage);
             brain = new TitlePetBrain(new Random());
             lit = false;
             lastNanos = System.nanoTime();
@@ -206,20 +391,15 @@ public final class TitlePet {
         float dt = Math.min(0.1F, (now - lastNanos) / 1.0e9F);
         lastNanos = now;
         EntityType<?> type = typeOf(Central.CONFIG.activePet);
-        float width = type == null ? 0.6F : Math.max(0.3F, type.getWidth() * size() * fit(type));
         petHeight = type == null ? 0.6F : type.getHeight() * size() * fit(type);
-        brain.become(PetHabit.of(shortName()), width, shortName().equals("rabbit"));
+        brain.become(PetHabit.of(shortName()), width(), shortName().equals("rabbit"));
         brain.lively = AbstractPet.lifelike.getAsBoolean();
-        Object player = get(scene, "player");
-        Vector3f feet = (Vector3f) call(method(player.getClass(), "feet"), player);
-        // the wolf and the fox only live in some of the scenes
-        Object animals = get(scene, "animals");
-        List<Vector3f> others = new ArrayList<>();
-        if (animals != null) {
-            others.add((Vector3f) get(get(animals, "wolf"), "pos"));
-            others.add((Vector3f) get(get(animals, "fox"), "pos"));
-        }
-        brain.update(dt, floor(scene, layout, animals, feet.y), view(scene, width), feet, eye(scene), others);
+        return dt;
+    }
+
+    private static float width() {
+        EntityType<?> type = typeOf(Central.CONFIG.activePet);
+        return type == null ? 0.6F : Math.max(0.3F, type.getWidth() * size() * fit(type));
     }
 
     /** Which spots the camera shows, with some space left to the edges of the window and none of the menu in front. */
@@ -270,13 +450,11 @@ public final class TitlePet {
     }
 
     /** How high the ground is at a spot of the scene: its blocks, and the furniture built from loose boxes. */
-    private static TitlePetBrain.Floor floor(Object scene, Object layout, Object animals, float level) throws ReflectiveOperationException {
+    private static TitlePetBrain.Floor floor(Object scene, Object layout, float level) throws ReflectiveOperationException {
         BlockGetter world = (BlockGetter) get(scene, "world");
         List<?> boxes = (List<?>) get(layout, "boxes");
-        Method walkable = animals == null ? null : method(animals.getClass(), "walkableCell", int.class, int.class);
         return (x, z) -> {
             int cellX = (int) Math.floor(x), cellZ = (int) Math.floor(z), cellY = (int) Math.floor(level);
-            if (walkable != null && !(boolean) call(walkable, animals, cellX, cellZ)) return Float.NaN;
             BlockPos at = new BlockPos(cellX, cellY, cellZ);
             double height = top(world, at);
             if (height <= 0.0 && top(world, at.below()) < 1.0) return Float.NaN; // nothing to stand on
@@ -305,6 +483,11 @@ public final class TitlePet {
 
     /** A click on the title screen that no button took. True if it petted the pet. */
     public static boolean click(Object scene, double mouseX, double mouseY, int width, int height) {
+        try {
+            if (get(scene, "animals") != null) return false; // the scene pets it like its own
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
         if (!hits(scene, mouseX, mouseY, width, height)) return false;
         brain.pet();
         return true;
@@ -314,7 +497,7 @@ public final class TitlePet {
     public static boolean hits(Object scene, double mouseX, double mouseY, int width, int height) {
         if (brain() == null || width <= 0 || height <= 0) return false;
         try {
-            if (!onTitle(scene) || room.get() != get(scene, "room")) return false;
+            if (!onTitle(scene) || stage(scene) == null || room.get() != stage(scene)) return false;
             Object camera = get(scene, "camera");
             Vector3f[] ray = (Vector3f[]) call(method(camera.getClass(), "ray", float.class, float.class, float.class), camera,
                     (float) (mouseX / width * 2.0 - 1.0), (float) (1.0 - mouseY / height * 2.0), width / (float) height);
@@ -339,8 +522,21 @@ public final class TitlePet {
         return FLOATERS.contains(shortName()) ? 0.45F + 0.07F * (float) Math.sin(brain.age * 2.0F) : 0.0F;
     }
 
-    private interface Buffers {
+    interface Buffers {
         VertexConsumer get(RenderType type);
+    }
+
+    static Buffers buffers(Object buffers) {
+        Method getBuffer = bufferGetter(buffers.getClass());
+        return type -> (VertexConsumer) call(getBuffer, buffers, type);
+    }
+
+    @SuppressWarnings("rawtypes")
+    static EntityRenderer rendererOf(EntityType<?> type) {
+        if (type == null) return null;
+        EntityRenderState asking = new EntityRenderState();
+        asking.entityType = type;
+        return Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(asking);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -350,9 +546,7 @@ public final class TitlePet {
             failed = pet;
             return;
         }
-        EntityRenderState asking = new EntityRenderState();
-        asking.entityType = type;
-        EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(asking);
+        EntityRenderer renderer = rendererOf(type);
         if (renderer == null) return;
         EntityRenderState state = renderer.createRenderState();
         state.entityType = type;
@@ -375,6 +569,12 @@ public final class TitlePet {
             if (renderer instanceof PetRenderer petRenderer) petRenderer.dress(living, pet, pose);
         }
         stack.translate(brain.pos.x, brain.pos.y + lift, brain.pos.z);
+        if (brain.tiltPitch != 0.0F || brain.tiltRoll != 0.0F) {
+            ClientCompat.rotate(stack, com.mojang.math.Axis.YP.rotationDegrees(-brain.yaw));
+            ClientCompat.rotate(stack, com.mojang.math.Axis.XP.rotationDegrees(brain.tiltPitch));
+            ClientCompat.rotate(stack, com.mojang.math.Axis.ZP.rotationDegrees(brain.tiltRoll));
+            ClientCompat.rotate(stack, com.mojang.math.Axis.YP.rotationDegrees(brain.yaw));
+        }
         float fit = fit(type);
         if (fit < 1.0F) stack.scale(fit, fit, fit);
         SitBlend.amount = brain.sitAmount();
@@ -415,7 +615,7 @@ public final class TitlePet {
                 || state instanceof FoxRenderState || state instanceof CatRenderState;
     }
 
-    private static EntityType<?> typeOf(String pet) {
+    static EntityType<?> typeOf(String pet) {
         if (PetPacks.get(pet) != null) return PetsInitializer.MIMIC_PET;
         Identifier id = pet.contains(":") ? Identifier.tryParse(pet)
                 : Identifier.fromNamespaceAndPath(PetsInitializer.MOD_ID, pet.equals("sulfur_cube") ? "sulphur_cube" : "client" + pet.replace("_", ""));
@@ -475,7 +675,7 @@ public final class TitlePet {
         PetsInitializer.LOGGER.warn("[Pets&Pals] This Dreams Menu version works differently, so your pet won't show on its title screen", e);
     }
 
-    private static Object get(Object owner, String name) throws ReflectiveOperationException {
+    static Object get(Object owner, String name) throws ReflectiveOperationException {
         Field field = FIELDS.get(owner.getClass()).get(name);
         if (field == null) throw new NoSuchFieldException(owner.getClass().getName() + "." + name);
         return field.get(owner);
@@ -529,9 +729,9 @@ public final class TitlePet {
         }
     };
 
-    private static Method bufferGetter(Class<?> type) throws NoSuchMethodException {
+    private static Method bufferGetter(Class<?> type) {
         Method getter = BUFFER_GETTERS.get(type);
-        if (getter == null) throw new NoSuchMethodException("no buffer getter in " + type.getName());
+        if (getter == null) throw new IllegalStateException("no buffer getter in " + type.getName());
         return getter;
     }
 

@@ -20,7 +20,7 @@ jobs:
           - {mc: '1.21.11', game: '1.21.11', film: '1'}
           - {mc: '26.1.2', game: '26.1.2'}
           - {mc: '26.2', game: '26.2', film: '1'}
-          - {mc: '26.3', game: '26.3'}
+          - {mc: '26.3', game: '26.3', with: 'sodium'} # Sodium draws models its own way
           - {mc: '26.4.1', game: '26.4', args: '-Pminecraft_version=26.4'} # Dreams Menu refuses 26.4.1 itself
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +34,11 @@ jobs:
           mkdir -p title-mods
           url=$(curl -s "https://api.modrinth.com/v2/project/dreams-menu/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22${{ matrix.game }}%22%5D" | jq -r '.[0].files[0].url')
           echo "$url"; curl -sfL -o title-mods/dreams-menu.jar "$url"
+      - name: download the mod to try it with
+        if: ${{ matrix.with }}
+        run: |
+          url=$(curl -s "https://api.modrinth.com/v2/project/${{ matrix.with }}/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22${{ matrix.game }}%22%5D" | jq -r '.[0].files[0].url')
+          echo "$url"; curl -sfL -o "title-mods/${{ matrix.with }}.jar" "$url"
       - run: chmod +x ./gradlew && for i in 1 2 3; do ./gradlew help -q && break; sleep 20; done
       - name: run the title screen
         env:

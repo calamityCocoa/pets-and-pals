@@ -9,6 +9,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TitlePetBrainTest {
@@ -124,6 +125,51 @@ class TitlePetBrainTest {
             }
             assertEquals(habit == PetHabit.RABBIT, hopped);
             assertTrue(played, "never played its habit: " + habit);
+        }
+    }
+
+    @Test
+    void takesTheLeadOfTheScenesAnimal() {
+        TitlePetBrain brain = new TitlePetBrain(new Random(3));
+        brain.become(PetHabit.of("cat"), 0.6F, false);
+        TitlePetBrain.Lead lead = new TitlePetBrain.Lead();
+        lead.pos.set(2.0F, 1.0F, 3.0F);
+        lead.yaw = 90.0F;
+        lead.headTurn = -65.0F;
+        lead.sit = 1.0F;
+        for (int i = 0; i < 60; i++) brain.follow(0.05F, lead);
+        assertTrue(brain.placed());
+        assertEquals(2.0F, brain.pos.x);
+        assertEquals(90.0F, brain.yaw);
+        assertTrue(brain.headYaw > 25.0F && brain.headYaw < 90.0F, "looks to the same side");
+        assertEquals(1.0F, brain.sitAmount());
+
+        brain.showOff();
+        boolean stoodUp = false, played = false;
+        for (int i = 0; i < 40; i++) {
+            brain.follow(0.05F, lead);
+            stoodUp |= brain.sitAmount() < 0.05F;
+            played |= brain.body().habit() != null;
+        }
+        assertTrue(stoodUp && played, "stands up for its habit");
+        for (int i = 0; i < 200; i++) brain.follow(0.05F, lead);
+        assertEquals(1.0F, brain.sitAmount(), "and sits down again");
+
+        lead.close = true;
+        for (int i = 0; i < 40; i++) brain.follow(0.05F, lead);
+        assertTrue(brain.pos.x < 1.8F && brain.pos.x > 1.5F, "a step forward to your hand");
+        lead.close = false;
+        for (int i = 0; i < 40; i++) brain.follow(0.05F, lead);
+        assertEquals(2.0F, brain.pos.x);
+
+        lead.stride = 1.0F;
+        lead.sit = 0.0F;
+        brain.showOff();
+        brain.follow(0.05F, lead);
+        lead.stride = 0.0F;
+        for (int i = 0; i < 40; i++) {
+            brain.follow(0.05F, lead);
+            assertNull(brain.body().habit(), "busy when asked, so it forgets about it");
         }
     }
 }
