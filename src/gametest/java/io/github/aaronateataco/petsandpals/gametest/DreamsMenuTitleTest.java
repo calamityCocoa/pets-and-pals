@@ -30,10 +30,6 @@ final class DreamsMenuTitleTest {
         context.runOnClient(client -> skipFirstLaunch());
         context.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
         seconds(context, 12); // the first time, the camera flies in
-        if (true) {
-            probe(context);
-            return;
-        }
         for (String scene : List.of("room", "snowy_glade", "campfire_night", "northern_lights")) {
             context.runOnClient(client -> setScene(scene));
             seconds(context, 6);
@@ -46,7 +42,9 @@ final class DreamsMenuTitleTest {
         }
 
         if ("1".equals(System.getenv("PETS_TITLE_FILM"))) {
-            for (String pet : List.of("cat", "fox", "wolf", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda")) film(context, pet);
+            context.runOnClient(client -> setScene("room"));
+            seconds(context, 3);
+            for (String pet : List.of("cat", "wolf", "rabbit")) film(context, pet);
             for (String scene : List.of("room", "snowy_glade", "campfire_night", "northern_lights")) {
                 context.runOnClient(client -> setScene(scene));
                 seconds(context, 3);
@@ -57,8 +55,11 @@ final class DreamsMenuTitleTest {
                 }
             }
         }
+        campfire(context);
         if (!missing.isEmpty()) throw new AssertionError("no pet on the title screen for " + missing);
 
+        context.runOnClient(client -> setScene("room"));
+        seconds(context, 3);
         // a real click on where the pet is drawn pets it
         context.runOnClient(client -> Central.CONFIG.activePet = "cat");
         seconds(context, 1);
@@ -89,87 +90,114 @@ final class DreamsMenuTitleTest {
         context.setScreen(() -> null);
     }
 
-    private static Object at(Object o, String n) {
-        try {
-            var f = o.getClass().getDeclaredField(n);
-            f.setAccessible(true);
-            return f.get(o);
-        } catch (ReflectiveOperationException e) { return "?"; }
-    }
-
-    private static Object animals() throws ReflectiveOperationException {
-        return at(Class.forName("dreamsmenu.scene.MenuScene").getMethod("get").invoke(null), "animals");
-    }
-
-    private static String dump(Object a) {
-        StringBuilder s = new StringBuilder();
-        for (String n : List.of("pos", "yaw", "headYaw", "headPitch", "headRoll", "swing", "swingAmount", "hop", "pitch", "crouch", "wag", "pose", "fromPose", "poseBlend", "speedNow", "lieDown", "sitDown", "slide", "squeeze", "fxHop", "fxPitch", "fxRoll", "fxYaw", "fxCrouch", "fxTuck")) {
-            Object v = at(a, n);
-            if (v instanceof Float f) { if (f == 0F) continue; v = String.format(java.util.Locale.ROOT, "%.2f", f); }
-            if (Boolean.FALSE.equals(v)) continue;
-            if (v instanceof org.joml.Vector3f p) v = String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", p.x, p.y, p.z);
-            s.append(' ').append(n).append('=').append(v);
-        }
-        return s.toString();
-    }
-
-    private static void probe(ClientGameTestContext context) {
-        context.runOnClient(client -> { Central.CONFIG.titlePet = false; setScene("campfire_night"); });
-        seconds(context, 6);
-        for (String event : List.of("none", "forcePet", "startWake", "startPounce", "startDive", "startHowl", "petWOLF", "petFOX", "chase", "hit0", "hit1", "hit0", "hit0", "hit0", "hit0")) {
+    /**
+     * The scene with a wolf and a fox: your pet takes over from them, or one of them looks like
+     * it. Goes through what the scene does with its animals and takes pictures on the way.
+     */
+    private static void campfire(ClientGameTestContext context) {
+        context.runOnClient(client -> setScene("campfire_night"));
+        seconds(context, 3);
+        boolean film = "1".equals(System.getenv("PETS_TITLE_FILM"));
+        List<String> pets = film ? List.of("cat", "fox", "wolf", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda") : List.of("cat", "fox", "wolf");
+        for (String pet : pets) {
+            boolean own = pet.equals("fox") || pet.equals("wolf");
             context.runOnClient(client -> {
-                try {
-                    Object animals = animals();
-                    Object wolf = at(animals, "wolf"), fox = at(animals, "fox");
-                    java.lang.reflect.Method m;
-                    if (event.startsWith("hit")) {
-                        m = animals.getClass().getDeclaredMethod("hit", int.class, org.joml.Vector3f.class, org.joml.Vector3f.class);
-                        m.setAccessible(true);
-                        m.invoke(animals, event.charAt(3) - '0', new org.joml.Vector3f((org.joml.Vector3f) at(event.equals("hit0") ? wolf : fox, "pos")), new org.joml.Vector3f(0, 0, 1));
-                    } else if (event.startsWith("pet")) {
-                        m = animals.getClass().getDeclaredMethod("startPet", wolf.getClass());
-                        m.setAccessible(true);
-                        m.invoke(animals, event.equals("petWOLF") ? wolf : fox);
-                    } else if (event.equals("chase")) {
-                        m = animals.getClass().getDeclaredMethod("startChase", wolf.getClass(), wolf.getClass());
-                        m.setAccessible(true);
-                        m.invoke(animals, wolf, fox);
-                    } else if (!event.equals("none")) {
-                        m = animals.getClass().getDeclaredMethod(event);
-                        m.setAccessible(true);
-                        System.out.println("[probe] " + event + " -> " + m.invoke(animals));
-                    }
-                } catch (ReflectiveOperationException e) { System.out.println("[probe] " + event + " failed " + e + " " + e.getCause()); }
+                Central.CONFIG.activePet = pet;
+                Central.CONFIG.foxSkin = "snow";
+                Central.CONFIG.wolfSkin = "black";
+                Central.CONFIG.outfits = "cat=top_hat-bow_tie-red;fox=straw_hat-bandana-blue;wolf=top_hat-bandana-red";
             });
-            java.awt.image.BufferedImage sheet = new java.awt.image.BufferedImage(5 * 480, 4 * 270, java.awt.image.BufferedImage.TYPE_INT_RGB);
-            java.awt.Graphics2D pen = sheet.createGraphics();
+            seconds(context, 2);
+            String role = context.computeOnClient(client -> TitlePet.role(scene()));
+            if (!role.equals(own ? "dressed" : "instead")) throw new AssertionError(pet + " is " + role + " by the campfire");
+            java.awt.image.BufferedImage sheet = new java.awt.image.BufferedImage(8 * 300, 4 * 225, java.awt.image.BufferedImage.TYPE_INT_RGB);
             java.nio.file.Path folder = null;
-            for (int i = 0; i < 20; i++) {
-                long until = System.currentTimeMillis() + (event.startsWith("hit") ? 200L : 900L);
-                do { context.waitTick(); } while (System.currentTimeMillis() < until);
-                int now = i;
-                context.runOnClient(client -> {
-                    try {
-                        Object a = animals();
-                        System.out.println("[probe] " + event + " " + now + " " + at(a, "scene") + " t=" + at(a, "sceneTime") + " next=" + at(a, "nextEvent") + "/" + at(a, "nextPet") + " player=" + at(a, "playerFeet") + " alert=" + at(at(at(a, "wolf"), "alert"), "state") + "/" + at(at(at(a, "fox"), "alert"), "state"));
-                        System.out.println("[probe]   wolf" + dump(at(a, "wolf")));
-                        System.out.println("[probe]   fox" + dump(at(a, "fox")));
-                    } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
-                });
-                try {
-                    java.nio.file.Path shot = context.takeScreenshot("frame");
-                    folder = shot.getParent();
-                    pen.drawImage(javax.imageio.ImageIO.read(shot.toFile()), i % 5 * 480, i / 5 * 270, 480, 270, null);
-                    java.nio.file.Files.delete(shot);
-                } catch (java.io.IOException e) { throw new AssertionError(e); }
+            String animal = pet.equals("fox") ? "fox" : "wolf";
+            List<String> acts = own ? List.of("startPet " + animal, "startPounce", "hit " + animal, "baby")
+                    : List.of("startPet fox", "startHowl", "hit " + animal, "startChase wolf fox");
+            for (int row = 0; row < acts.size(); row++) {
+                String[] act = acts.get(row).split(" ");
+                context.runOnClient(client -> tell(act));
+                for (int column = 0; column < 8; column++) {
+                    milliseconds(context, act[0].equals("hit") ? 150 : 550);
+                    folder = frame(context, sheet, column, row);
+                }
+                if (act[0].equals("startPet") && !own) {
+                    Object petted = context.computeOnClient(client -> field(field(scene(), "animals"), "petted") == field(field(scene(), "animals"), "wolf"));
+                    if (!Boolean.TRUE.equals(petted)) throw new AssertionError("petting the hidden fox should pet the " + pet);
+                }
+                seconds(context, act[0].equals("startPet") ? 4 : 1);
+                context.runOnClient(client -> Central.CONFIG.isBaby = false);
             }
             try {
-                javax.imageio.ImageIO.write(sheet, "png", folder.resolve("title-probe-" + event + ".png").toFile());
-                var recent = Class.forName("dreamsmenu.audio.MenuSfx").getDeclaredMethod("recent");
-                recent.setAccessible(true);
-                System.out.println("[probe] sounds " + recent.invoke(null));
-            } catch (Exception e) { System.out.println("[probe] " + e); }
+                javax.imageio.ImageIO.write(sheet, "png", folder.resolve("title-camp-" + pet + ".png").toFile());
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
+            seconds(context, 8); // back from the run
+            shoot(context, "camp-" + pet);
         }
+        // the menu's own two are back without a title pet
+        context.runOnClient(client -> Central.CONFIG.titlePet = false);
+        seconds(context, 2);
+        context.takeScreenshot("title-camp-off");
+        context.runOnClient(client -> Central.CONFIG.titlePet = true);
+    }
+
+    /** Makes Dreams Menu's campfire scene do one of its things now. */
+    private static void tell(String... act) {
+        if (act[0].equals("baby")) {
+            Central.CONFIG.isBaby = true;
+            return;
+        }
+        Object animals = field(scene(), "animals");
+        try {
+            for (java.lang.reflect.Method m : animals.getClass().getDeclaredMethods()) {
+                if (!m.getName().equals(act[0])) continue;
+                m.setAccessible(true);
+                if (act[0].equals("hit")) {
+                    m.invoke(animals, act[1].equals("wolf") ? 0 : 1, new org.joml.Vector3f((org.joml.Vector3f) field(field(animals, act[1]), "pos")), new org.joml.Vector3f(0, 0, 1));
+                } else {
+                    Object[] who = new Object[act.length - 1];
+                    for (int i = 0; i < who.length; i++) who[i] = field(animals, act[i + 1]);
+                    m.invoke(animals, who);
+                }
+                return;
+            }
+            throw new AssertionError("Dreams Menu has no " + act[0]);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu's " + act[0] + " failed", e);
+        }
+    }
+
+    private static Object field(Object owner, String name) {
+        try {
+            java.lang.reflect.Field field = owner.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(owner);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu changed " + name, e);
+        }
+    }
+
+    private static Object scene() {
+        try {
+            return Class.forName("dreamsmenu.scene.MenuScene").getMethod("get").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu changed its scene", e);
+        }
+    }
+
+    private static java.nio.file.Path frame(ClientGameTestContext context, java.awt.image.BufferedImage sheet, int column, int row) {
+        java.nio.file.Path shot = context.takeScreenshot("frame");
+        try {
+            java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(shot.toFile());
+            sheet.createGraphics().drawImage(image, column * 300, row * 225, (column + 1) * 300, (row + 1) * 225, 660, 270, 1260, 720, null);
+            java.nio.file.Files.delete(shot);
+        } catch (java.io.IOException e) {
+            throw new AssertionError("couldn't film the pet", e);
+        }
+        return shot.getParent();
     }
 
     /** One picture of many moments: a walk, sitting down and its habit, row by row. */
@@ -236,6 +264,8 @@ final class DreamsMenuTitleTest {
 
     private static void shoot(ClientGameTestContext context, String name) {
         String where = context.computeOnClient(client -> {
+            String role = TitlePet.role(scene());
+            if (role.equals("dressed")) return role;
             TitlePetBrain brain = TitlePet.brain();
             return brain == null ? null : "pos=" + brain.pos + " walking=" + brain.walking() + " sitting=" + brain.sitting();
         });
@@ -246,7 +276,11 @@ final class DreamsMenuTitleTest {
 
     /** Dreams Menu animates by the clock, not by ticks. */
     private static void seconds(ClientGameTestContext context, int seconds) {
-        long until = System.currentTimeMillis() + seconds * 1000L;
+        milliseconds(context, seconds * 1000L);
+    }
+
+    private static void milliseconds(ClientGameTestContext context, long time) {
+        long until = System.currentTimeMillis() + time;
         while (System.currentTimeMillis() < until) context.waitTick();
     }
 
@@ -271,12 +305,7 @@ final class DreamsMenuTitleTest {
 
     /** The middle of where clicks reach the pet, in window pixels. */
     private static double[] petOnScreen(net.minecraft.client.Minecraft client) {
-        Object scene;
-        try {
-            scene = Class.forName("dreamsmenu.scene.MenuScene").getMethod("get").invoke(null);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Dreams Menu changed its scene", e);
-        }
+        Object scene = scene();
         int width = client.getWindow().getScreenWidth(), height = client.getWindow().getScreenHeight();
         double x = 0, y = 0;
         int found = 0;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.62.0
+- By the campfire on Dreams Menu's title screen, your pet now takes over from the menu's own animals. If it's a wolf or a fox, that animal wears your pet's skin, outfit and size and keeps everything it does: sleeping by the fire, chases, being petted, snowballs. The other one stays too
+- Any other pet has the campfire to itself. The wolf and the fox are gone, and your pet does what they did: it strolls, sits by the fire, comes over to be petted, runs a lap round the camp, and gets startled by snowballs and shakes itself off. Its own idle habit takes the place of the wolf's howl, and it has its own voice
+
 ## 0.61.1
 - On Dreams Menu's title screen your pet now casts a real shadow in the moonlight and lamplight, and it's as lively as in the game: it breathes, leans into turns and plays its own idle habit. Cats, foxes, wolves and pandas sit down smoothly, rabbits hop, and chickens beat their wings when they jump
 - Big pets such as the panda are a little smaller on the title screen and stand beside you instead of in front of you, and pets keep clear of the buttons

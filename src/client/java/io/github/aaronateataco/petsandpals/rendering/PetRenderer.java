@@ -73,9 +73,15 @@ public abstract class PetRenderer<D extends Mob, U extends LivingEntityRenderSta
     /** Dresses and poses a state made by hand, for a pet that isn't in a world. */
     public void dress(U state, String species, BodyPose pose) {
         this.bodyPoses.put(state, pose);
+        OutfitLayer.Worn worn = worn(species);
+        if (worn != null) this.outfits.put(state, worn);
+    }
+
+    /** What your pet of this kind wears, or null for nothing. */
+    public static OutfitLayer.Worn worn(String species) {
         HeadFit fit = HeadFit.of(species);
         Outfit outfit = fit == null ? Outfit.NONE : Wardrobe.get(species);
-        if (!outfit.isEmpty()) this.outfits.put(state, new OutfitLayer.Worn(outfit, fit));
+        return outfit.isEmpty() ? null : new OutfitLayer.Worn(outfit, fit);
     }
 
     /** Body language goes here, not in submit, so the name tag stays level above the pet. */

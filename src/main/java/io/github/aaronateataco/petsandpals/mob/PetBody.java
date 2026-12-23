@@ -71,7 +71,7 @@ public final class PetBody {
     }
 
     /** Shakes water off, like a wet dog. */
-    void shake() {
+    public void shake() {
         this.shake = SHAKE_TICKS;
     }
 

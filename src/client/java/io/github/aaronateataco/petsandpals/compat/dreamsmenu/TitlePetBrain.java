@@ -70,6 +70,11 @@ public final class TitlePetBrain {
     /** How far through a hop it is, 0 on the ground. */
     private float hop;
     private Idea asked;
+    /** Set while it moves in the place of one of the scene's animals, see {@link #follow}. */
+    private float carried;
+    public float tiltPitch, tiltRoll;
+    private boolean habitDue;
+    private float wiggleIn;
     private final List<Idea> ideas = new ArrayList<>();
 
     public TitlePetBrain(Random random) {
@@ -118,7 +123,7 @@ public final class TitlePetBrain {
     public float lift() {
         float along = (float) Math.sin(this.hop * Math.PI) * 0.2F;
         float joyful = Math.abs((float) Math.sin((JOY_SECONDS - this.joy) * 10.5F)) * this.joy() * 0.3F;
-        return along + joyful;
+        return along + joyful + this.carried;
     }
 
     /** False until there was room for it in the scene. */
@@ -162,19 +167,79 @@ public final class TitlePetBrain {
         }
         this.think(dt, floor, view, player, eye, animals);
         this.move(dt, player, eye);
-        this.live(dt);
+        this.carried = this.tiltPitch = this.tiltRoll = 0.0F;
+        this.live(dt, this.sitFor > 0.0F && this.goal == null ? 1.0F : 0.0F);
         float ground = floor.height(this.pos.x, this.pos.z);
         if (!Float.isNaN(ground)) this.pos.y += (ground - this.pos.y) * Math.min(1.0F, dt * 14.0F);
     }
 
-    private void live(float dt) {
-        float sit = this.sitFor > 0.0F && this.goal == null ? 1.0F : 0.0F;
+    /** What one of the scene's own animals is doing at the moment. */
+    public static final class Lead {
+        public final Vector3f pos = new Vector3f();
+        /** The head's turn and pitch are relative to the body. */
+        public float yaw, headTurn, headPitch;
+        /** The legs' swing, as the game counts it, and how wide they swing (1 at a run). */
+        public float legs, stride;
+        public float lift, sit, pitch, roll;
+        public boolean petted;
+    }
+
+    /**
+     * Instead of {@link #update}: goes where the animal goes and does what it does, in this
+     * pet's own way of moving.
+     */
+    public void follow(float dt, Lead lead) {
+        this.age += dt;
+        this.joy = Math.max(0.0F, this.joy - dt);
+        this.placed = true;
+        this.goal = null;
+        this.sitFor = 0.0F;
+        this.asked = null;
+        this.pos.set(lead.pos);
+        this.yaw = lead.yaw;
+        this.headYaw = lead.yaw + Math.max(-MAX_HEAD_TURN, Math.min(MAX_HEAD_TURN, lead.headTurn));
+        this.headPitch = Math.max(-40.0F, Math.min(40.0F, lead.headPitch));
+        // most pets have shorter legs than the wolf and need more steps
+        this.limbPos = lead.legs * 1.6F;
+        this.limbSpeed = Math.min(1.0F, lead.stride * 1.6F);
+        this.pace = Math.min(1.0F, lead.stride * 3.0F);
+        this.carried = lead.lift;
+        this.tiltPitch = lead.pitch;
+        this.tiltRoll = lead.roll;
+
+        boolean still = this.pace < 0.1F && lead.lift < 0.01F;
+        if (this.habitDue && (!still || lead.petted || !this.lively || this.habit == null)) this.habitDue = false;
+        if (this.habitDue && this.sitAmount <= 0.05F) {
+            this.habitDue = false;
+            this.body.play(this.habit);
+        }
+        // it stands up for its habit and sits down again after
+        boolean up = this.habitDue || this.body.habit() != null;
+        this.wiggleIn -= dt;
+        if (lead.petted && this.wiggleIn <= 0.0F) {
+            this.wiggleIn = 1.5F;
+            this.body.wiggle();
+        }
+        this.live(dt, up ? 0.0F : lead.sit);
+    }
+
+    /** Plays its habit once it's up on its feet, if it isn't busy. */
+    public void showOff() {
+        this.habitDue = true;
+    }
+
+    /** Shakes the snow off. */
+    public void shake() {
+        this.body.shake();
+    }
+
+    private void live(float dt, float sit) {
         this.sitAmount += Math.max(-dt * 2.2F, Math.min(dt * 2.2F, sit - this.sitAmount));
         if (this.hops && (this.hop > 0.0F || this.pace > 0.3F)) {
             this.hop += dt / HOP_SECONDS;
             if (this.hop >= 1.0F) this.hop = this.pace > 0.3F ? this.hop % 1.0F : 0.0F;
         }
-        this.body.setSettled(this.hunkers && sit > 0.0F);
+        this.body.setSettled(this.hunkers && sit > 0.5F);
         this.tickTime += dt;
         while (this.tickTime >= TICK) {
             this.tickTime -= TICK;

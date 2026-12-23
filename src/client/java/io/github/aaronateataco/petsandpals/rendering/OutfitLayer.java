@@ -36,6 +36,8 @@ public class OutfitLayer<U extends LivingEntityRenderState, K extends EntityMode
     }
 
     private final Function<U, Worn> worn;
+    /** The model these were found in. */
+    private ModelPart root;
     /** The parts from the model's root down to the head, and the head's box. */
     private List<ModelPart> chain;
     private HeadFit.Head head;
@@ -52,27 +54,55 @@ public class OutfitLayer<U extends LivingEntityRenderState, K extends EntityMode
         Worn wearing = this.worn.apply(state);
         if (wearing == null || state.isInvisible) return;
         K model = this.getParentModel();
-        if (this.chain == null) this.findHead(model.root());
-        if (this.head == null) return;
-        if (this.builtFor == null || this.builtFor.fit != wearing.fit || !this.builtFor.outfit.equals(wearing.outfit)) {
-            this.mesh = OutfitMesh.build(wearing.outfit, wearing.fit, this.head);
-            this.builtFor = wearing;
-        }
+        if (!this.prepare(model.root(), wearing)) return;
         // the model is shared by every pet of this kind, so pose it for this one first
         model.setupAnim(state);
         poseStack.pushPose();
         for (ModelPart part : this.chain) part.translateAndRotate(poseStack);
         for (Map.Entry<String, float[]> e : this.mesh.entrySet()) {
-            Identifier texture = Identifier.withDefaultNamespace("textures/block/" + e.getKey() + ".png");
-            //? if >=26.1 {
-            RenderType type = RenderTypes.entityCutout(texture);
-            //?} else {
-            /*RenderType type = RenderTypes.entityCutoutNoCull(texture);
-            *///?}
             float[] vertices = e.getValue();
-            collector.submitCustomGeometry(poseStack, type, (pose, consumer) -> emit(pose, consumer, vertices, light));
+            collector.submitCustomGeometry(poseStack, type(e.getKey()), (pose, consumer) -> emit(pose, consumer, vertices, light));
         }
         poseStack.popPose();
+    }
+
+    private static RenderType type(String block) {
+        Identifier texture = Identifier.withDefaultNamespace("textures/block/" + block + ".png");
+        //? if >=26.1 {
+        return RenderTypes.entityCutout(texture);
+        //?} else {
+        /*return RenderTypes.entityCutoutNoCull(texture);
+        *///?}
+    }
+
+    /** Makes the outfit fit a model. False if there's no head to put it on. */
+    private boolean prepare(ModelPart root, Worn wearing) {
+        if (this.root != root) {
+            this.head = null;
+            this.builtFor = null;
+            this.findHead(root);
+            this.root = root;
+        }
+        if (this.head == null) return false;
+        if (this.builtFor == null || this.builtFor.fit != wearing.fit || !this.builtFor.outfit.equals(wearing.outfit)) {
+            this.mesh = OutfitMesh.build(wearing.outfit, wearing.fit, this.head);
+            this.builtFor = wearing;
+        }
+        return true;
+    }
+
+    /** For a model that something else poses and draws: moves the stack from the model to its head. False without a head. */
+    public boolean fit(ModelPart root, Worn wearing, PoseStack poseStack) {
+        if (!this.prepare(root, wearing)) return false;
+        for (ModelPart part : this.chain) part.translateAndRotate(poseStack);
+        return true;
+    }
+
+    /** Draws what {@link #fit} put on, at once. */
+    public void draw(PoseStack poseStack, int light, Function<RenderType, VertexConsumer> buffers) {
+        for (Map.Entry<String, float[]> e : this.mesh.entrySet()) {
+            emit(poseStack.last(), buffers.apply(type(e.getKey())), e.getValue(), light);
+        }
     }
 
     private static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] v, int light) {
@@ -110,8 +140,8 @@ public class OutfitLayer<U extends LivingEntityRenderState, K extends EntityMode
             this.chain.add(part);
         }
         this.head = (HeadFit.Head) found[1];
-        io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.debug("[Pets&Pals] Outfits for {} sit on {} ({}..{}, {}..{}, {}..{})",
-                this.getParentModel().getClass().getSimpleName(), found[0], this.head.x0, this.head.x1,
+        io.github.aaronateataco.petsandpals.PetsInitializer.LOGGER.debug("[Pets&Pals] An outfit sits on {} ({}..{}, {}..{}, {}..{})",
+                found[0], this.head.x0, this.head.x1,
                 this.head.y0, this.head.y1, this.head.z0, this.head.z1);
     }
 }
