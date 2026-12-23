@@ -17,6 +17,8 @@ final class DreamsMenuTitleTest {
 
     private DreamsMenuTitleTest() {}
 
+    private static final List<String> missing = new java.util.ArrayList<>();
+
     static void run(ClientGameTestContext context) {
         context.getInput().resizeWindow(1280, 720);
         context.runOnClient(client -> {
@@ -25,7 +27,10 @@ final class DreamsMenuTitleTest {
             Central.CONFIG.catSkin = "calico";
             Central.CONFIG.outfits = "cat=top_hat-bow_tie-red;fox=straw_hat-bandana-blue";
         });
-        seconds(context, 12); // the first launch flies the camera in
+        // past the question about face animations that Dreams Menu asks on its first launch
+        context.runOnClient(client -> skipFirstLaunch());
+        context.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
+        seconds(context, 12); // the first time, the camera flies in
         for (String scene : List.of("room", "snowy_glade", "campfire_night", "northern_lights")) {
             context.runOnClient(client -> setScene(scene));
             seconds(context, 6);
@@ -37,7 +42,9 @@ final class DreamsMenuTitleTest {
             shoot(context, "pet-" + pet);
         }
 
-        // a real click on where the pet is drawn pets it
+        if (!missing.isEmpty()) throw new AssertionError("no pet on the title screen for " + missing);
+
+        // a click on where the pet is drawn pets it
         context.runOnClient(client -> Central.CONFIG.activePet = "cat");
         seconds(context, 1);
         boolean petted = context.computeOnClient(client -> {
@@ -69,7 +76,7 @@ final class DreamsMenuTitleTest {
         });
         System.out.println("[pets-and-pals-title] " + name + ": " + where);
         context.takeScreenshot("title-" + name);
-        if (where == null) throw new AssertionError("no pet on the title screen for " + name);
+        if (where == null) missing.add(name);
     }
 
     /** Dreams Menu animates by the clock, not by ticks. */
@@ -83,6 +90,17 @@ final class DreamsMenuTitleTest {
             Class.forName("dreamsmenu.DreamsMenuConfig").getMethod("setScene", String.class).invoke(null, scene);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("Dreams Menu changed its scene setting", e);
+        }
+    }
+
+    private static void skipFirstLaunch() {
+        try {
+            Class<?> config = Class.forName("dreamsmenu.DreamsMenuConfig");
+            Object values = config.getMethod("values").invoke(null);
+            values.getClass().getField("firstLaunchDone").setBoolean(values, true);
+            config.getMethod("save").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Dreams Menu changed its first launch setting", e);
         }
     }
 
