@@ -83,7 +83,7 @@ public final class TitlePet {
     /** The light around the pet, eased so it doesn't jump when it walks into the next block. */
     private static float blockLight, skyLight;
     private static boolean lit;
-    private static float height = 0.6F;
+    private static float petHeight = 0.6F;
     /** The widest a pet can be here; there isn't much room between you and the menu. */
     private static final float ROOM = 0.9F;
     /** Drawn into this frame's shadow map already, or in the middle of it. */
@@ -207,7 +207,7 @@ public final class TitlePet {
         lastNanos = now;
         EntityType<?> type = typeOf(Central.CONFIG.activePet);
         float width = type == null ? 0.6F : Math.max(0.3F, type.getWidth() * size() * fit(type));
-        height = type == null ? 0.6F : type.getHeight() * size() * fit(type);
+        petHeight = type == null ? 0.6F : type.getHeight() * size() * fit(type);
         brain.become(PetHabit.of(shortName()), width, shortName().equals("rabbit"));
         brain.lively = AbstractPet.lifelike.getAsBoolean();
         Object player = get(scene, "player");
@@ -321,9 +321,9 @@ public final class TitlePet {
             Vector3f towards = new Vector3f(ray[1]);
             if (Math.abs(towards.length() - 1.0F) > 0.01F) towards.sub(ray[0]); // a point on the ray, not its direction
             towards.normalize();
-            Vector3f middle = new Vector3f(brain.pos).add(0.0F, height * 0.5F + hover(), 0.0F).sub(ray[0]);
+            Vector3f middle = new Vector3f(brain.pos).add(0.0F, petHeight * 0.5F + hover(), 0.0F).sub(ray[0]);
             float along = middle.dot(towards);
-            return along > 0.0F && middle.sub(towards.mul(along)).length() < Math.max(0.42F, height * 0.55F);
+            return along > 0.0F && middle.sub(towards.mul(along)).length() < Math.max(0.42F, petHeight * 0.55F);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             unhook(e);
             return false;
