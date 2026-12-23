@@ -242,6 +242,19 @@ public final class TitlePet {
         }
     }
 
+    /** The sound a kind of pet makes, or null if it's a quiet one. */
+    public static SoundEvent voiceOf(String pet, boolean ouch) {
+        Identifier own = pet.contains(":") ? Identifier.tryParse(pet) : Identifier.withDefaultNamespace(pet);
+        if (own == null) return null;
+        // most have an ambient sound; axolotls idle and bees buzz
+        for (String kind : ouch ? new String[]{"hurt"} : new String[]{"ambient", "idle_air", "loop"}) {
+            SoundEvent voice = BuiltInRegistries.SOUND_EVENT.getOptional(Identifier.fromNamespaceAndPath(own.getNamespace(),
+                    "entity." + own.getPath() + "." + kind)).orElse(null);
+            if (voice != null) return voice;
+        }
+        return null;
+    }
+
     /** Plays the pet's own voice for a wolf's or fox's. Null to leave the sound alone, or whether it was played. */
     public static Boolean voice(SoundEvent sound, String name, float volume, float pitch, double x, double y, double z) {
         try {
@@ -251,18 +264,11 @@ public final class TitlePet {
             if (id == null || !id.getPath().startsWith("entity.wolf") && !id.getPath().startsWith("entity.fox")) return null;
             if (id.getPath().endsWith("shake")) return null; // snow coming off sounds the same on anyone
             boolean ouch = id.getPath().contains("hurt") || id.getPath().contains("whine") || id.getPath().contains("death");
-            String pet = Central.CONFIG.activePet;
-            Identifier own = pet.contains(":") ? Identifier.tryParse(pet) : Identifier.withDefaultNamespace(pet);
-            if (own == null) return false;
-            for (String kind : ouch ? new String[]{"hurt"} : new String[]{"ambient", "idle_ground"}) {
-                SoundEvent voice = BuiltInRegistries.SOUND_EVENT.getOptional(Identifier.fromNamespaceAndPath(own.getNamespace(),
-                        "entity." + own.getPath() + "." + kind)).orElse(null);
-                if (voice == null) continue;
-                Class<?> sounds = Class.forName("dreamsmenu.audio.MenuSfx", false, TitlePet.class.getClassLoader());
-                return (Boolean) call(method(sounds, "event", SoundEvent.class, String.class, float.class, float.class, double.class, double.class, double.class),
-                        null, voice, name, volume, pitch, x, y, z);
-            }
-            return false;
+            SoundEvent voice = voiceOf(Central.CONFIG.activePet, ouch);
+            if (voice == null) return false; // better silent than barking
+            Class<?> sounds = Class.forName("dreamsmenu.audio.MenuSfx", false, TitlePet.class.getClassLoader());
+            return (Boolean) call(method(sounds, "event", SoundEvent.class, String.class, float.class, float.class, double.class, double.class, double.class),
+                    null, voice, name, volume, pitch, x, y, z);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;
         }

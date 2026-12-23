@@ -97,6 +97,12 @@ final class DreamsMenuTitleTest {
     private static void campfire(ClientGameTestContext context) {
         context.runOnClient(client -> setScene("campfire_night"));
         seconds(context, 3);
+        for (String pet : List.of("cat", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda")) {
+            boolean[] speaks = context.computeOnClient(client -> new boolean[]{TitlePet.voiceOf(pet, false) != null, TitlePet.voiceOf(pet, true) != null});
+            System.out.println("[pets-and-pals-title] voice of " + pet + ": calm " + speaks[0] + ", hurt " + speaks[1]);
+            // copper golems only clank when they're hit
+            if (!speaks[1] || !speaks[0] && !pet.equals("copper_golem")) throw new AssertionError("no voice for the " + pet);
+        }
         boolean film = "1".equals(System.getenv("PETS_TITLE_FILM"));
         List<String> pets = film ? List.of("cat", "fox", "wolf", "bee", "copper_golem", "rabbit", "parrot", "axolotl", "chicken", "panda") : List.of("cat", "fox", "wolf");
         for (String pet : pets) {
@@ -123,13 +129,13 @@ final class DreamsMenuTitleTest {
             for (int row = 0; row < acts.size(); row++) {
                 String[] act = acts.get(row).split(" ");
                 context.runOnClient(client -> tell(act));
-                for (int column = 0; column < 8; column++) {
-                    milliseconds(context, act[0].equals("hit") ? 150 : 550);
-                    folder = frame(context, sheet, column, row);
-                }
                 if (act[0].equals("startPet") && !own) {
                     Object petted = context.computeOnClient(client -> field(field(scene(), "animals"), "petted") == field(field(scene(), "animals"), "wolf"));
                     if (!Boolean.TRUE.equals(petted)) throw new AssertionError("petting the hidden fox should pet the " + pet);
+                }
+                for (int column = 0; column < 8; column++) {
+                    milliseconds(context, act[0].equals("hit") ? 150 : 550);
+                    folder = frame(context, sheet, column, row);
                 }
                 seconds(context, act[0].equals("startPet") ? 4 : act[0].equals("startPounce") ? 14 : 1);
                 context.runOnClient(client -> Central.CONFIG.isBaby = false);

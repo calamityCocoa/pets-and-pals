@@ -30,7 +30,7 @@ public final class TitleStandIn {
 
     /** Which of the menu's animals your pet is: "wolf", "fox" or null for neither. */
     static String kind() {
-        if (broken || !TitlePet.wanted()) return null;
+        if (!TitlePet.wanted()) return null;
         String pet = Central.CONFIG.activePet;
         if (pet.startsWith("minecraft:")) pet = pet.substring(10);
         return pet.equals("wolf") || pet.equals("fox") ? pet : null;
@@ -38,7 +38,7 @@ public final class TitleStandIn {
 
     private static boolean isMine(Identifier texture) {
         String kind = kind();
-        return kind != null && texture.getPath().contains(kind);
+        return !broken && kind != null && texture.getPath().contains(kind);
     }
 
     /** The texture an animal is drawn with: your pet's, if it's the same kind. */
