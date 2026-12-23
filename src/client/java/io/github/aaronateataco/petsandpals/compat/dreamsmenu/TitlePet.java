@@ -70,6 +70,7 @@ import java.util.function.Consumer;
 public final class TitlePet {
 
     private TitlePet() {}
+    public static final Set<String> SEEN = new java.util.HashSet<>();
 
     /** Pets that float: on a floor they would look stranded. */
     private static final Set<String> FLOATERS = Set.of("allay", "bat", "bee", "blaze", "cod", "dolphin", "elderguardian",

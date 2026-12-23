@@ -30,6 +30,10 @@ final class DreamsMenuTitleTest {
         context.runOnClient(client -> skipFirstLaunch());
         context.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
         seconds(context, 12); // the first time, the camera flies in
+        if (true) {
+            probe(context);
+            return;
+        }
         for (String scene : List.of("room", "snowy_glade", "campfire_night", "northern_lights")) {
             context.runOnClient(client -> setScene(scene));
             seconds(context, 6);
@@ -83,6 +87,89 @@ final class DreamsMenuTitleTest {
         context.waitTicks(5);
         context.takeScreenshot("title-menagerie-settings");
         context.setScreen(() -> null);
+    }
+
+    private static Object at(Object o, String n) {
+        try {
+            var f = o.getClass().getDeclaredField(n);
+            f.setAccessible(true);
+            return f.get(o);
+        } catch (ReflectiveOperationException e) { return "?"; }
+    }
+
+    private static Object animals() throws ReflectiveOperationException {
+        return at(Class.forName("dreamsmenu.scene.MenuScene").getMethod("get").invoke(null), "animals");
+    }
+
+    private static String dump(Object a) {
+        StringBuilder s = new StringBuilder();
+        for (String n : List.of("pos", "yaw", "headYaw", "headPitch", "headRoll", "swing", "swingAmount", "hop", "pitch", "crouch", "wag", "pose", "fromPose", "poseBlend", "speedNow", "lieDown", "sitDown", "slide", "squeeze", "fxHop", "fxPitch", "fxRoll", "fxYaw", "fxCrouch", "fxTuck")) {
+            Object v = at(a, n);
+            if (v instanceof Float f) { if (f == 0F) continue; v = String.format(java.util.Locale.ROOT, "%.2f", f); }
+            if (Boolean.FALSE.equals(v)) continue;
+            if (v instanceof org.joml.Vector3f p) v = String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", p.x, p.y, p.z);
+            s.append(' ').append(n).append('=').append(v);
+        }
+        return s.toString();
+    }
+
+    private static void probe(ClientGameTestContext context) {
+        context.runOnClient(client -> { Central.CONFIG.titlePet = false; setScene("campfire_night"); });
+        seconds(context, 6);
+        for (String event : List.of("none", "forcePet", "startWake", "startPounce", "startDive", "startHowl", "petWOLF", "petFOX", "chase", "hit0", "hit1", "hit0", "hit0", "hit0", "hit0")) {
+            context.runOnClient(client -> {
+                try {
+                    Object animals = animals();
+                    Object wolf = at(animals, "wolf"), fox = at(animals, "fox");
+                    java.lang.reflect.Method m;
+                    if (event.startsWith("hit")) {
+                        m = animals.getClass().getDeclaredMethod("hit", int.class, org.joml.Vector3f.class, org.joml.Vector3f.class);
+                        m.setAccessible(true);
+                        m.invoke(animals, event.charAt(3) - '0', new org.joml.Vector3f((org.joml.Vector3f) at(event.equals("hit0") ? wolf : fox, "pos")), new org.joml.Vector3f(0, 0, 1));
+                    } else if (event.startsWith("pet")) {
+                        m = animals.getClass().getDeclaredMethod("startPet", wolf.getClass());
+                        m.setAccessible(true);
+                        m.invoke(animals, event.equals("petWOLF") ? wolf : fox);
+                    } else if (event.equals("chase")) {
+                        m = animals.getClass().getDeclaredMethod("startChase", wolf.getClass(), wolf.getClass());
+                        m.setAccessible(true);
+                        m.invoke(animals, wolf, fox);
+                    } else if (!event.equals("none")) {
+                        m = animals.getClass().getDeclaredMethod(event);
+                        m.setAccessible(true);
+                        System.out.println("[probe] " + event + " -> " + m.invoke(animals));
+                    }
+                } catch (ReflectiveOperationException e) { System.out.println("[probe] " + event + " failed " + e + " " + e.getCause()); }
+            });
+            java.awt.image.BufferedImage sheet = new java.awt.image.BufferedImage(5 * 480, 4 * 270, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D pen = sheet.createGraphics();
+            java.nio.file.Path folder = null;
+            for (int i = 0; i < 20; i++) {
+                long until = System.currentTimeMillis() + (event.startsWith("hit") ? 200L : 900L);
+                do { context.waitTick(); } while (System.currentTimeMillis() < until);
+                int now = i;
+                context.runOnClient(client -> {
+                    try {
+                        Object a = animals();
+                        System.out.println("[probe] " + event + " " + now + " " + at(a, "scene") + " t=" + at(a, "sceneTime") + " next=" + at(a, "nextEvent") + "/" + at(a, "nextPet") + " player=" + at(a, "playerFeet") + " alert=" + at(at(at(a, "wolf"), "alert"), "state") + "/" + at(at(at(a, "fox"), "alert"), "state"));
+                        System.out.println("[probe]   wolf" + dump(at(a, "wolf")));
+                        System.out.println("[probe]   fox" + dump(at(a, "fox")));
+                    } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+                });
+                try {
+                    java.nio.file.Path shot = context.takeScreenshot("frame");
+                    folder = shot.getParent();
+                    pen.drawImage(javax.imageio.ImageIO.read(shot.toFile()), i % 5 * 480, i / 5 * 270, 480, 270, null);
+                    java.nio.file.Files.delete(shot);
+                } catch (java.io.IOException e) { throw new AssertionError(e); }
+            }
+            try {
+                javax.imageio.ImageIO.write(sheet, "png", folder.resolve("title-probe-" + event + ".png").toFile());
+                var recent = Class.forName("dreamsmenu.audio.MenuSfx").getDeclaredMethod("recent");
+                recent.setAccessible(true);
+                System.out.println("[probe] sounds " + recent.invoke(null));
+            } catch (Exception e) { System.out.println("[probe] " + e); }
+        }
     }
 
     /** One picture of many moments: a walk, sitting down and its habit, row by row. */
