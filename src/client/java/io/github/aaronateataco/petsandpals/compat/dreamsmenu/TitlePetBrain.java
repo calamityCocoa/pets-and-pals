@@ -64,6 +64,8 @@ public final class TitlePetBrain {
     public boolean lively = true;
     /** For pets without a sitting pose of their own: they hunker down instead. */
     public boolean hunkers;
+    /** How far its head sticks out in front of it, in blocks, if that's far. */
+    public float snout;
     private float tickTime, tickYaw, tickLift;
     private float sitAmount;
     private float pace;
@@ -72,10 +74,15 @@ public final class TitlePetBrain {
     private Idea asked;
     /** Set while it moves in the place of one of the scene's animals, see {@link #follow}. */
     private float carried;
-    public float tiltPitch, tiltRoll;
+    /** How far it went past the animal's own spot. */
+    private final Vector3f extra = new Vector3f();
+    private static final float EXTRA_SPEED = 0.8F;
+    private static final float JUMP = 0.12F;
+    private float nextHabit = 4.0F;
+    /** Whether it has a sitting pose. The others stay on their feet while the scene's animal sits. */
+    public boolean sits;
     private boolean habitDue;
     private float wiggleIn;
-    private float nearer;
     /** How far the wolf's head is in front of the spot it stands on; your hand reaches there. */
     private static final float REACH = 0.55F;
     private final List<Idea> ideas = new ArrayList<>();
@@ -170,7 +177,7 @@ public final class TitlePetBrain {
         }
         this.think(dt, floor, view, player, eye, animals);
         this.move(dt, player, eye);
-        this.carried = this.tiltPitch = this.tiltRoll = 0.0F;
+        this.carried = 0.0F;
         this.live(dt, this.sitFor > 0.0F && this.goal == null ? 1.0F : 0.0F);
         float ground = floor.height(this.pos.x, this.pos.z);
         if (!Float.isNaN(ground)) this.pos.y += (ground - this.pos.y) * Math.min(1.0F, dt * 14.0F);
@@ -181,52 +188,72 @@ public final class TitlePetBrain {
         public final Vector3f pos = new Vector3f();
         /** The head's turn and pitch are relative to the body. */
         public float yaw, headTurn, headPitch;
-        /** The legs' swing, as the game counts it, and how wide they swing (1 at a run). */
-        public float legs, stride;
-        public float lift, sit, pitch, roll;
+        public float lift, sit;
         public boolean petted;
-        /** It comes to be petted. */
-        public boolean close;
     }
 
     /**
-     * Instead of {@link #update}: goes where the animal goes and does what it does, in this
-     * pet's own way of moving.
+     * Instead of {@link #update}: goes where the animal goes, on its own legs. How it moves them
+     * comes from how far it really went, as in a world, so its feet never slide or run on the spot.
      */
     public void follow(float dt, Lead lead) {
         this.age += dt;
         this.joy = Math.max(0.0F, this.joy - dt);
-        this.placed = true;
         this.goal = null;
         this.sitFor = 0.0F;
         this.asked = null;
-        this.yaw = lead.yaw;
-        // short pets come a step closer, or you'd be petting the air
-        this.nearer += Math.max(-dt * 1.5F, Math.min(dt * 1.5F, (lead.close ? 1.0F : 0.0F) - this.nearer));
-        float step = this.nearer * Math.max(0.0F, REACH - this.width * 0.5F);
+        boolean arrives = !this.placed || flat(this.pos, lead.pos) > 3.0F;
+
+        // short pets take a few more steps to your hand, or you'd be petting the air; long ones stay back
         double way = Math.toRadians(lead.yaw);
-        this.pos.set(lead.pos).add((float) -Math.sin(way) * step, 0.0F, (float) Math.cos(way) * step);
+        float gap = lead.petted ? Math.max(0.0F, REACH - this.width * 0.5F) - this.snout : 0.0F;
+        Vector3f more = new Vector3f((float) -Math.sin(way) * gap, 0.0F, (float) Math.cos(way) * gap).sub(this.extra);
+        float left = more.length(), most = EXTRA_SPEED * dt;
+        this.extra.add(left > most ? more.mul(most / left) : more);
+
+        float oldX = this.pos.x, oldZ = this.pos.z, oldYaw = this.yaw;
+        this.pos.set(lead.pos).add(this.extra);
+        this.yaw = lead.yaw;
+        if (arrives) {
+            this.placed = true;
+            this.tickYaw = this.yaw;
+            this.limbSpeed = this.pace = 0.0F;
+        } else if (dt > 0.0F) {
+            float dx = this.pos.x - oldX, dz = this.pos.z - oldZ;
+            float speed = (float) Math.sqrt(dx * dx + dz * dz) / dt;
+            float turning = Math.abs(wrap(this.yaw - oldYaw)) / dt;
+            // a step or two to turn on the spot as well
+            float stride = Math.min(1.0F, Math.max(speed * 0.35F, Math.min(0.3F, turning / 700.0F)));
+            float ease = 1.0F - (float) Math.exp(-dt * 10.0F);
+            this.limbSpeed += (stride - this.limbSpeed) * ease;
+            this.pace += (Math.min(1.0F, speed) - this.pace) * ease;
+        }
+        if (this.limbSpeed < 0.005F) this.limbSpeed = 0.0F;
+        this.limbPos += this.limbSpeed * dt * 20.0F;
         this.headYaw = lead.yaw + Math.max(-MAX_HEAD_TURN, Math.min(MAX_HEAD_TURN, lead.headTurn));
         this.headPitch = Math.max(-40.0F, Math.min(40.0F, lead.headPitch));
-        // most pets have shorter legs than the wolf and need more steps
-        this.limbPos = lead.legs * 1.6F;
-        this.limbSpeed = Math.min(1.0F, lead.stride * 1.6F);
-        this.pace = Math.min(1.0F, lead.stride * 3.0F);
-        this.carried = lead.lift;
-        this.tiltPitch = lead.pitch;
-        this.tiltRoll = lead.roll;
+        // the wolf's gallop bounces a little all the time; only a real jump leaves the ground
+        this.carried = lead.lift > JUMP ? lead.lift : 0.0F;
 
-        boolean still = this.pace < 0.1F && lead.lift < 0.01F;
-        if (this.habitDue && (!still || lead.petted || !this.lively || this.habit == null)) this.habitDue = false;
+        boolean still = this.pace < 0.1F && this.carried == 0.0F && !lead.petted;
+        if (!still || !this.lively || this.habit == null) {
+            this.habitDue = false;
+            this.nextHabit = Math.max(this.nextHabit, 2.0F);
+        } else if (this.body.habit() == null) {
+            // the wolf sits for ages; a pet that can't has something to do more often
+            this.nextHabit -= dt;
+            if (this.nextHabit <= 0.0F) this.habitDue = true;
+        }
         if (this.habitDue && this.sitAmount <= 0.05F) {
             this.habitDue = false;
+            this.nextHabit = (this.sits ? 16.0F : 6.0F) + this.random.nextFloat() * 8.0F;
             this.body.play(this.habit);
         }
         // it stands up for its habit and sits down again after
-        boolean up = this.habitDue || this.body.habit() != null;
+        boolean up = !this.sits || this.habitDue || this.body.habit() != null;
         this.wiggleIn -= dt;
         if (lead.petted && this.wiggleIn <= 0.0F) {
-            this.wiggleIn = 1.5F;
+            this.wiggleIn = 2.5F;
             this.body.wiggle();
         }
         this.live(dt, up ? 0.0F : lead.sit);

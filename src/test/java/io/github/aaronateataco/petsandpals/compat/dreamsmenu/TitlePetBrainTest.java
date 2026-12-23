@@ -9,7 +9,6 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TitlePetBrainTest {
@@ -128,16 +127,23 @@ class TitlePetBrainTest {
         }
     }
 
-    @Test
-    void takesTheLeadOfTheScenesAnimal() {
+    private static TitlePetBrain follower(String pet, boolean sits, TitlePetBrain.Lead lead) {
         TitlePetBrain brain = new TitlePetBrain(new Random(3));
-        brain.become(PetHabit.of("cat"), 0.6F, false);
-        TitlePetBrain.Lead lead = new TitlePetBrain.Lead();
+        brain.become(PetHabit.of(pet), 0.4F, false);
+        brain.sits = sits;
         lead.pos.set(2.0F, 1.0F, 3.0F);
         lead.yaw = 90.0F;
+        brain.follow(0.05F, lead);
+        return brain;
+    }
+
+    @Test
+    void takesTheLeadOfTheScenesAnimal() {
+        TitlePetBrain.Lead lead = new TitlePetBrain.Lead();
+        TitlePetBrain brain = follower("cat", true, lead);
         lead.headTurn = -65.0F;
         lead.sit = 1.0F;
-        for (int i = 0; i < 60; i++) brain.follow(0.05F, lead);
+        for (int i = 0; i < 40; i++) brain.follow(0.05F, lead);
         assertTrue(brain.placed());
         assertEquals(2.0F, brain.pos.x);
         assertEquals(90.0F, brain.yaw);
@@ -152,24 +158,64 @@ class TitlePetBrainTest {
             played |= brain.body().habit() != null;
         }
         assertTrue(stoodUp && played, "stands up for its habit");
-        for (int i = 0; i < 200; i++) brain.follow(0.05F, lead);
+        for (int i = 0; i < 120; i++) brain.follow(0.05F, lead);
         assertEquals(1.0F, brain.sitAmount(), "and sits down again");
+    }
 
-        lead.close = true;
-        for (int i = 0; i < 40; i++) brain.follow(0.05F, lead);
-        assertTrue(brain.pos.x < 1.8F && brain.pos.x > 1.5F, "a step forward to your hand");
-        lead.close = false;
-        for (int i = 0; i < 40; i++) brain.follow(0.05F, lead);
-        assertEquals(2.0F, brain.pos.x);
-
-        lead.stride = 1.0F;
-        lead.sit = 0.0F;
-        brain.showOff();
-        brain.follow(0.05F, lead);
-        lead.stride = 0.0F;
-        for (int i = 0; i < 40; i++) {
+    @Test
+    void petsWithoutASittingPoseStayUpAndBusy() {
+        TitlePetBrain.Lead lead = new TitlePetBrain.Lead();
+        TitlePetBrain brain = follower("chicken", false, lead);
+        lead.sit = 1.0F;
+        int habits = 0;
+        PetHabit before = null;
+        for (int i = 0; i < 1200; i++) {
             brain.follow(0.05F, lead);
-            assertNull(brain.body().habit(), "busy when asked, so it forgets about it");
+            assertEquals(0.0F, brain.sitAmount());
+            if (before == null && brain.body().habit() != null) habits++;
+            before = brain.body().habit();
         }
+        assertTrue(habits >= 3, "only " + habits + " habits in a minute");
+    }
+
+    @Test
+    void legsGoWithTheGround() {
+        for (float speed : new float[]{1.1F, 6.0F}) {
+            TitlePetBrain.Lead lead = new TitlePetBrain.Lead();
+            TitlePetBrain brain = follower("chicken", false, lead);
+            Random random = new Random(1);
+            float legs = brain.limbPos;
+            for (int i = 0; i < 200; i++) {
+                float dt = 0.005F + random.nextFloat() * 0.03F; // frames are never equally long
+                lead.pos.x -= speed * dt;
+                float before = brain.limbSpeed;
+                brain.follow(dt, lead);
+                assertTrue(brain.limbSpeed >= before - 0.02F, "no stutter in its steps");
+            }
+            assertEquals(Math.min(1.0F, speed * 0.35F), brain.limbSpeed, 0.03F);
+            assertTrue(brain.limbPos > legs + 1.0F);
+            for (int i = 0; i < 40; i++) brain.follow(0.03F, lead);
+            legs = brain.limbPos;
+            for (int i = 0; i < 40; i++) brain.follow(0.03F, lead);
+            assertEquals(legs, brain.limbPos, 0.001F, "stands still when it doesn't go anywhere");
+        }
+    }
+
+    @Test
+    void walksTheLastStepsToYourHand() {
+        TitlePetBrain.Lead lead = new TitlePetBrain.Lead();
+        TitlePetBrain brain = follower("chicken", false, lead);
+        lead.petted = true;
+        float legs = brain.limbPos, x = brain.pos.x;
+        for (int i = 0; i < 60; i++) {
+            brain.follow(0.02F, lead);
+            assertTrue(Math.abs(brain.pos.x - x) < 0.02F, "no jumps");
+            x = brain.pos.x;
+        }
+        assertEquals(1.65F, brain.pos.x, 0.01F);
+        assertTrue(brain.limbPos > legs + 0.5F, "it doesn't slide there");
+        lead.petted = false;
+        for (int i = 0; i < 60; i++) brain.follow(0.02F, lead);
+        assertEquals(2.0F, brain.pos.x, 0.001F);
     }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.62.1
+- Pets other than wolves and foxes move properly by the campfire on Dreams Menu's title screen. Their steps match the ground they cover instead of racing, and they walk to your hand instead of sliding there
+- Pets that can't sit, such as chickens, rabbits and copper golems, stay on their feet and play their idle habits instead of being squashed down for minutes
+- The copper golem no longer bends over backwards to look up, and the panda keeps its nose out of your face while you pet it
+
 ## 0.62.0
 - By the campfire on Dreams Menu's title screen, your pet now takes over from the menu's own animals. If it's a wolf or a fox, that animal wears your pet's skin, outfit and size and keeps everything it does: sleeping by the fire, chases, being petted, snowballs. The other one stays too
 - Any other pet has the campfire to itself. The wolf and the fox are gone, and your pet does what they did: it strolls, sits by the fire, comes over to be petted, runs a lap round the camp, and gets startled by snowballs and shakes itself off. Its own idle habit takes the place of the wolf's howl, and it has its own voice

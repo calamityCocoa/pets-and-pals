@@ -20,6 +20,8 @@ jobs:
           - {mc: '1.21.11', game: '1.21.11', film: '1'}
           - {mc: '26.1.2', game: '26.1.2'}
           - {mc: '26.2', game: '26.2', film: '1'}
+          - {mc: '26.2', game: '26.2', motion: 'copper_golem rabbit'} # frame by frame, for any pets named here
+          - {mc: '26.2', game: '26.2', motion: 'panda chicken'}
           - {mc: '26.3', game: '26.3', with: 'sodium'} # Sodium draws models its own way
           - {mc: '26.4.1', game: '26.4', args: '-Pminecraft_version=26.4'} # Dreams Menu refuses 26.4.1 itself
     steps:
@@ -44,6 +46,7 @@ jobs:
         env:
           PETS_TITLE_SHOTS: '1'
           PETS_TITLE_FILM: ${{ matrix.film }}
+          PETS_TITLE_MOTION: ${{ matrix.motion }}
           PETS_COMPAT_MODS: ${{ github.workspace }}/title-mods
         run: |
           set -o pipefail
