@@ -43,13 +43,22 @@ public final class EntityPets {
         }
     }
 
-    /** The mob's type if it can be a pet: a known, non-MISC entity that isn't already one of ours. */
+    /** The mob's type if it can be a pet: a known living entity that isn't already one of ours. */
     public static @Nullable EntityType<?> lookup(String id) {
         Identifier key = Identifier.tryParse(id);
         if (key == null || PetsInitializer.MOD_ID.equals(key.getNamespace())) return null;
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);
-        if (type == null || type.getCategory() == MobCategory.MISC) return null;
+        if (type == null || (type.getCategory() == MobCategory.MISC && !isUncategorisedMob(type, key.getPath()))) return null;
         return type;
+    }
+
+    /**
+     * MISC is mostly things like arrows and boats, but iron golems, snow golems and villagers are
+     * in there too. Having attributes (health, speed) tells the living ones apart.
+     */
+    private static boolean isUncategorisedMob(EntityType<?> type, String path) {
+        return net.minecraft.world.entity.ai.attributes.DefaultAttributes.hasSupplier(type)
+                && !path.equals("player") && !path.equals("mannequin") && !path.equals("armor_stand");
     }
 
     private static PetSpecies register(String id, EntityType<?> type) {

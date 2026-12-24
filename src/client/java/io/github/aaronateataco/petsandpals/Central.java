@@ -775,6 +775,8 @@ public class Central implements ClientModInitializer {
         };
         AbstractPet.firstPersonView = () -> Minecraft.getInstance().options.getCameraType().isFirstPerson();
         AbstractPet.openInteractMenu = io.github.aaronateataco.petsandpals.gui.PetInteractScreen::open;
+        AbstractPet.mobVoice = mob -> mob instanceof net.minecraft.world.entity.Mob
+                ? ((io.github.aaronateataco.petsandpals.mixin.client.MobVoiceAccessor) mob).petsandpals$ambientSound() : null;
         AbstractPet.clientEntitySpawner = entity -> {
             if (Minecraft.getInstance().level != null) {
                 Utils.spawnClientEntity(Minecraft.getInstance().level, entity);

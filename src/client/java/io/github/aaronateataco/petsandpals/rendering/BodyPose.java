@@ -3,6 +3,7 @@ package io.github.aaronateataco.petsandpals.rendering;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.aaronateataco.petsandpals.ClientCompat;
 import io.github.aaronateataco.petsandpals.mob.AbstractPet;
+import io.github.aaronateataco.petsandpals.mob.MimicPet;
 import io.github.aaronateataco.petsandpals.mob.PetBody;
 
 /**
@@ -24,7 +25,10 @@ public final class BodyPose {
 
     public static BodyPose of(AbstractPet pet, float partialTick) {
         PetBody body = pet.body();
-        float middle = pet.getBbHeight() * 0.5F * (AbstractPet.babyMode.getAsBoolean() ? 0.5F : 1.0F);
+        // "any mob" pets are never babies, whatever the age setting says
+        boolean baby = AbstractPet.babyMode.getAsBoolean()
+                && !(pet instanceof MimicPet && ((MimicPet) pet).packId() == null);
+        float middle = pet.getBbHeight() * 0.5F * (baby ? 0.5F : 1.0F);
         return new BodyPose(body.heightScale(partialTick), body.widthScale(partialTick),
                 body.roll(partialTick), body.pitch(partialTick), body.yaw(partialTick), middle);
     }

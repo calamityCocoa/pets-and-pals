@@ -61,6 +61,7 @@ class PetHabitTest {
                 "axolotl", "chicken", "panda"}) {
             assertNotNull(PetHabit.of(species), species);
         }
+        // "any mob" pets fall back on ANY, but only when asked to
         assertNull(PetHabit.of("ghast"));
     }
 }

@@ -294,6 +294,9 @@ public class PetsClientGameTest implements FabricClientGameTest {
         packPetShot(context);
         bakedPetShot(context, "minecraft:pig");
         bakedPetShot(context, "minecraft:fox");
+        anyMobShots(context, "minecraft:pig");
+        anyMobShots(context, "minecraft:iron_golem");
+        anyMobShots(context, "minecraft:wolf");
         friendSkinShot(context);
         compatShots(context);
         context.runOnClient(client -> {
@@ -412,6 +415,49 @@ public class PetsClientGameTest implements FabricClientGameTest {
         check("red".equals(own), "drawing a friend's snow fox changed our own fox skin to " + own);
     }
 
+    /** An "any mob" pet has the body language of the ready pets, and a voice. */
+    private static void anyMobShots(ClientGameTestContext context, String mobId) {
+        String name = mobId.substring(mobId.indexOf(':') + 1);
+        check(context.computeOnClient(client -> io.github.aaronateataco.petsandpals.api.EntityPets.adopt(mobId) != null),
+                mobId + " can't be a pet");
+        context.waitFor(client -> pet() != null, 100);
+        context.waitTicks(120);
+        check(context.computeOnClient(client -> pet() instanceof io.github.aaronateataco.petsandpals.mob.MimicPet mimic
+                && mimic.skin() != null), "no " + name + " to look at");
+        movesShots(context, "anymob-" + name);
+        context.runOnClient(client -> Central.CONFIG.entityPets.remove(mobId));
+    }
+
+    /** The pet halfway through a flip, in its idle habit, and sitting. */
+    private static void movesShots(ClientGameTestContext context, String file) {
+        posePetForReadme(context);
+        trick(context, io.github.aaronateataco.petsandpals.mob.PetLife.Trick.FLIP);
+        context.waitTicks(7);
+        context.takeScreenshot(file + "-flip");
+        context.waitTicks(25);
+        posePetForReadme(context);
+        context.runOnClient(client -> {
+            if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) {
+                p.life().playHabit();
+                check(p.body().habit() != null, file + " has no idle habit");
+            }
+        });
+        context.waitTicks(15);
+        context.takeScreenshot(file + "-habit");
+        context.waitTicks(60);
+        trick(context, io.github.aaronateataco.petsandpals.mob.PetLife.Trick.SIT);
+        posePetForReadme(context);
+        context.waitTicks(15);
+        context.takeScreenshot(file + "-sit");
+        context.waitTicks(45);
+    }
+
+    private static void trick(ClientGameTestContext context, io.github.aaronateataco.petsandpals.mob.PetLife.Trick trick) {
+        context.runOnClient(client -> {
+            if (pet() instanceof io.github.aaronateataco.petsandpals.mob.AbstractPet p) p.life().doTrick(trick);
+        });
+    }
+
     /** Bakes a vanilla mob with /petpacks bake into a data-only .pet, then summons the baked copy. */
     private static void bakedPetShot(ClientGameTestContext context, String mobId) {
         String message = context.computeOnClient(client -> io.github.aaronateataco.petsandpals.petpack.PetPacks.bakeAndLoad(mobId));
@@ -517,6 +563,7 @@ public class PetsClientGameTest implements FabricClientGameTest {
             if (shots++ < 10) {
                 posePetForReadme(context);
                 context.takeScreenshot("compat-" + id.replace(':', '_').replace('/', '_'));
+                if (shots <= 2) movesShots(context, "compat-moves-" + id.replace(':', '_').replace('/', '_'));
             }
         }
     }
