@@ -26,7 +26,9 @@ public enum PetHabit {
     /** The waggle dance bees tell each other about flowers with. */
     BEE("bee", 64),
     /** Turns once around in ticking, clockwork steps. */
-    COPPER_GOLEM("coppergolem", 56);
+    COPPER_GOLEM("coppergolem", 56),
+    /** A stretch and a look around, for "any mob" pets without a habit of their own. */
+    ANY("any", 60);
 
     private static final float TURN = (float) (Math.PI * 2.0);
     private static final int CLOCK_STEPS = 8;
@@ -54,6 +56,8 @@ public enum PetHabit {
                 return -16.0F * bump(t, 0.0F, 0.55F) + 12.0F * bump(t, 0.5F, 1.0F);
             case RABBIT:
                 return 28.0F * hold(t);
+            case ANY:
+                return -9.0F * bump(t, 0.0F, 0.4F) + 6.0F * bump(t, 0.35F, 0.7F);
             case CHICKEN:
                 return -24.0F * Math.abs(sin(t * 3.0F)) * bump(t, 0.5F, 1.0F);
             case PANDA:
@@ -74,6 +78,8 @@ public enum PetHabit {
                 return 720.0F * smooth(t);
             case RABBIT:
                 return 24.0F * sin(t) * hold(t);
+            case ANY:
+                return 16.0F * sin(t) * hold(t);
             case CHICKEN:
                 return 14.0F * sin(t * 8.0F) * bump(t, 0.0F, 0.5F);
             case AXOLOTL:
@@ -116,6 +122,8 @@ public enum PetHabit {
                 return -0.22F * hold(t);
             case RABBIT:
                 return 0.08F * hold(t);
+            case ANY:
+                return -0.07F * bump(t, 0.0F, 0.4F) + 0.06F * bump(t, 0.35F, 0.7F);
             case PARROT:
                 return 0.1F * sin(t * 4.0F) * hold(t);
             case COPPER_GOLEM:

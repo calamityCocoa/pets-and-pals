@@ -422,6 +422,23 @@ public final class SelfTest {
             ClientCompat.setScreen(c, null);
         }, 5);
 
+        // "any mob" pets move like the ready ones: upside down halfway through a flip
+        section("any-mob");
+        run(c -> io.github.aaronateataco.petsandpals.api.EntityPets.adopt("minecraft:pig"), 10);
+        waitUntil("the pig to appear", 100, c -> pet() instanceof io.github.aaronateataco.petsandpals.mob.MimicPet
+                && ((io.github.aaronateataco.petsandpals.mob.MimicPet) pet()).skin() != null);
+        run(c -> {}, 40);
+        tasks.addAll(placePetTasks(0.0, 2.4));
+        run(c -> ((io.github.aaronateataco.petsandpals.mob.AbstractPet) pet()).life().doTrick(
+                io.github.aaronateataco.petsandpals.mob.PetLife.Trick.FLIP), 5);
+        shot("ui-anymob-flip");
+        run(c -> {
+            Central.CONFIG.entityPets.remove("minecraft:pig");
+            Central.CONFIG.activePet = "fox";
+            Central.despawnPet();
+            Central.summonPet();
+        }, 20);
+
         section("screen/mob-picker");
         run(c -> ClientCompat.setScreen(c, new MobPickerScreen(new MenagerieScreen(null))), 15);
         check(c -> ClientCompat.screen(c) instanceof MobPickerScreen ? null : "the mob picker didn't open");

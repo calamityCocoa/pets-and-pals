@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * skin in this player's config see the friend's choice instead (PetShare swaps it back right
  * after). Only from 1.21.2, where renderers have createRenderState and sharing exists; the
  * injections are optional so older versions, which have neither, load fine.
+ * The same moment is when an "any mob" pet's body language is read (see MimicBody).
  */
 @Mixin(EntityRenderer.class)
 public abstract class FriendSkinMixin {
@@ -30,6 +31,7 @@ public abstract class FriendSkinMixin {
     private void petsandpals$friendSkinEnd(net.minecraft.world.entity.Entity entity, float partialTick, CallbackInfoReturnable cir) {
         //? if >=1.21.2 {
         io.github.aaronateataco.petsandpals.share.PetShare.end();
+        io.github.aaronateataco.petsandpals.rendering.MimicBody.remember(entity, partialTick, cir.getReturnValue());
         //?}
     }
 }

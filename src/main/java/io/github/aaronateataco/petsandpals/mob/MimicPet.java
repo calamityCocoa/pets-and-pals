@@ -25,9 +25,16 @@ import org.jetbrains.annotations.Nullable;
  * animation, and it's drawn by its own mod's renderer. That means resource packs that
  * restyle the real mob (EMF/ETF, Fresh Animations, freshly-modded) restyle the pet too.
  *
- * <p>Limits for now: every mimic walks (no flying or swimming AI), and it's silent.
+ * <p>It has the same moods, tricks and body language as the built-in pets (see MimicBody on the
+ * client) and the voice of the mob it shows.
+ *
+ * <p>Limits for now: every mimic walks (no flying or swimming AI).
  */
 public class MimicPet extends GroundPet {
+
+    /** Which pet each copy of a mob belongs to. Compared by identity: an entity's hash follows its id. */
+    private static final java.util.Map<Entity, MimicPet> WEARERS =
+            new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
 
     private @Nullable EntityType<?> mimicType;
     private @Nullable LivingEntity skin;
@@ -89,6 +96,11 @@ public class MimicPet extends GroundPet {
         return this.skin;
     }
 
+    /** The pet that {@code mob} is the visible part of, or null for any other entity. */
+    public static @Nullable MimicPet wearing(Entity mob) {
+        return WEARERS.isEmpty() ? null : WEARERS.get(mob);
+    }
+
     @Override
     public @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose pose) {
         if (this.packId != null) return EntityDimensions.scalable(this.packWidth, this.packHeight);
@@ -128,7 +140,14 @@ public class MimicPet extends GroundPet {
             skin.setCustomName(this.getCustomName());
         }
         // an empty default name would otherwise show an always-on blank name plate
-        skin.setCustomNameVisible(this.getCustomName() != null && !this.getCustomName().getString().isEmpty());
+        boolean named = this.getCustomName() != null && !this.getCustomName().getString().isEmpty();
+        //? if <1.21.2 {
+        /*// the name tag is posed along with the mob here, so don't let it tumble in a flip
+        named = named && !this.body().isFlipping();
+        *///?}
+        skin.setCustomNameVisible(named);
+        // cats, wolves, parrots and their like know how to sit; the rest hunker down (see hasSittingPose)
+        if (skin instanceof TamableAnimal) ((TamableAnimal) skin).setInSittingPose(this.isInSittingPose());
     }
 
     private void spawnSkin() {
@@ -144,6 +163,7 @@ public class MimicPet extends GroundPet {
             living.setNoGravity(true);
             living.setSilent(true);
             this.skin = living;
+            WEARERS.put(living, this);
             clientEntitySpawner.accept(living);
         } catch (RuntimeException | LinkageError e) {
             // some modded mobs can't exist without a server (a missing server-only class is a
@@ -178,7 +198,17 @@ public class MimicPet extends GroundPet {
     }
 
     @Override
+    protected boolean hasSittingPose() {
+        return this.skin instanceof TamableAnimal;
+    }
+
+    @Override
     protected SoundEvent getAmbientSound() {
-        return null;
+        if (this.skin == null) return null;
+        try {
+            return mobVoice.apply(this.skin);
+        } catch (RuntimeException | LinkageError e) {
+            return null; // a modded mob that can't tell without a server
+        }
     }
 }

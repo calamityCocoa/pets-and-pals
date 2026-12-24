@@ -88,6 +88,8 @@ public abstract class AbstractPet extends TamableAnimal {
 
     /** Adds an entity to the client level, wired up in Central. */
     public static java.util.function.Consumer<net.minecraft.world.entity.Entity> clientEntitySpawner = e -> {};
+    /** The sound a mob makes now and then, or null; wired up in Central (it's protected in Mob). */
+    public static java.util.function.Function<net.minecraft.world.entity.LivingEntity, net.minecraft.sounds.SoundEvent> mobVoice = mob -> null;
     /** Opens the pet's interaction menu (wired up in Central; this class can't see client screens). */
     public static java.util.function.Consumer<AbstractPet> openInteractMenu = pet -> {};
 
@@ -394,8 +396,9 @@ public abstract class AbstractPet extends TamableAnimal {
         }
 
         float volume = (float) soundVolume.getAsDouble();
-        if (volume > 0.0f && this.random.nextInt(60 * 20) == 0 && this.getAmbientSound() != null) {
-            this.level().playLocalSound(this, this.getAmbientSound(), SoundSource.NEUTRAL, volume, 1.0f);
+        if (volume > 0.0f && this.random.nextInt(60 * 20) == 0) {
+            net.minecraft.sounds.SoundEvent voice = this.getAmbientSound();
+            if (voice != null) this.level().playLocalSound(this, voice, SoundSource.NEUTRAL, volume, 1.0f);
         }
     }
 

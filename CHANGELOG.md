@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.63.0
+- "Any mob" pets are as lively as the ready ones on every version, whichever mod the mob comes from: they breathe, lean into turns, squash when they land, shake themselves dry, tilt, droop when you're nearly dead, and can do the Flip trick
+- They have an idle habit too. A mob that shares its kind with a ready pet does what that pet does, and every other mob has a stretch and a look around. Mobs also like their own favourite food now
+- They're no longer silent: your pet has the voice of its mob, at your pet volume
+- Mobs that can sit do so for the Sit trick and naps. The others hunker down
+
 ## 0.62.1
 - Pets other than wolves and foxes move properly by the campfire on Dreams Menu's title screen. Their steps match the ground they cover instead of racing, and they walk to your hand instead of sliding there
 - Pets that can't sit, such as chickens, rabbits and copper golems, stay on their feet and play their idle habits instead of being squashed down for minutes

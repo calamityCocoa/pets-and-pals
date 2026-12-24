@@ -245,6 +245,11 @@ public final class PetLife {
     String species() {
         if (this.species == null) {
             String path = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(this.pet.getType()).getPath();
+            if (this.pet instanceof MimicPet && ((MimicPet) this.pet).mimicType() != null) {
+                // "any mob" pets behave like the mob they show: a polar_bear is a "polarbear"
+                path = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                        .getKey(((MimicPet) this.pet).mimicType()).getPath().replace("_", "");
+            }
             this.species = path.startsWith("client") ? path.substring("client".length()) : path;
         }
         return this.species;
@@ -310,6 +315,7 @@ public final class PetLife {
     public void playHabit() {
         this.habitTimer = 300 + this.pet.getRandom().nextInt(400);
         PetHabit habit = PetHabit.of(this.species());
+        if (habit == null && this.pet instanceof MimicPet) habit = PetHabit.ANY;
         if (habit == null) return;
         this.pet.body().play(habit);
         this.inHabit = true;
@@ -923,8 +929,10 @@ public final class PetLife {
 
     private void playSound(float volumeScale, float pitch) {
         float volume = (float) AbstractPet.soundVolume.getAsDouble() * volumeScale;
-        if (volume <= 0.0F || this.pet.getAmbientSound() == null) return;
-        this.pet.level().playLocalSound(this.pet, this.pet.getAmbientSound(), SoundSource.NEUTRAL, volume, pitch);
+        if (volume <= 0.0F) return;
+        net.minecraft.sounds.SoundEvent voice = this.pet.getAmbientSound();
+        if (voice == null) return;
+        this.pet.level().playLocalSound(this.pet, voice, SoundSource.NEUTRAL, volume, pitch);
     }
 
     /**
